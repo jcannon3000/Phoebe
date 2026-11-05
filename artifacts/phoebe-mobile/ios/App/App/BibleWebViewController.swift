@@ -754,7 +754,14 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            font-bold) sit on the same element. */
         '.phoebe-taize-date.phoebe-taize-date{order:-1!important;background:transparent!important;margin:0!important;padding:18px 0 12px!important;',
         'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;font-size:13px!important;letter-spacing:.16em!important;',
-        'text-transform:uppercase!important;font-weight:600!important;color:#A8C5A0!important;}',
+        'text-transform:uppercase!important;font-weight:600!important;color:#A8C5A0!important;',
+        'justify-content:flex-start!important;text-align:left!important;}',
+        /* The carousel's own arrows, and the site's type on the span the date
+        moved into: the bar has to read as the quiet eyebrow it always was. */
+        '.phoebe-taize-date button{display:none!important;}',
+        '.phoebe-taize-date *{background:transparent!important;margin:0!important;padding:0!important;font:inherit!important;',
+        'color:inherit!important;letter-spacing:inherit!important;text-transform:inherit!important;text-align:left!important;',
+        'white-space:normal!important;overflow:visible!important;text-overflow:clip!important;flex:none!important;}',
         /* Ours, under a hairline — see taizeAbout(). It rides the shared note
            rules below for its type, so it can never be read as the prayer. */
         '.phoebe-taize-about{border-top:1px solid rgba(168,197,160,0.22)!important;padding-top:14px!important;margin-top:16px!important;}',
@@ -1537,14 +1544,26 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         var today = '';
         try { today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); } catch (e) {}
         var exact = null, newest = null, newestKey = -1;
-        var nodes = sec.querySelectorAll('div');
+        /* SPAN TOO, AND THE BAR IS NO LONGER THE LEAF. Taizé turned the date bar
+           into a carousel (seen 2026-11-05): the date now sits in a <span> between
+           two arrow <button>s, so "a leaf div whose whole text is the date"
+           matched nothing. No card was marked, the isolate had nothing to keep,
+           and the reader showed their whole page instead of the day's prayer. */
+        var nodes = sec.querySelectorAll('div,span');
         for (var i = 0; i < nodes.length; i++) {
           var el = nodes[i];
           if (el.children.length) continue;
           var t = (el.textContent || '').replace(/\\s+/g, ' ').trim();
           var m = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), ([A-Z][a-z]+) (\\d{1,2}), (\\d{4})$/.exec(t);
-          if (!m || !el.parentElement) continue;
-          var found = { card: el.parentElement, date: el };
+          if (!m) continue;
+          /* Climb to the element holding the date AND NOTHING ELSE — their date
+             bar. That was this leaf itself before the carousel; now it is a level
+             or two up. The card is whatever holds the bar, in either markup. */
+          var bar = el;
+          while (bar.parentElement && bar.parentElement !== sec
+                 && (bar.parentElement.textContent || '').replace(/\\s+/g, ' ').trim() === t) bar = bar.parentElement;
+          if (!bar.parentElement || bar.parentElement === sec) continue;
+          var found = { card: bar.parentElement, date: bar };
           if (t === today) { exact = found; break; }
           var key = Number(m[4]) * 10000 + (TAIZE_MONTHS.indexOf(m[2]) + 1) * 100 + Number(m[3]);
           if (key > newestKey) { newestKey = key; newest = found; }
