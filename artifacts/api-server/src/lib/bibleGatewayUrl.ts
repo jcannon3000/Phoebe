@@ -1,4 +1,4 @@
-import { cleanReference } from "./referenceText";
+import { cleanReference, resolveOptionalVerses } from "./referenceText";
 
 /**
  * Bible.com (YouVersion) URL builder
@@ -130,10 +130,10 @@ export function bibleUrl(reference: string): string | null {
   // It takes the passage string as a query param, so we just strip lectionary
   // parentheticals, normalize dashes, collapse spaces, and pass it through
   // URL-encoded.
-  const passage = cleanReference(trimmed)
-    // Footnote marks are not part of the citation — without this, the
-    // twenty-eight readings that carry one had no working link at all.
-    .replace(/\([^)]*\)/g, " ")
+  // Footnote marks are not part of the citation — without cleanReference, the
+  // twenty-eight readings that carry one had no working link at all. Optional
+  // verses are resolved, not just deleted: see resolveOptionalVerses.
+  const passage = resolveOptionalVerses(cleanReference(trimmed))
     .replace(/--/g, "-")
     .replace(/[–—]/g, "-")
     .replace(/\s+/g, " ")

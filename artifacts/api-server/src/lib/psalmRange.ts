@@ -10,6 +10,8 @@
  * given.
  */
 
+import { resolveOptionalVerses } from "./referenceText";
+
 export interface PsalmRef {
   number: number;            // The psalm number, e.g. 119
   /** The FIRST appointed range — what every caller written before the
@@ -335,7 +337,7 @@ export function displayLessonRef(ref: string): string {
   let out = ref.replace(/\s+/g, " ").trim();
   out = out.replace(/\*+/g, "").trim();
   out = out.replace(/^([1-3]?\s*[A-Za-z.]+),(\s*\d)/, "$1.$2");
-  out = out.replace(/\([^)]*\)/g, " ").replace(/\s*;\s*/g, "; ").trim();
+  out = resolveOptionalVerses(out).replace(/\s*;\s*/g, "; ").trim();
   out = out.replace(/^[;,\s]+/, "").replace(/[;,\s]+$/, "").trim();
   out = out.replace(/\s+-(\d)/, " 1-$1");
   return out.replace(/\s+/g, " ").trim();

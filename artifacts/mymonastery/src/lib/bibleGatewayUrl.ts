@@ -95,6 +95,37 @@ const BOOK_USFM: Array<[RegExp, string]> = [
   [/^Rev(elation)?\.?$/i, "REV"],
 ];
 
+/**
+ * A citation with its OPTIONAL verses taken out and the rest still a valid citation —
+ * mirror of resolveOptionalVerses in api-server/src/lib/referenceText.ts (see the cases
+ * there). Deleting the brackets, or swapping them for a space, ran the halves together:
+ * "Hab. 1:1-4(5-11)12--2:1" reached oremus as "1.1-412-2.1" ("invalid bible reference").
+ */
+export function resolveOptionalVerses(reference: string | null | undefined): string {
+  let out = reference ?? "";
+  for (let guard = 0; guard < 8; guard++) {
+    const m = /\(([^()]*)\)/.exec(out);
+    if (!m) break;
+    const before = out.slice(0, m.index).replace(/\s+$/, "");
+    const inner = m[1] ?? "";
+    const after = out.slice(m.index + m[0].length).replace(/^\s+/, "");
+    if (!after) {
+      out = before.replace(/[;,]\s*$/, "");
+    } else if (before.endsWith(":")) {
+      out = `${before}${after}`;
+    } else if (/\d$/.test(before)) {
+      out = /^[;,]/.test(after) ? `${before}${after}` : `${before}, ${after}`;
+    } else {
+      const chapters = [...inner.matchAll(/(\d+):\d+/g)].map((x) => x[1]);
+      const endChapter = chapters[chapters.length - 1];
+      if (/^[;,]/.test(after)) out = `${before} ${after.replace(/^[;,]\s*/, "")}`;
+      else if (endChapter && /^\d+(?:-\d+)?(?![\d:])/.test(after)) out = `${before} ${endChapter}:${after}`;
+      else out = `${before} ${after}`;
+    }
+  }
+  return out.replace(/\s+([;,])/g, "$1").replace(/\s{2,}/g, " ").trim();
+}
+
 const NRSVUE_VERSION_ID = 3523;
 
 export function bibleUrl(reference: string): string | null {
@@ -108,8 +139,7 @@ export function bibleUrl(reference: string): string | null {
   // (one pill) covers the passage. Mirror of the server builder in
   // api-server/src/lib/bibleGatewayUrl.ts. Strip lectionary parentheticals,
   // normalize dashes, collapse spaces, then pass the passage through encoded.
-  const passage = trimmed
-    .replace(/\([^)]*\)/g, " ")
+  const passage = resolveOptionalVerses(trimmed)
     .replace(/--/g, "-")
     .replace(/[–—]/g, "-")
     .replace(/\s+/g, " ")
@@ -135,8 +165,7 @@ function lookupUsfm(raw: string): string | null {
  */
 export function referenceBookChapter(reference: string): string | null {
   if (!reference) return null;
-  const cleaned = reference
-    .replace(/\([^)]*\)/g, " ")
+  const cleaned = resolveOptionalVerses(reference)
     .replace(/[–—]/g, "-")
     .replace(/\s+/g, " ")
     .trim();
@@ -168,7 +197,7 @@ export function bibleUrlSegments(reference: string): BibleSegment[] {
   const trimmed = reference.trim();
   if (!trimmed) return [];
 
-  const noParens = trimmed.replace(/\([^)]*\)/g, ",").replace(/\s+/g, " ").trim();
+  const noParens = resolveOptionalVerses(trimmed).replace(/\s+/g, " ").trim();
   const cleaned = noParens.replace(/--/g, "-").replace(/[–—]/g, "-");
 
   const m = cleaned.match(/^([\dA-Za-z.\s]+?)\s+(\d.*)$/);
@@ -182,7 +211,11 @@ export function bibleUrlSegments(reference: string): BibleSegment[] {
   let currentChapter: string | null = null;
   const parts = rest.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
 
-  for (const part of parts) {
+  for (let part of parts) {
+    // "12-2:1" after "1:1-4" is verse 12 of the chapter in force through 2:1 — give it its
+    // chapter so the cross-chapter case below reads it (it was read as chapter 12).
+    const bareToCross = currentChapter ? part.match(/^(\d+)-(\d+:\d+)$/) : null;
+    if (bareToCross) part = `${currentChapter}:${bareToCross[1]}-${bareToCross[2]}`;
     // Cross-chapter range "7:14-8:2" → two segments (chapter 7 from
     // v14 through the chapter end, then chapter 8 vv1-2). Bible.com
     // can't span chapters in one URL, and a verse range whose upper
@@ -199,7 +232,7 @@ export function bibleUrlSegments(reference: string): BibleSegment[] {
       const [, c1, v1, c2, v2] = cross;
       currentChapter = c2;
       segs.push({ url: `${BIBLE_BASE}/${usfm}.${c1}.NRSVUE`, label: `${rawBook} ${c1}:${v1}-end` });
-      segs.push({ url: `${BIBLE_BASE}/${usfm}.${c2}.1-${v2}.NRSVUE`, label: `${rawBook} ${c2}:1-${v2}` });
+      segs.push({ url: `${BIBLE_BASE}/${usfm}.${c2}.1-${v2}.NRSVUE`, label: `${rawBook} ${c2}:${v2 === "1" ? "1" : `1-${v2}`}` });
       continue;
     }
     // Chapter:verse(s) — "11:16-17" or "11:16".

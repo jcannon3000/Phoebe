@@ -20,7 +20,7 @@ import {
 } from "@workspace/db";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { cleanReference } from "./referenceText";
+import { cleanReference, resolveOptionalVerses } from "./referenceText";
 
 /* ------------------------------------------------------------------ */
 /*  Load Bible JSON once at module init                                */
@@ -270,16 +270,14 @@ function parseReference(reference: string): {
    */
   const firstAlternative = (cleanReference(reference).split(/,?\s+\bor\b\s+/i)[0] ?? "").trim();
 
-  const ref = firstAlternative
-    .trim()
+  const ref = resolveOptionalVerses(firstAlternative)
     // Normalize em/en dashes to a hyphen, then collapse the lectionary's
     // chapter-spanning double-hyphen ("1 Cor. 10:14--11:1") to a single "-" so
     // the segment splitter sees a clean two-part range. The "--" used to split
     // into THREE parts ("10:14","","11:1") — the parser handled only two, so it
     // rendered ch.10 to its end and silently dropped ch.11 (no fallback).
     .replace(/[—–]/g, "-")
-    .replace(/-{2,}/g, "-")
-    .replace(/\([^)]*\)/g, "");
+    .replace(/-{2,}/g, "-");
 
   // Match: optional number prefix + book name, then locator. The locator allows
   // ";" (separates ranges: "10:14-17; 11:27-32") and a/b/c verse-part suffixes
