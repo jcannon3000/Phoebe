@@ -19,7 +19,11 @@ export const scriptureCacheTable = pgTable(
     id: serial("id").primaryKey(),
     reference: text("reference").notNull(),
     cacheDate: date("cache_date").notNull(),
-    nrsv_text: text("nrsv_text").notNull(),
+    /** The passage text. PUBLIC-DOMAIN scripture — the bundled World English
+     *  Bible (lib/scriptureService). The column was called `nrsv_text` until
+     *  2026-11-19: a misnomer from before the translation was settled, and a
+     *  misleading one in a public repo, since no NRSV is ever stored here. */
+    passage_text: text("passage_text").notNull(),
     fetchedAt: timestamp("fetched_at").defaultNow(),
   },
   (t) => [unique().on(t.reference, t.cacheDate)]

@@ -452,7 +452,7 @@ export async function getLesson(
     .limit(1);
 
   if (cached.length > 0) {
-    return { text: cached[0].nrsv_text, fromCache: true };
+    return { text: cached[0].passage_text, fromCache: true };
   }
 
   // 2. Look up from local Bible data (zero network calls)
@@ -465,7 +465,7 @@ export async function getLesson(
       .values({
         reference,
         cacheDate: dateStr,
-        nrsv_text: text,
+        passage_text: text,
       })
       .onConflictDoNothing();
   } catch {

@@ -679,10 +679,25 @@ export async function migrate() {
         id SERIAL PRIMARY KEY,
         reference TEXT NOT NULL,
         cache_date DATE NOT NULL,
-        nrsv_text TEXT NOT NULL,
+        passage_text TEXT NOT NULL,
         fetched_at TIMESTAMPTZ DEFAULT NOW(),
         UNIQUE (reference, cache_date)
       )
+    `);
+    /* scripture_cache.nrsv_text → passage_text (2026-11-19). Only ever held
+       the bundled World English Bible; the old name claimed otherwise. Guarded
+       both ways so it is a no-op on a fresh database and on a renamed one. */
+    await run(client, `
+      DO $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_name = 'scripture_cache' AND column_name = 'nrsv_text')
+           AND NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_name = 'scripture_cache' AND column_name = 'passage_text')
+        THEN
+          ALTER TABLE scripture_cache RENAME COLUMN nrsv_text TO passage_text;
+        END IF;
+      END $$;
     `);
     await run(client, `
       CREATE TABLE IF NOT EXISTS morning_prayer_cache (
