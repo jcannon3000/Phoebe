@@ -202,22 +202,25 @@ export const PRAYERS = {
     es: "El Señor todopoderoso y misericordioso,\nPadre, Hijo, y Espíritu Santo,\nnos bendiga y nos guarde. Amén.",
   },
 
-  // The Compline short lessons (BCP p. 132 / LOC). NRSV in English,
-  // RVR-95 / NVI-style rendering in Spanish.
+  // The Compline short lessons (BCP pp. 132-133 / LOC). ENGLISH IS THE
+  // PRAYER BOOK'S OWN TEXT (2026-11-19) — it read in NRSV wording until an
+  // audit compared it with the book; see assembleCompline for why that
+  // matters. The Spanish is still a rendering of the older English and
+  // wants the Libro de Oración Común's own wording.
   lesson_jeremiah_14_9: {
-    en: "Yet you, O Lord, are in the midst of us, and we are called by your Name; do not forsake us, O Lord our God.",
+    en: "Lord, you are in the midst of us, and we are called by your Name: Do not forsake us, O Lord our God.",
     es: "Sin embargo, tú, oh Señor, estás en medio de nosotros, y somos llamados por tu Nombre; no nos abandones, oh Señor Dios nuestro.",
   },
   lesson_matthew_11_28_30: {
-    en: "Come to me, all you that are weary and are carrying heavy burdens, and I will give you rest. Take my yoke upon you, and learn from me; for I am gentle and humble in heart, and you will find rest for your souls. For my yoke is easy, and my burden is light.",
+    en: "Come to me, all who labor and are heavy-laden, and I will give you rest. Take my yoke upon you, and learn from me; for I am gentle and lowly in heart, and you will find rest for your souls. For my yoke is easy, and my burden is light.",
     es: "Vengan a mí todos los que están cansados y agobiados, y yo les daré descanso. Tomen mi yugo sobre ustedes y aprendan de mí, porque soy manso y humilde de corazón, y encontrarán descanso para sus almas. Porque mi yugo es suave y mi carga es ligera.",
   },
   lesson_hebrews_13_20_21: {
-    en: "May the God of peace, who brought again from the dead our Lord Jesus, the great shepherd of the sheep, by the blood of the eternal covenant, make you perfect in every good work to do his will, working in you that which is well-pleasing in his sight; through Jesus Christ, to whom be glory for ever and ever. Amen.",
+    en: "May the God of peace, who brought again from the dead our Lord Jesus, the great shepherd of the sheep, by the blood of the eternal covenant, equip you with everything good that you may do his will, working in you that which is pleasing in his sight; through Jesus Christ, to whom be glory for ever and ever.",
     es: "Que el Dios de paz, que resucitó de entre los muertos a nuestro Señor Jesús, el gran Pastor de las ovejas, por la sangre del pacto eterno, los haga perfectos en toda obra buena para hacer su voluntad, obrando en ustedes lo que es agradable a sus ojos; por Jesucristo, a quien sea la gloria por los siglos de los siglos. Amén.",
   },
   lesson_1_peter_5_8_9: {
-    en: "Be sober, be watchful. Your adversary the devil prowls around, looking for someone to devour. Resist him, steadfast in your faith.",
+    en: "Be sober, be watchful. Your adversary the devil prowls around like a roaring lion, seeking someone to devour. Resist him, firm in your faith.",
     es: "Sean sobrios y vigilantes. Su adversario el diablo, como león rugiente, ronda buscando a quién devorar. Resístanlo, firmes en la fe.",
   },
 

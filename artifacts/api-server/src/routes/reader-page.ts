@@ -20,7 +20,21 @@ import { Router, type IRouter, type Request, type Response } from "express";
  */
 const router: IRouter = Router();
 
-const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+/**
+ * SAY WHO IS ASKING.
+ *
+ * This used to send Safari's own string, so a publisher reading their logs
+ * saw an iPhone, not Phoebe. That is the wrong posture for a fetch Phoebe's
+ * SERVER makes on a reader's behalf: the people whose pages these are should
+ * be able to see us, rate-limit us, or write and ask us to stop. An honest
+ * agent with a URL is also what makes a permission conversation possible
+ * (the NRSV reaches these pages under oremus's own licence).
+ *
+ * No e-mail address here on purpose: one in a User-Agent has to be an
+ * address somebody actually reads. Add a real one if you want publishers
+ * to be able to write, rather than having to find the site first.
+ */
+const UA = "PhoebeApp/1.0 (+https://withphoebe.app)";
 const READER_HOSTS = ["oremus.org", "ssje.org", "henrinouwen.org", "forwardmovement.org", "sojo.net"];
 const MAX_BYTES = 3 * 1024 * 1024;
 /** Per-asset and total budgets for what gets inlined into the saved page. */

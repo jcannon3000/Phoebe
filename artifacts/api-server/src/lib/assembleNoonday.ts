@@ -8,8 +8,10 @@
  *
  * Shape:
  *   intro → "O God, make speed to save us" + Gloria (+ Alleluia except in Lent)
- *         → appointed Psalm (day-of-week rotation among the four the BCP
- *           prints: 119:105-112, 121, 124, 126) with title + verses + Gloria
+ *         → appointed Psalm with title + verses + Gloria. The book PRINTS
+ *           three — 119:105-112, 121, 126 — and its rubric also allows
+ *           "a selection from Psalms 120 through 133", which is where 124
+ *           comes from. Four psalms, so the week doesn't repeat one twice.
  *         → short lesson (rotation among the three BCP readings:
  *           Romans 5:5 / 2 Corinthians 5:17-18 / Malachi 1:11)
  *         → Kyrie
@@ -68,18 +70,24 @@ function slide(
 interface NoondayLesson {
   ref: string;
   text: string;
+  /** Where the BOOK prints this one. Romans is the last thing on p. 105; the
+   *  other two are overleaf. The slide said p. 105 for all three. */
+  page: string;
 }
 
 const LESSON_ROMANS: NoondayLesson = {
   ref: "Romans 5:5",
+  page: "BCP p. 105",
   text: "The love of God has been poured into our hearts through the Holy Spirit that has been given to us.",
 };
 const LESSON_2_CORINTHIANS: NoondayLesson = {
   ref: "2 Corinthians 5:17-18",
+  page: "BCP p. 106",
   text: "If anyone is in Christ he is a new creation; the old has passed away, behold the new has come. All this is from God, who through Christ reconciled us to himself and gave us the ministry of reconciliation.",
 };
 const LESSON_MALACHI: NoondayLesson = {
   ref: "Malachi 1:11",
+  page: "BCP p. 106",
   text: "From the rising of the sun to its setting my Name shall be great among the nations, and in every place incense shall be offered to my Name, and a pure offering; for my Name shall be great among the nations, says the Lord of Hosts.",
 };
 
@@ -103,9 +111,13 @@ const SECTION_TITLES: Record<string, string> = {
 const PSALM_PAGE: Record<string, string> = {
   "119:105-112": "BCP p. 103",
   "121": "BCP p. 104",
-  "124": "BCP p. 104",
   "126": "BCP p. 105",
 };
+// 124 IS NOT HERE ON PURPOSE (2026-11-19). It said "BCP p. 104", which is
+// where the book prints Psalm 121 — so a reader following in their own copy
+// was sent to the wrong psalm. 124 is a rubric selection, not one the office
+// prints, so it has no page in Noonday at all; psalmPage falls through to the
+// Psalter reference on the seeded row, which is where 124 actually lives.
 
 interface NoondayDay {
   psalmRef: string;
@@ -216,7 +228,7 @@ export async function assembleNoonday(
   slides.push(
     slide(id(), "lesson", "📖", today.lesson.ref.toUpperCase(), today.lesson.text, {
       title: today.lesson.ref,
-      bcpReference: "BCP p. 105",
+      bcpReference: today.lesson.page,
       isScrollable: true,
       scrollHint: T.scrollHint,
       metadata: { noonday: true, lessonRef: today.lesson.ref },
@@ -248,7 +260,7 @@ export async function assembleNoonday(
         { speaker: "people", text: "And let our cry come to you." },
         { speaker: "officiant", text: "Let us pray." },
       ],
-      bcpReference: "BCP p. 106",
+      bcpReference: "BCP p. 107",
     }),
   );
 

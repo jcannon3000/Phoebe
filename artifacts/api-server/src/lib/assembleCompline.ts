@@ -138,7 +138,15 @@ interface ComplineLesson {
   // Reference for the title slide eyebrow + the title-card body.
   ref: string;
   // The full short reading, embedded since each is 1–3 verses and we
-  // don't need scripture chunking. NRSV text.
+  // don't need scripture chunking.
+  //
+  // THE PRAYER BOOK'S OWN WORDS, not a modern translation's (2026-11-19).
+  // These four read in NRSV wording until an audit compared them with the
+  // book: "all you that are weary and are carrying heavy burdens" where the
+  // BCP prints "all who labor and are heavy-laden". Two reasons to use the
+  // book: it is what a reader following in their own copy sees, and the BCP
+  // is public domain, while bundling NRSV text in an app is exactly the use
+  // the NCC's policy reserves for a licence. Transcribed from pp. 132-133.
   text: string;
 }
 
@@ -150,20 +158,20 @@ interface ComplineDay {
 }
 
 const LESSON_JEREMIAH: ComplineLesson = {
-  ref: "Jeremiah 14:9",
-  text: "Yet you, O Lord, are in the midst of us, and we are called by your Name; do not forsake us, O Lord our God.",
+  ref: "Jeremiah 14:9,22",
+  text: "Lord, you are in the midst of us, and we are called by your Name: Do not forsake us, O Lord our God.",
 };
 const LESSON_MATTHEW: ComplineLesson = {
   ref: "Matthew 11:28-30",
-  text: "Come to me, all you that are weary and are carrying heavy burdens, and I will give you rest. Take my yoke upon you, and learn from me; for I am gentle and humble in heart, and you will find rest for your souls. For my yoke is easy, and my burden is light.",
+  text: "Come to me, all who labor and are heavy-laden, and I will give you rest. Take my yoke upon you, and learn from me; for I am gentle and lowly in heart, and you will find rest for your souls. For my yoke is easy, and my burden is light.",
 };
 const LESSON_HEBREWS: ComplineLesson = {
   ref: "Hebrews 13:20-21",
-  text: "May the God of peace, who brought again from the dead our Lord Jesus, the great shepherd of the sheep, by the blood of the eternal covenant, make you perfect in every good work to do his will, working in you that which is well-pleasing in his sight; through Jesus Christ, to whom be glory for ever and ever. Amen.",
+  text: "May the God of peace, who brought again from the dead our Lord Jesus, the great shepherd of the sheep, by the blood of the eternal covenant, equip you with everything good that you may do his will, working in you that which is pleasing in his sight; through Jesus Christ, to whom be glory for ever and ever.",
 };
 const LESSON_1_PETER: ComplineLesson = {
-  ref: "1 Peter 5:8-9",
-  text: "Be sober, be watchful. Your adversary the devil prowls around, looking for someone to devour. Resist him, steadfast in your faith.",
+  ref: "1 Peter 5:8-9a",
+  text: "Be sober, be watchful. Your adversary the devil prowls around like a roaring lion, seeking someone to devour. Resist him, firm in your faith.",
 };
 
 // 0 = Sunday … 6 = Saturday. Pairings chosen so the Friday pair
@@ -255,10 +263,10 @@ export async function assembleCompline(
     },
     alleluia: pick(locale, PRAYERS.alleluia),
     lessonByRef: {
-      "Jeremiah 14:9": pick(locale, PRAYERS.lesson_jeremiah_14_9),
+      "Jeremiah 14:9,22": pick(locale, PRAYERS.lesson_jeremiah_14_9),
       "Matthew 11:28-30": pick(locale, PRAYERS.lesson_matthew_11_28_30),
       "Hebrews 13:20-21": pick(locale, PRAYERS.lesson_hebrews_13_20_21),
-      "1 Peter 5:8-9": pick(locale, PRAYERS.lesson_1_peter_5_8_9),
+      "1 Peter 5:8-9a": pick(locale, PRAYERS.lesson_1_peter_5_8_9),
     } as Record<string, string>,
   };
 
