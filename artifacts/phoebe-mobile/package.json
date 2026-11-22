@@ -16,6 +16,7 @@
     "cap:sync:android": "LANG=${LANG:-en_US.UTF-8} cap sync android && pnpm run build:reader-android",
     "cap:open:android": "cap open android",
     "android": "pnpm run build && pnpm run cap:sync:android && pnpm run cap:open:android",
+    "check:versions": "node scripts/check-versions.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
