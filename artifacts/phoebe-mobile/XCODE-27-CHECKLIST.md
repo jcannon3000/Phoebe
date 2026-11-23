@@ -12,6 +12,7 @@ already accepted. The exact April date was not in what I found; confirm it on
 | UIScene life cycle is required or the app won't launch | Done 2026-09-11 (`SceneDelegate.swift`, `UIApplicationSceneManifest`) |
 | A launch screen is required | `UILaunchStoryboardName = LaunchScreen` |
 | `UIRequiresFullScreen` / `UIDesignRequiresCompatibility` are ignored | Neither is set |
+| App Store Connect reads purpose strings and privacy manifests out of the binary | Fixed 2026-11-22: MusicKit is out of the build (it was linked with no `NSAppleMusicUsageDescription`), System Boot Time is declared, and the widget has its own manifest. `pnpm run check:binary` keeps it that way |
 | `UIScreen.main`, MetricKit | Not used |
 | `canOpenURL` is softly deprecated | The only call is in `SpotifyMusicPlugin.swift`, which is not in the Xcode target, so it never compiles. Nothing to do |
 
@@ -33,8 +34,8 @@ already accepted. The exact April date was not in what I found; confirm it on
 - [ ] `pnpm run build` from `artifacts/phoebe-mobile` (never from `mymonastery`; `cap:sync` alone ships a stale bundle), then `pnpm run cap:sync`.
   If other sessions have uncommitted work, use the clean-export recipe (`git archive` HEAD, build there, rsync `www`, then `cap:sync`).
 - [ ] `pnpm run cap:open`, choose the Xcode 27 toolchain, build.
-- [ ] Expect only these warnings (measured on a Release device build with Xcode 26.4.1, 2026-11-22): two `contentEdgeInsets` (`BibleWebViewController.swift:2515`, `:2546`), two "immutable value `self` was never used" (`:2820`, `:2871`), and a handful inside Capacitor's own pods (a Sendable capture in `CAPSceneDelegateProxy.swift`, and three in the Keyboard and biometric plugins). Anything else is new; read it.
-- [ ] `otool -L` the built `App` binary and every framework in `Frameworks/` and make sure none lists `libswiftWebKit.dylib`. Xcode 27.1 binaries that call Swift's `WKWebView.callAsyncJavaScript` fail to launch on iOS 18 and earlier ([capacitor-updater#1004](https://github.com/Cap-go/capacitor-updater/issues/1004)). Today nothing in Phoebe or Capacitor 8.5.1 calls it, and the 26.4.1 build does not link it.
+- [ ] Expect only these warnings (measured on a Release device build with Xcode 26.4.1, 2026-11-22): two `contentEdgeInsets` (`BibleWebViewController.swift:2515`, `:2546`), and a handful inside Capacitor's own pods (a Sendable capture in `CAPSceneDelegateProxy.swift`, and three in the Keyboard and biometric plugins). Anything else is new; read it.
+- [ ] `pnpm run check:binary <path to the built App.app>` must end with `✔`. It reads what App Store Connect reads out of the build: purpose strings for every linked framework, required-reason APIs against each bundle's own `PrivacyInfo.xcprivacy` (the app and the widget), app and widget versions, and that nothing links `libswiftWebKit` (Xcode 27.1 binaries that call Swift's `WKWebView.callAsyncJavaScript` fail to launch on iOS 18 and earlier, [capacitor-updater#1004](https://github.com/Cap-go/capacitor-updater/issues/1004); nothing in Phoebe or Capacitor 8.5.1 calls it). Run it on the Xcode 27 build, not only on the 26.4.1 one. A Release build for a device gives you an `.app` without signing: `xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build`, then `/tmp/dd/Build/Products/Release-iphoneos/App.app`.
 
 ## 4. Test on a real iPhone on iOS 27
 
