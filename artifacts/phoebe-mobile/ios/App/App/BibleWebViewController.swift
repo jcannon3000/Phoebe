@@ -2817,7 +2817,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             // the scroll, not only before the next retry.
             guard !readerMovedPage else { return }
             webView.evaluateJavaScript(js) { [weak self] value, _ in
-                guard let self, remaining > 0 else { return }
+                // `self` is only asked whether the reader is still on screen — a
+                // dismissed reader ends the retries — never used.
+                guard self != nil, remaining > 0 else { return }
                 let found = (value as? Bool) ?? false
                 // Not there yet (the site renders works progressively), or there
                 // but about to move as the images above it finish loading. Try
@@ -2868,7 +2870,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         func attempt(_ remaining: Int, delay: TimeInterval) {
             guard !readerMovedPage else { return }
             webView.evaluateJavaScript(js) { [weak self] value, _ in
-                guard let self, remaining > 0 else { return }
+                // `self` is only asked whether the reader is still on screen — a
+                // dismissed reader ends the retries — never used.
+                guard self != nil, remaining > 0 else { return }
                 let found = (value as? Bool) ?? false
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                     attempt(remaining - 1, delay: found ? 0.7 : 0.4)

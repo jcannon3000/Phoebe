@@ -151,12 +151,21 @@ public class PhoebePrintPlugin: CAPPlugin, CAPBridgedPlugin {
             let controller = UIPrintInteractionController.shared
             controller.printInfo = info
             controller.printFormatter = webView.viewPrintFormatter()
-            controller.present(animated: true) { _, completed, error in
+            let done: UIPrintInteractionController.CompletionHandler = { _, completed, error in
                 if let error = error {
                     call.reject("Print failed: \(error.localizedDescription)")
                 } else {
                     call.resolve(["completed": completed])
                 }
+            }
+            // present(animated:) is the iPhone entry point. Apple's iPad path
+            // is a popover from a view or a rect, so anchor it to the middle
+            // of the page the person is looking at.
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                let anchor = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 1, height: 1)
+                controller.present(from: anchor, in: webView, animated: true, completionHandler: done)
+            } else {
+                controller.present(animated: true, completionHandler: done)
             }
         }
     }

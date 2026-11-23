@@ -13,8 +13,16 @@
     NSPrivacyCollectedDataTypes: Email, Name, Device ID (for push).
       "Other Data Types" covers prayer content as user-generated content
       tied to account (not linked to tracking).
-    NSPrivacyAccessedAPITypes: UserDefaults (for App Group sharing with
-      Widget), FileTimestamp (implicit via pnpm/npm package ecosystems).
+    NSPrivacyAccessedAPITypes (every API of Apple's required-reason list
+      that the app's OWN code reaches; the binary, not this comment, is the
+      source of truth — `pnpm run check:binary <App.app>` compares them):
+      · UserDefaults — CA92.1 for the app's own defaults (the reader's text
+        size and typeface), 1C8F.1 for the App Group suite the widget shares.
+      · SystemBootTime — 35F9.1: PhoebeAudioPlugin times the closing bell and
+        the breath tones with mach_absolute_time().
+      · FileTimestamp — C617.1, declared defensively.
+    The widget extension has its own PrivacyInfo.xcprivacy (a separate bundle
+    is checked separately).
 -->
 <plist version="1.0">
 <dict>
@@ -93,10 +101,24 @@
             <key>NSPrivacyAccessedAPITypeReasons</key>
             <array>
                 <string>CA92.1</string>
+                <string>1C8F.1</string>
             </array>
         </dict>
 
-        <!-- File timestamp — commonly used by npm packages + SplashScreen -->
+        <!-- System boot time — PhoebeAudioPlugin.swift reads mach_absolute_time()
+             to schedule the end-of-sit bell and the breath tones against the
+             audio clock. 35F9.1 = measuring elapsed time within the app. -->
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array>
+                <string>35F9.1</string>
+            </array>
+        </dict>
+
+        <!-- File timestamp — declared defensively; nothing in the app's own
+             Swift reads file dates today. -->
         <dict>
             <key>NSPrivacyAccessedAPIType</key>
             <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>

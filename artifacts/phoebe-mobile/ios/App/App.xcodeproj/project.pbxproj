@@ -25,12 +25,12 @@
 		B1B1E0010000000000000006 /* PhoebeBadgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1E0010000000000000005 /* PhoebeBadgePlugin.swift */; };
 		B1B1E0010000000000000008 /* PhoebeAudioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1E0010000000000000007 /* PhoebeAudioPlugin.swift */; };
 		B1B1E001000000000000000C /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1E001000000000000000B /* MainViewController.swift */; };
-		B1B1E0010000000000000022 /* PhoebeMusicPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1E0010000000000000021 /* PhoebeMusicPlugin.swift */; };
 		B1B1E0010000000000000024 /* PhoebeReviewPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1E0010000000000000023 /* PhoebeReviewPlugin.swift */; };
 		B2B2E0020000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2B2E0020000000000000010 /* Assets.xcassets */; };
 		DDDE5045232BE6609109A4F0 /* PhoebeWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 72701FD9A9DF4B3EB7605138 /* PhoebeWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FA11FEEDCA55E003DEADBEEF /* SpaceGrotesk-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FA11FEEDCA55E001DEADBEEF /* SpaceGrotesk-Regular.ttf */; };
 		FA11FEEDCA55E004DEADBEEF /* SpaceGrotesk-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FA11FEEDCA55E002DEADBEEF /* SpaceGrotesk-Bold.ttf */; };
+		FA11FEEDCA55E005DEADBEEF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FA11FEEDCA55E006DEADBEEF /* PrivacyInfo.xcprivacy */; };
 		PB0EBE7515E0001000000001 /* PhoebeRising.caf in Resources */ = {isa = PBXBuildFile; fileRef = PB0EBE7515E0001000000002 /* PhoebeRising.caf */; };
 		PB0EBE7515E0001000000004 /* PhoebeRising-low.caf in Resources */ = {isa = PBXBuildFile; fileRef = PB0EBE7515E0001000000003 /* PhoebeRising-low.caf */; };
 		PB0EBE7515E0001000000006 /* PhoebeRising-high.caf in Resources */ = {isa = PBXBuildFile; fileRef = PB0EBE7515E0001000000005 /* PhoebeRising-high.caf */; };
@@ -90,6 +90,7 @@
 		CD6994986DD0CAC2938F8675 /* PhoebeWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = PhoebeWidget.entitlements; sourceTree = "<group>"; };
 		FA11FEEDCA55E001DEADBEEF /* SpaceGrotesk-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-Regular.ttf"; sourceTree = "<group>"; };
 		FA11FEEDCA55E002DEADBEEF /* SpaceGrotesk-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-Bold.ttf"; sourceTree = "<group>"; };
+		FA11FEEDCA55E006DEADBEEF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
 		FF59DA4399194D23B4DC93F2 /* PhoebeWidgetPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoebeWidgetPlugin.swift; sourceTree = "<group>"; };
 		PB0EBE7515E0001000000002 /* PhoebeRising.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PhoebeRising.caf; sourceTree = "<group>"; };
@@ -193,6 +194,7 @@
 				CD6994986DD0CAC2938F8675 /* PhoebeWidget.entitlements */,
 				FA11FEEDCA55E001DEADBEEF /* SpaceGrotesk-Regular.ttf */,
 				FA11FEEDCA55E002DEADBEEF /* SpaceGrotesk-Bold.ttf */,
+				FA11FEEDCA55E006DEADBEEF /* PrivacyInfo.xcprivacy */,
 			);
 			path = PhoebeWidget;
 			sourceTree = "<group>";
@@ -309,6 +311,7 @@
 				B2B2E0020000000000000011 /* Assets.xcassets in Resources */,
 				FA11FEEDCA55E003DEADBEEF /* SpaceGrotesk-Regular.ttf in Resources */,
 				FA11FEEDCA55E004DEADBEEF /* SpaceGrotesk-Bold.ttf in Resources */,
+				FA11FEEDCA55E005DEADBEEF /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -360,7 +363,6 @@
 				B1B1E0010000000000000004 /* BibleBrowserPlugin.swift in Sources */,
 				B1B1E0010000000000000006 /* PhoebeBadgePlugin.swift in Sources */,
 				B1B1E0010000000000000024 /* PhoebeReviewPlugin.swift in Sources */,
-				B1B1E0010000000000000022 /* PhoebeMusicPlugin.swift in Sources */,
 				B1B1E0010000000000000008 /* PhoebeAudioPlugin.swift in Sources */,
 				B1B1E001000000000000000C /* MainViewController.swift in Sources */,
 				1906F0DF4B109027829D0BEC /* PhoebeWidgetPlugin.swift in Sources */,
