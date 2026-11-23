@@ -13,7 +13,7 @@ already accepted. The exact April date was not in what I found; confirm it on
 | A launch screen is required | `UILaunchStoryboardName = LaunchScreen` |
 | `UIRequiresFullScreen` / `UIDesignRequiresCompatibility` are ignored | Neither is set |
 | `UIScreen.main`, MetricKit | Not used |
-| `canOpenURL` is softly deprecated | One use, the Spotify check in `SpotifyMusicPlugin.swift:69` (that feature is mostly retired) |
+| `canOpenURL` is softly deprecated | The only call is in `SpotifyMusicPlugin.swift`, which is not in the Xcode target, so it never compiles. Nothing to do |
 
 ## 1. Get the tools (this Mac was on macOS 26.4, Xcode 26.4.1)
 
@@ -33,7 +33,8 @@ already accepted. The exact April date was not in what I found; confirm it on
 - [ ] `pnpm run build` from `artifacts/phoebe-mobile` (never from `mymonastery`; `cap:sync` alone ships a stale bundle), then `pnpm run cap:sync`.
   If other sessions have uncommitted work, use the clean-export recipe (`git archive` HEAD, build there, rsync `www`, then `cap:sync`).
 - [ ] `pnpm run cap:open`, choose the Xcode 27 toolchain, build.
-- [ ] Expect only these warnings: two `contentEdgeInsets` in `BibleWebViewController.swift`, and `canOpenURL`. Anything else is new; read it.
+- [ ] Expect only these warnings (measured on a Release device build with Xcode 26.4.1, 2026-11-22): two `contentEdgeInsets` (`BibleWebViewController.swift:2515`, `:2546`), two "immutable value `self` was never used" (`:2820`, `:2871`), and a handful inside Capacitor's own pods (a Sendable capture in `CAPSceneDelegateProxy.swift`, and three in the Keyboard and biometric plugins). Anything else is new; read it.
+- [ ] `otool -L` the built `App` binary and every framework in `Frameworks/` and make sure none lists `libswiftWebKit.dylib`. Xcode 27.1 binaries that call Swift's `WKWebView.callAsyncJavaScript` fail to launch on iOS 18 and earlier ([capacitor-updater#1004](https://github.com/Cap-go/capacitor-updater/issues/1004)). Today nothing in Phoebe or Capacitor 8.5.1 calls it, and the 26.4.1 build does not link it.
 
 ## 4. Test on a real iPhone on iOS 27
 
@@ -44,7 +45,7 @@ production push from TestFlight.
 - [ ] **Push** (TestFlight build): the permission prompt, the token reaches the server, a real notification arrives, tapping it lands on the right page. Time Sensitive is entitled.
 - [ ] **Quick actions** (long-press the icon): "Begin prayer", "Start contemplation", "Daily Offices". Try each with the app closed and in the background.
 - [ ] **Universal links** (`applinks:withphoebe.app`): open a `withphoebe.app/...` link from Messages and Mail.
-- [ ] **Sign in with Apple.**
+- [ ] **The oldest OS you still support (iOS 15 and 16).** The deployment target is 15.0 and an Xcode 27 binary must still launch there, so launch the 27-built app on an iOS 15/16 simulator or phone, not only on iOS 27.
 - [ ] **Reader** (`BibleWebViewController`): the top bar, the aA text control, Standard vs the styled view, Next. Open an Oremus passage, a Dean's Commentary page and a Living Church page. The reader injects its own CSS/JS into publishers' pages, so check each still looks right on iOS 27's WebKit.
 - [ ] **Audio**: an office with the silent switch on and off, background audio, the lock screen, a podcast, and the sit's bell.
 - [ ] **Widget**: add it, check the dots are green, tap through to the app, change something in the app and see it update (App Group `group.app.withphoebe.mobile`).
