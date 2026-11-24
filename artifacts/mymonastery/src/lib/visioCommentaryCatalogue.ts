@@ -49,7 +49,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Van Dyck, Anthony, 1599-1641",
   "date": "1620",
   "where": "Museo del Prado, Madrid, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Yorck_A_006.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Yorck_A_006/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -76,7 +76,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "La Tour, Georges du Mesnil de, 1593-1652",
   "date": "1645-1648",
   "where": "Museum of Fine Arts of Rennes, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Georges_de_la_Tour_020.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Georges_de_la_Tour_020/full",
   "refs": [
    "Ephesians 5:8-14",
    "Psalm 36:5-11"
@@ -108,7 +108,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Friedrich, Caspar David, 1774-1840",
   "date": "1822",
   "where": "Alte Nationalgalerie, Berlin, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Caspar_David_Friedrich_018.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Caspar_David_Friedrich_018/full",
   "refs": [
    "Isaiah 5:1-7",
    "Psalm 62:5-12"
@@ -136,7 +136,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Goya, Francisco, 1746-1828",
   "date": "1814",
   "where": "Museo del Prado, Madrid, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Francisco_de_Goya_y_Lucientes_023.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Francisco_de_Goya_y_Lucientes_023/full",
   "refs": [
    "Ecclesiastes 3:1-13"
   ],
@@ -162,7 +162,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Angelico, fra, approximately 1400-1455",
   "date": "1450",
   "where": "Museo Nazionale di San Marco, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Fra_Angelico_042.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Fra_Angelico_042/full",
   "refs": [
    "Matthew 17:1-9",
    "Mark 9:2-9",
@@ -191,7 +191,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Angelico, fra, approximately 1400-1455",
   "date": "1450",
   "where": "Museo Nazionale di San Marco, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Fra_Angelico_039.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Fra_Angelico_039/full",
   "refs": [
    "John 20:1-18"
   ],
@@ -218,7 +218,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Greco, 1541?-1614",
   "date": "1600",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/El_Greco_016.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/El_Greco_016/full",
   "refs": [
    "Matthew 21:12-16",
    "Mark 11:15-17",
@@ -246,7 +246,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Vernet, Emile-Jean-Horace, 1789-1863",
   "date": "1840",
   "where": "Wallace Collection, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Emile_Jean_Horace_Vernet_001.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Emile_Jean_Horace_Vernet_001/full",
   "refs": [
    "Genesis 38"
   ],
@@ -269,7 +269,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Velázquez, Diego, 1599-1660",
   "date": "1618",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Diego_Velazquez_008.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Diego_Velazquez_008/full",
   "refs": [
    "Luke 10:38-42"
   ],
@@ -295,7 +295,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Steen, Jan, 1626-1679",
   "date": "ca. 1661-1670",
   "where": "Wallraf-Richartz-Museum, Cologne, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Jan_Steen_001.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Jan_Steen_001/full",
   "refs": [
    "Samuel II, 13:1-22",
    "Samuel II, 13:1-19"
@@ -321,7 +321,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Vermeer, Johannes, 1632-1675",
   "date": "1654",
   "where": "National Gallery of Scotland, Edinburgh, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Jan_Vermeer_van_Delft_004.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Jan_Vermeer_van_Delft_004/full",
   "refs": [
    "Luke 10:38-42"
   ],
@@ -347,7 +347,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "3rd century/early 4th century",
   "where": "Catacomb of Priscilla, Rome, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/WK_Fiery_furnace_01.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/WK_Fiery_furnace_01/full",
   "refs": [
    "Daniel 3"
   ],
@@ -373,7 +373,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Gauguin, Paul, 1848-1903",
   "date": "1897-1898",
   "where": "Museum of Fine Arts, Boston, Boston, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/MFA_36-270.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/MFA_36-270/full",
   "refs": [
    "Ecclesiastes 1:2, 12-14; 2:18-23"
   ],
@@ -401,7 +401,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bachiacca, 1494-1557",
   "date": "1540-1545",
   "where": "National Gallery of Scotland, Edinburgh, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Yorck_B_001.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Yorck_B_001/full",
   "refs": [
    "Exodus 17:1-7",
    "Numbers 20:2-13"
@@ -429,7 +429,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rossetti, Dante Gabriel, 1828-1882",
   "date": "1849-1850",
   "where": "Tate Britain, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/B_FourthSundayofAdvent.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/B_FourthSundayofAdvent/full",
   "refs": [
    "Luke 1:26-38"
   ],
@@ -454,7 +454,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Donatello, 1386?-1466",
   "date": "ca. 1425",
   "where": "Opera di S. Maria del Fiore (Florence, Italy). Museo, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/zuccone9320idn89.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/zuccone9320idn89/full",
   "refs": [
    "Habakkuk 1:1-4; 2:1-4"
   ],
@@ -478,7 +478,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "12th century",
   "where": "Basilica of Saint Clement, Rome, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L42-clemente.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L42-clemente/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -513,7 +513,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Anonymous",
   "date": "1315-1321",
   "where": "Kariye Museum (also known as Kariye Camii or Church of the Holy Savior of Chora), Istanbul, Turkey",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Chora_Church_Constantinople_(6)34.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Chora_Church_Constantinople_(6)34/full",
   "refs": [
    "John 14:1-14",
    "Peter I, 2:2-10"
@@ -539,7 +539,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1636",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/prodigal-rembrandt4.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/prodigal-rembrandt4/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -563,7 +563,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1636",
   "where": "Städel, Frankfurt am Main, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/samson-rembrandt.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/samson-rembrandt/full",
   "refs": [
    "Judges 16:1-22"
   ],
@@ -587,7 +587,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1633",
   "where": "Rijksmuseum Amsterdam, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/good-rembrandt3.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/good-rembrandt3/full",
   "refs": [
    "Luke 10:25-37"
   ],
@@ -610,7 +610,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bellini, Giovanni, 1426?-1516",
   "date": "1480",
   "where": "Frick Collection, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/bellini-francis.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/bellini-francis/full",
   "refs": [
    "Psalm 139:1-6, 13-18",
    "Philippians 4:1-9"
@@ -640,7 +640,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Burnand, Eugène, 1850-1921",
   "date": "1898",
   "where": "Musee d'Orsay, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/burnandjean.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/burnandjean/full",
   "refs": [
    "John 20:1-18",
    "Peter I, 1:3-9"
@@ -671,7 +671,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "10th century",
   "where": "Bibliothèque nationale de France, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Paris_psaulter_gr139_fol3v.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Paris_psaulter_gr139_fol3v/full",
   "refs": [
    "Samuel II, 5:1-5, 9-10",
    "Samuel I, 16:1-13"
@@ -699,7 +699,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bruegel, Jan, 1568-1625",
   "date": "1598",
   "where": "Getty Center, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Sermon_on_the_Mount8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Sermon_on_the_Mount8/full",
   "refs": [
    "Matthew 5:1-12",
    "Luke 6:17-26"
@@ -726,7 +726,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tissot, James, 1836-1902",
   "date": "ca. 1886-1894",
   "where": "Brooklyn Museum, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Brow_of_the_Hill.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Brow_of_the_Hill/full",
   "refs": [
    "Luke 4:21-30"
   ],
@@ -748,7 +748,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "16th century",
   "where": "Byzantine and Christian Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Christ_the_True_Vin-icon.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Christ_the_True_Vin-icon/full",
   "refs": [
    "John 15:1-8",
    "Psalm 80:1-2, 8-19"
@@ -776,7 +776,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Frith, Francis",
   "date": "1858",
   "where": "J. Paul Getty Museum, Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/frith-horeb.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/frith-horeb/full",
   "refs": [
    "Kings I, 19:1-18",
    "Exodus 19:2-8a"
@@ -801,7 +801,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Cole, Thomas, 1801-1848",
   "date": "1836",
   "where": "New York Historical Society, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Desolation_Thomas_Cole_1836.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Desolation_Thomas_Cole_1836/full",
   "refs": [
    "Jeremiah 4:11-12, 22-28",
    "Daniel 7:1-3, 15-18"
@@ -827,7 +827,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1630",
   "where": "Rijksmuseum Amsterdam, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Jeremiah-destruction-Jerusalem.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Jeremiah-destruction-Jerusalem/full",
   "refs": [
    "Jeremiah 8:18-9:1",
    "Jeremiah 4:11-12, 22-28"
@@ -857,7 +857,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Terbrugghen, Hendrik, 1588?-1629",
   "date": "1625",
   "where": "Centraal Museum, Utrecht, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Hendrick_ter_Brugghen-rich-laz.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Hendrick_ter_Brugghen-rich-laz/full",
   "refs": [
    "Luke 16:19-31"
   ],
@@ -885,7 +885,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Roberti, Ercole de', -1496",
   "date": "ca. 1490-1499",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Ercole_de_Roberti_mann39572.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Ercole_de_Roberti_mann39572/full",
   "refs": [
    "Exodus 16:2-15"
   ],
@@ -911,7 +911,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tissot, James, 1836-1902",
   "date": "1886-1894",
   "where": "Brooklyn Museum, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/tissot-widow-2389479709830hd832.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/tissot-widow-2389479709830hd832/full",
   "refs": [
    "Mark 12:38-44",
    "Mark 12:41-44",
@@ -942,7 +942,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Ghirlandaio, Domenico, 1449-1494",
   "date": "ca. 1486-1490",
   "where": "Santa Maria Novella, Florence, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/preaching8219734js0-h5827.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/preaching8219734js0-h5827/full",
   "refs": [
    "John 1:29-42",
    "Luke 3:7-18"
@@ -970,7 +970,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Caravaggio, Michelangelo Merisi da, 1573-1610",
   "date": "1601",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/supper410qwa.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/supper410qwa/full",
   "refs": [
    "Luke 24:13-35",
    "Luke 24:13-49"
@@ -1000,7 +1000,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Masaccio, 1401-1428",
   "date": "1424-1428",
   "where": "Brancacci Chapel, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/tribute89023jr87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/tribute89023jr87/full",
   "refs": [
    "Matthew 22:15-22",
    "Matthew 17:22-27"
@@ -1025,7 +1025,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Caravaggio, Michelangelo Merisi da, 1573-1610",
   "date": "ca. 1600-1604",
   "where": "Vatican Museums, Vatican City",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/entombbsw2796hfl02z.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/entombbsw2796hfl02z/full",
   "refs": [
    "John 18:1-19:42"
   ],
@@ -1055,7 +1055,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Blake, William, 1757-1827",
   "date": "1805",
   "where": "British Museum, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Blake_jacobsladder2398dy.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Blake_jacobsladder2398dy/full",
   "refs": [
    "Genesis 28:10-19a"
   ],
@@ -1080,7 +1080,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Blake, William, 1757-1827",
   "date": "1825",
   "where": "William Blake Archive",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Blake_Job_A1187d476fgjh5562.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Blake_Job_A1187d476fgjh5562/full",
   "refs": [
    "Job 7:14"
   ],
@@ -1107,7 +1107,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Blake, William, 1757-1827",
   "date": "1825",
   "where": "William Blake Archive",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Blake_Job_172782dfcj.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Blake_Job_172782dfcj/full",
   "refs": [
    "Job 42:1-6, 10-17"
   ],
@@ -1133,7 +1133,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Blake, William, 1757-1827",
   "date": "1825",
   "where": "William Blake Archive",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Blake_Job_182786fccxxaa.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Blake_Job_182786fccxxaa/full",
   "refs": [
    "Job 42:1-6, 10-17",
    "Job 42:8-9"
@@ -1160,7 +1160,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1633",
   "where": "Unknown",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/rembrandt9023r9gggyty6r54e.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/rembrandt9023r9gggyty6r54e/full",
   "refs": [
    "Mark 4:35-41",
    "Psalm 93"
@@ -1193,7 +1193,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "6th century",
   "where": "Basilica of Sant'Apollinare Nuovo, Ravenna, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/woman2389yrgiuyg16f.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/woman2389yrgiuyg16f/full",
   "refs": [
    "Matthew 9:20-22",
    "Mark 5:21-43",
@@ -1221,7 +1221,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bassano, Jacopo, approximately 1518-1592",
   "date": "ca. 1562-1563",
   "where": "National Gallery (Great Britain), Westminster, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/good3562456d3fd.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/good3562456d3fd/full",
   "refs": [
    "Luke 10:25-37"
   ],
@@ -1244,7 +1244,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tanner, Henry Ossawa, 1859-1937",
   "date": "1923",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Ossawa_Tanner_Henry_Flight_into_Egypt.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Ossawa_Tanner_Henry_Flight_into_Egypt/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -1269,7 +1269,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Greco, 1541?-1614",
   "date": "ca. 1600",
   "where": "Museum of Santa Cruz, Toledo, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/joseph23289h387h73sg276f6.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/joseph23289h387h73sg276f6/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -1296,7 +1296,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poussin, Nicolas, 1594?-1665",
   "date": "ca. 1632-1637",
   "where": "Musée Condé, Chantilly, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/poussin3e37eg67eg63fxp1.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/poussin3e37eg67eg63fxp1/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -1319,7 +1319,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rosselli, Cosimo, 1439-1507",
   "date": "1481-1482",
   "where": "Sistine Chapel, Vatican City",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/sermon960578gf4e12.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/sermon960578gf4e12/full",
   "refs": [
    "Matthew 5:1-12",
    "Matthew 7:21-29"
@@ -1348,7 +1348,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Angelico, fra, approximately 1400-1455",
   "date": "ca. 1442",
   "where": "Museo Nazionale di San Marco, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Fra_Angelico_Sermon_on_the_Mount (1).jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Fra_Angelico_Sermon_on_the_Mount%20(1)/full",
   "refs": [
    "Matthew 5:1-12",
    "Matthew 7:21-29"
@@ -1377,7 +1377,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1151",
   "where": "Church of Santa Maria dell'Ammiraglio, Palermo, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/annun-gab4389jsd67548.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/annun-gab4389jsd67548/full",
   "refs": [
    "Luke 1:26-38",
    "Luke 11:1-13"
@@ -1403,7 +1403,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1450-1465",
   "where": "Cleveland Museum of Art, Cleveland, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/biblia3897fbg25z0.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/biblia3897fbg25z0/full",
   "refs": [
    "Matthew 4:1-11",
    "Luke 11:1-13",
@@ -1431,7 +1431,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "4th century",
   "where": "Catacombs of Saints Marcellinus and Peter, Rome, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/woman478fh65f67g6y.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/woman478fh65f67g6y/full",
   "refs": [
    "Matthew 9:20-22",
    "Mark 5:21-43",
@@ -1458,7 +1458,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Greco, 1541?-1614",
   "date": "ca. 1577-1579",
   "where": "El Escorial, San Lorenzo de El Escorial, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/El_Greco_056-3njc78u2hbc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/El_Greco_056-3njc78u2hbc/full",
   "refs": [],
   "days": [],
   "people": [],
@@ -1477,7 +1477,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Gogh, Vincent van, 1853-1890",
   "date": "1888",
   "where": "Van Gogh Museum, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/sower-gogh39uh23erf.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/sower-gogh39uh23erf/full",
   "refs": [
    "Mark 4:1-11",
    "Luke 8:4-15",
@@ -1504,7 +1504,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Coley, Nathan, 1967-",
   "date": "2007-2009",
   "where": "Scottish National Gallery of Modern Art, Edinburgh, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/miracles36d6t.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/miracles36d6t/full",
   "refs": [
    "Mark 6:1-13",
    "Luke 4:21-30"
@@ -1529,7 +1529,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "T'oros Roslin, active 13th century",
   "date": "1262",
   "where": "Walters Art Museum, Baltimore, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/entry-toros893uhif.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/entry-toros893uhif/full",
   "refs": [
    "Luke 19:28-40",
    "Matthew 21:1-11",
@@ -1557,7 +1557,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Küng, Erhart, approximately 1420-1507",
   "date": "ca. 1460-1481",
   "where": "Bern Minster, Bern, Switzerland",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/virgins287g301mz0.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/virgins287g301mz0/full",
   "refs": [
    "Matthew 25:1-13"
   ],
@@ -1580,7 +1580,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1342-1352",
   "where": "Bigallo Museum, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Madonna_miseri3289yd76t.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Madonna_miseri3289yd76t/full",
   "refs": [
    "Matthew 25:31-46"
   ],
@@ -1604,7 +1604,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Roberti, Ercole de', -1496",
   "date": "ca. 1490-1499",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/euchar9028got98238w976e.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/euchar9028got98238w976e/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -1631,7 +1631,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1151",
   "where": "Palatine Chapel, Palermo, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/annun-mary2398e6trds.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/annun-mary2398e6trds/full",
   "refs": [
    "Luke 1:26-38",
    "Luke 11:1-13"
@@ -1659,7 +1659,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Solario, Andrea, approximately 1465-approximately 1520",
   "date": "ca. 1509",
   "where": "Philadelphia Museum of Art, Philadelphia, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/thorns2398ygty65tr.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/thorns2398ygty65tr/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -1688,7 +1688,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Mantegna, Andrea, 1431-1506",
   "date": "1457-1459",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/mantegna28hu73ftvgs89ygtyfcf.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/mantegna28hu73ftvgs89ygtyfcf/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -1715,7 +1715,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Luini, Bernardino, 1475?-1533?",
   "date": "1529",
   "where": "Church of Santa Maria degli Angeli, Lugano, Switzerland",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/luini39ijg782g76gvhj.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/luini39ijg782g76gvhj/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -1743,7 +1743,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Mantegna, Andrea, 1431-1506",
   "date": "ca. 1483",
   "where": "Pinacoteca di Brera, Milan, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/dead98jnge78tg.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/dead98jnge78tg/full",
   "refs": [
    "Matthew 27:57-66",
    "Mark 15:1-39, (40-47)",
@@ -1771,7 +1771,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Michelangelo Buonarroti, 1475-1564",
   "date": "ca. 1500-1501",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/michel3987tgyr5ft.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/michel3987tgyr5ft/full",
   "refs": [
    "Matthew 27:57-66",
    "John 19:38-42"
@@ -1795,7 +1795,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1500-1599",
   "where": "Varlaam Monastery, Meteora, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Varlaam52398hundyu78utgy.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Varlaam52398hundyu78utgy/full",
   "refs": [
    "Mark 9:38-50"
   ],
@@ -1819,7 +1819,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Klee, Paul, 1879-1940",
   "date": "1936",
   "where": "Solomon R. Guggenheim Museum, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/klee98932hu67tf34r5f4.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/klee98932hu67tf34r5f4/full",
   "refs": [
    "Mark 10:17-31"
   ],
@@ -1843,7 +1843,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1550-1575",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/camel54908urfiu82t5.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/camel54908urfiu82t5/full",
   "refs": [
    "Mark 10:17-31"
   ],
@@ -1866,7 +1866,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Martini, Simone, 1283-1344, Lippo Memmi",
   "date": "1333",
   "where": "Uffizi Gallery, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/martini32897gh56trgf.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/martini32897gh56trgf/full",
   "refs": [
    "Luke 1:26-38"
   ],
@@ -1894,7 +1894,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Lippi, Filippo, approximately 1406-1469",
   "date": "ca. 1450-1453",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/lippi398hubd78ytg.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/lippi398hubd78ytg/full",
   "refs": [
    "Luke 1:26-38"
   ],
@@ -1920,7 +1920,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Pontormo, Jacopo da, 1494-1556",
   "date": "1514-1516",
   "where": "Santissima Annunziata (Florence), Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/visit2389328987fbhj476tfcfr5.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/visit2389328987fbhj476tfcfr5/full",
   "refs": [
    "Luke 1:39-57"
   ],
@@ -1946,7 +1946,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "14th century",
   "where": "Timios Stavros (Pelendri), Pelendri, Cyprus",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Visitation_Pelendri2389uhd78g.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Visitation_Pelendri2389uhd78g/full",
   "refs": [
    "Luke 1:39-57"
   ],
@@ -1974,7 +1974,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Greco, 1541?-1614",
   "date": "ca. 1610-1614",
   "where": "Dumbarton Oaks, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/La_Visitacion_El_Greco3298uhduyu76.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/La_Visitacion_El_Greco3298uhduyu76/full",
   "refs": [
    "Luke 1:39-57"
   ],
@@ -2000,7 +2000,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Maíno, Juan Bautista, 1581-1649",
   "date": "1615-1620",
   "where": "Meadows Museum, Dallas, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/nativity079iyjg89iuyjg57utjgm.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/nativity079iyjg89iuyjg57utjgm/full",
   "refs": [
    "Luke 2:(1-7), 8-20"
   ],
@@ -2024,7 +2024,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1370-1371",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/cione84378ryu4361245e4s.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/cione84378ryu4361245e4s/full",
   "refs": [
    "Luke 2:(1-7), 8-20"
   ],
@@ -2048,7 +2048,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "500-599",
   "where": "Cattedrale Maria Santissima Achiropita (Rossano), Rossano, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/good437847654763684hbr.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/good437847654763684hbr/full",
   "refs": [
    "Luke 10:25-37"
   ],
@@ -2071,7 +2071,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Beuckelaer, Joachim, approximately 1533-1575",
   "date": "ca. 1560-1565",
   "where": "Mauritshuis, The Hague, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/kitchenscene4yr29o1.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/kitchenscene4yr29o1/full",
   "refs": [
    "Luke 24:13-35"
   ],
@@ -2094,7 +2094,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Fuseli, Henry, 1741-1825",
   "date": "1792",
   "where": "Yale Center for British Art, New Haven, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christdisappearing5r1mp0x8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christdisappearing5r1mp0x8/full",
   "refs": [
    "Luke 24:13-49"
   ],
@@ -2120,7 +2120,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bruegel, Pieter, 1564-1638",
   "date": "1566",
   "where": "Museum of Fine Arts, Budapest, Budapest, Hungary",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/sermon328956732huc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/sermon328956732huc/full",
   "refs": [
    "John 1:29-42",
    "Luke 3:7-18"
@@ -2150,7 +2150,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Moretto, da Brescia, 1498?-1554",
   "date": "ca. 1520-1523",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christblessing1r4f6d9n.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christblessing1r4f6d9n/full",
   "refs": [
    "John 1:29-42"
   ],
@@ -2177,7 +2177,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Fontana, Lavinia, 1552-1614",
   "date": "1607",
   "where": "National Museum of Capodimonte, Naples, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christsamaritan45rfvb13.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christsamaritan45rfvb13/full",
   "refs": [
    "John 4:5-42"
   ],
@@ -2202,7 +2202,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hogarth, William, 1697-1764",
   "date": "1735-1736",
   "where": "St Bartholomew's Hospital, Bart Museum, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christbethesda4r1m5g9s.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christbethesda4r1m5g9s/full",
   "refs": [
    "John 5:1-9"
   ],
@@ -2228,7 +2228,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Munch, Edvard, 1863-1944",
   "date": "1900",
   "where": "Munch Museum, Oslo, Norway",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/golgotha92kw05vp.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/golgotha92kw05vp/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -2258,7 +2258,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1750-1770",
   "where": "Lima Art, Lima, Peru",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/trifacial30vu12mw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/trifacial30vu12mw/full",
   "refs": [],
   "days": [],
   "people": [
@@ -2279,7 +2279,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1500",
   "where": "British Library, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/trinityhours85hb1k9z.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/trinityhours85hb1k9z/full",
   "refs": [
    "John 10:22-30"
   ],
@@ -2304,7 +2304,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Piombo, Sebastiano Luciani, known as del, 1485-1547",
   "date": "1517-1519",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/raisinglazarus27bout19.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/raisinglazarus27bout19/full",
   "refs": [
    "John 11:1-45"
   ],
@@ -2331,7 +2331,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Vermeyen, Jan Cornelisz, 1500-1559",
   "date": "ca. 1539-1559",
   "where": "Royal Museum of Fine Arts of Belgium, Brussels, Belgium",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/micaultfamily8t3n5b1v.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/micaultfamily8t3n5b1v/full",
   "refs": [
    "John 11:1-45"
   ],
@@ -2358,7 +2358,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Duccio, di Buoninsegna, -1319?",
   "date": "ca. 1310-1311",
   "where": "Kimbell Art Museum, Fort Worth, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/raisinglazarus5ghut193.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/raisinglazarus5ghut193/full",
   "refs": [
    "John 11:1-45"
   ],
@@ -2385,7 +2385,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Arcimboldi, Giuseppe, 1527-1593",
   "date": "1590",
   "where": "Skokloster Castle, Habo Municipality, Sweden",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/vertumnus4g0h1mx8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/vertumnus4g0h1mx8/full",
   "refs": [
    "John 15:1-8"
   ],
@@ -2409,7 +2409,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Sodoma, 1477?-1549",
   "date": "1525",
   "where": "Palazzo Pitti, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/saintsebastian23edco91.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/saintsebastian23edco91/full",
   "refs": [
    "John 15:18-27"
   ],
@@ -2432,7 +2432,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Duccio, di Buoninsegna, -1319?",
   "date": "1308-1311",
   "where": "Museo dell'Opera del Duomo, Siena, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christleave35ty10px.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christleave35ty10px/full",
   "refs": [
    "John 16:16-24"
   ],
@@ -2455,7 +2455,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Savoldo, Gian Girolamo, approximately 1480-",
   "date": "ca. 1535-1540",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/marymagdalene30jp1m6v.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/marymagdalene30jp1m6v/full",
   "refs": [
    "John 20:1-18"
   ],
@@ -2479,7 +2479,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "806-811",
   "where": "Oratory at Germigny-des-Prés, Germigny-des-Prés, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/arkcovenant1fgpq956.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/arkcovenant1fgpq956/full",
   "refs": [
    "John 20:1-18"
   ],
@@ -2504,7 +2504,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Titian, approximately 1488-1576",
   "date": "ca. 1514",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/nolimetangere5g1m4n7r.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/nolimetangere5g1m4n7r/full",
   "refs": [
    "John 20:1-18"
   ],
@@ -2530,7 +2530,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Galli, Giovanni Antonio, 1585-1652",
   "date": "ca. 1625-1635",
   "where": "Perth Museum and Art Gallery, Perth, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christwounds4t8x9q1k.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christwounds4t8x9q1k/full",
   "refs": [
    "John 20:19-31"
   ],
@@ -2555,7 +2555,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Strozzi, Bernardo, 1581-1644",
   "date": "ca. 1620",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Bernardo_Strozzi_The_Incredulity_of_Saint_Thomas.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Bernardo_Strozzi_The_Incredulity_of_Saint_Thomas/full",
   "refs": [
    "John 20:19-31"
   ],
@@ -2582,7 +2582,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1050-1100",
   "where": "Monasterio de Santo Domingo de Silos, Santo Domingo de Silos, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ascensionpentecost4f6s8e1o.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ascensionpentecost4f6s8e1o/full",
   "refs": [
    "Acts 1:1-11",
    "Luke 24:44-53",
@@ -2609,7 +2609,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "11th century",
   "where": "Hosios Loukas Monastery, Hosios Loukas, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/pentecost1p7k2m4f.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/pentecost1p7k2m4f/full",
   "refs": [
    "Acts 2:1-21"
   ],
@@ -2632,7 +2632,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poussin, Nicolas, 1594?-1665",
   "date": "1655",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/saintspeterjohn23gm9x0a.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/saintspeterjohn23gm9x0a/full",
   "refs": [],
   "days": [],
   "people": [
@@ -2655,7 +2655,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Lotto, Lorenzo, 1480?-1556?",
   "date": "1513-1516",
   "where": "Accademia Carrara, Bergamo, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Lotto_Lorenzo_Stoning_of_Saint_Stephen.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Lotto_Lorenzo_Stoning_of_Saint_Stephen/full",
   "refs": [
    "Acts 7:55-60"
   ],
@@ -2681,7 +2681,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Carpaccio, Vittore, 1455?-1525?",
   "date": "1520",
   "where": "Staatsgalerie Stuttgart, Stuttgart, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/stoningstephen2b6j1s3w.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/stoningstephen2b6j1s3w/full",
   "refs": [
    "Acts 7:55-60"
   ],
@@ -2707,7 +2707,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "13th century",
   "where": "Hagia Sophia, Istanbul, Turkey",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/deesis06kh9u87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/deesis06kh9u87/full",
   "refs": [
    "Romans 3:24-25"
   ],
@@ -2736,7 +2736,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Palmer, Samuel, 1805-1881",
   "date": "ca. 1830",
   "where": "Fitzwilliam Museum, Cambridge, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/magicapple4t8b3m2p.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/magicapple4t8b3m2p/full",
   "refs": [
    "Romans 12:1-8"
   ],
@@ -2760,7 +2760,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Dürer, Albrecht, 1471-1528",
   "date": "1500",
   "where": "Alte Pinakothek, Munich, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/durerself3916gnwr.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/durerself3916gnwr/full",
   "refs": [
    "Corinthians II, 3:12-4:2"
   ],
@@ -2783,7 +2783,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1572",
   "where": "Humayun's Tomb, Delhi, India",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/jaalilattice4h6j8a3r.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/jaalilattice4h6j8a3r/full",
   "refs": [
    "Corinthians II, 3:12-4:2"
   ],
@@ -2807,7 +2807,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1150-1175",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/processionalcross12hb98xk.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/processionalcross12hb98xk/full",
   "refs": [
    "Ephesians 2:11-22"
   ],
@@ -2832,7 +2832,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Friedrich, Caspar David, 1774-1840",
   "date": "ca. 1825",
   "where": "Pomeranian State Museum, Greifswald, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/womanstairs5y1m9x7w.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/womanstairs5y1m9x7w/full",
   "refs": [
    "Ephesians 5:8-14"
   ],
@@ -2856,7 +2856,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hunt, William Holman, 1827-1910",
   "date": "ca. 1870-1873",
   "where": "Manchester City Art Gallery, Manchester, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/shadowdeath2084fkqp.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/shadowdeath2084fkqp/full",
   "refs": [
    "Philippians 2:5-11"
   ],
@@ -2880,7 +2880,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Kessel, Jan van, 1626-1679",
   "date": "ca. 1670",
   "where": "National Gallery of Scotland, Edinburgh, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/stillflowers12rewm97.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/stillflowers12rewm97/full",
   "refs": [
    "Philippians 4:1-9"
   ],
@@ -2904,7 +2904,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1226-1234",
   "where": "Catedral de Toledo, Toledo, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/pantocrator4tg7uj8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/pantocrator4tg7uj8/full",
   "refs": [
    "Colossians 1:1-14",
    "Colossians 1:11-20"
@@ -2930,7 +2930,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Klee, Paul, 1879-1940",
   "date": "1920",
   "where": "Israel Museum, Jerusalem, Israel",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/angelusnovus53bo1c9d.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/angelusnovus53bo1c9d/full",
   "refs": [
    "Thessalonians I, 5:1-11"
   ],
@@ -2953,7 +2953,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Munch, Edvard, 1863-1944",
   "date": "1940-1943",
   "where": "Munch Museum, Oslo, Norway",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/selfmunch46gw19km.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/selfmunch46gw19km/full",
   "refs": [
    "Thessalonians I, 5:1-11"
   ],
@@ -2977,7 +2977,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1861-1865",
   "where": "Library of Congress, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/slavepen91vb0z4d.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/slavepen91vb0z4d/full",
   "refs": [
    "Timothy I, 6:6-19"
   ],
@@ -3001,7 +3001,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bellini, Giovanni, 1426?-1516",
   "date": "ca. 1465",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/bloodredeemer49m1t0xp.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/bloodredeemer49m1t0xp/full",
   "refs": [
    "Hebrews 9:11-15"
   ],
@@ -3027,7 +3027,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "3rd century",
   "where": "Dura Europos, Salhiyé, Syria",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/dura932jng78hjb43n.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/dura932jng78hjb43n/full",
   "refs": [
    "Samuel II, 5:1-5, 9-10",
    "Samuel I, 16:1-13"
@@ -3055,7 +3055,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tedice, Enrico di",
   "date": "ca. 1250",
   "where": "Bargello, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/madw9843jhd7g.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/madw9843jhd7g/full",
   "refs": [
    "Hebrews 10:5-10"
   ],
@@ -3081,7 +3081,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Angelico, fra, approximately 1400-1455",
   "date": "ca. 1435",
   "where": "Uffizi Gallery, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/fra9032jknf87213w4sx1a.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/fra9032jknf87213w4sx1a/full",
   "refs": [
    "James 1:17-27"
   ],
@@ -3106,7 +3106,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Caravaggio, Michelangelo Merisi da, 1573-1610",
   "date": "ca. 1597-1599",
   "where": "Galleria Nazionale d'Arte Antica, Rome, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Narcissus3298dhj236tgdr54.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Narcissus3298dhj236tgdr54/full",
   "refs": [
    "James 1:17-27"
   ],
@@ -3129,7 +3129,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Michelangelo Buonarroti, 1475-1564",
   "date": "1553-1564",
   "where": "Sforza Castle, Milan, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Michelangelo_pi3288ydhty65.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Michelangelo_pi3288ydhty65/full",
   "refs": [
    "Peter I, 2:2-10"
   ],
@@ -3152,7 +3152,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Carracci, Annibale, 1560-1609",
   "date": "1601-1602",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christappearing3r6h9s1d.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christappearing3r6h9s1d/full",
   "refs": [
    "Peter I, 4:12-14; 5:6-11"
   ],
@@ -3178,7 +3178,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Lochner, Stefan, approximately 1410-1451",
   "date": "ca. 1435",
   "where": "Wallraf-Richartz-Museum, Cologne, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/lastjudgment6y1b9z0a.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/lastjudgment6y1b9z0a/full",
   "refs": [
    "Matthew 25:31-46"
   ],
@@ -3201,7 +3201,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Martin, John, 1789-1854",
   "date": "1852",
   "where": "Laing Art Gallery, Newcastle upon Tyne, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/destructionsodom4613gmpq.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/destructionsodom4613gmpq/full",
   "refs": [
    "Peter II, 3:8-15a"
   ],
@@ -3227,7 +3227,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "11th century",
   "where": "Cleveland Museum of Art, Cleveland, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/shivadance4671bwqs.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/shivadance4671bwqs/full",
   "refs": [
    "Peter II, 3:8-15a"
   ],
@@ -3251,7 +3251,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Nash, Paul, 1889-1946",
   "date": "1924",
   "where": "Fine Arts Museums of San Francisco, San Francisco, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/divisionlight845gme1k.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/divisionlight845gme1k/full",
   "refs": [
    "Genesis 1:1-5"
   ],
@@ -3275,7 +3275,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Martin, John, 1789-1854",
   "date": "1824",
   "where": "Cleveland Museum of Art, Cleveland, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/creationlight31jp94vw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/creationlight31jp94vw/full",
   "refs": [
    "Genesis 1:1-2:4a"
   ],
@@ -3299,7 +3299,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Vecchietta, approximately 1412-1480",
   "date": "1448-1450",
   "where": "Diocesan Museum, Oratory of the Compagnia di San Bernardino, Siena, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/pieta3289fh76t.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/pieta3289fh76t/full",
   "refs": [
    "Genesis 3:8-15"
   ],
@@ -3323,7 +3323,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Myle, Simon de",
   "date": "1570",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/arknn5vu37dt6t.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/arknn5vu37dt6t/full",
   "refs": [
    "Genesis 6:9-22; 7:24; 8:14-19",
    "Genesis 7:1-5, 11-18; 8:6-18; 9:8-13"
@@ -3349,7 +3349,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Caravaggio, Michelangelo Merisi da, 1573-1610",
   "date": "1606",
   "where": "Galleria Borghese, Rome, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Madonna_with_the_Serpent2347.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Madonna_with_the_Serpent2347/full",
   "refs": [
    "Genesis 3:8-15"
   ],
@@ -3375,7 +3375,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bedford Master, active 1415-1430",
   "date": "ca. 1410-1430",
   "where": "British Library, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/exitark1048gpqm.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/exitark1048gpqm/full",
   "refs": [
    "Genesis 6:9-22; 7:24; 8:14-19",
    "Genesis 7:1-5, 11-18; 8:6-18; 9:8-13"
@@ -3400,7 +3400,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Foppa, Vincenzo, active 1459-1490",
   "date": "ca. 1462-1468",
   "where": "Basilica of Sant'Eustorgio, Portinari Chapel, Milan, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/dome39gj68j5am.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/dome39gj68j5am/full",
   "refs": [
    "Genesis 7:1-5, 11-18; 8:6-18; 9:8-13"
   ],
@@ -3425,7 +3425,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rublev, Andreĭ, Saint, -approximately 1430",
   "date": "ca. 1420",
   "where": "Tretyakov Gallery, Moscow, Russia",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/hospitalityabe298ght1y.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/hospitalityabe298ght1y/full",
   "refs": [
    "Genesis 18:1-15, (21:1-7)",
    "Genesis 18:1-10a"
@@ -3456,7 +3456,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Lewis, Edmonia",
   "date": "1875",
   "where": "Smithsonian American Art Museum, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/hagar3056gcxw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/hagar3056gcxw/full",
   "refs": [
    "Genesis 21:8-21"
   ],
@@ -3480,7 +3480,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bruegel, Jan, 1568-1625",
   "date": "1599",
   "where": "National Museum of Western Art, Tokyo, Japan",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/woodabeisaac471bnm9x.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/woodabeisaac471bnm9x/full",
   "refs": [
    "Genesis 22:1-18"
   ],
@@ -3505,7 +3505,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Gauguin, Paul, 1848-1903",
   "date": "1888",
   "where": "Scottish National Gallery, Edinburgh, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/visionjacob82vo1f3s.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/visionjacob82vo1f3s/full",
   "refs": [
    "Genesis 32:22-31"
   ],
@@ -3531,7 +3531,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 500-550",
   "where": "Austrian National Library, Vienna, Austria",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/josephshechem84th1k9s.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/josephshechem84th1k9s/full",
   "refs": [
    "Genesis 37:1-4, 12-28"
   ],
@@ -3555,7 +3555,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "7th century",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/roundeljoseph3bn5j8d.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/roundeljoseph3bn5j8d/full",
   "refs": [
    "Genesis 37:1-4, 12-28"
   ],
@@ -3579,7 +3579,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hensel, Wilhelm, 1794-1861",
   "date": "1836",
   "where": "Royal Collection of the British Royal Family, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/miriamsong8rghm143.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/miriamsong8rghm143/full",
   "refs": [
    "Exodus 15:1b-11, 20-21"
   ],
@@ -3604,7 +3604,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1320-1330",
   "where": "British Library, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/dancemiriam58df01pm.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/dancemiriam58df01pm/full",
   "refs": [
    "Exodus 15:1b-11, 20-21"
   ],
@@ -3628,7 +3628,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Pugin, Augustus Welby Northmore, 1812-1852",
   "date": "ca. 1850",
   "where": "Cleveland Museum of Art, Cleveland, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Augustus_Northmore_Bread_plate_waste_not_want_not.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Augustus_Northmore_Bread_plate_waste_not_want_not/full",
   "refs": [
    "Exodus 16:2-4, 9-15",
    "Exodus 16:2-15"
@@ -3654,7 +3654,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 850",
   "where": "State Historical Museum, Moscow, Russia",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/crucifixiconoclast84gh5k1b.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/crucifixiconoclast84gh5k1b/full",
   "refs": [
    "Exodus 20:1-17"
   ],
@@ -3677,7 +3677,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1400",
   "where": "British Museum, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/triumphorthodoxy4912dfvc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/triumphorthodoxy4912dfvc/full",
   "refs": [
    "Exodus 20:1-17"
   ],
@@ -3699,7 +3699,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poussin, Nicolas, 1594?-1665",
   "date": "1633-1634",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/adorationcalf4t2y3h8p.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/adorationcalf4t2y3h8p/full",
   "refs": [
    "Exodus 32:1-14"
   ],
@@ -3722,7 +3722,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "William, de Brailes, active 13th century",
   "date": "ca. 1250",
   "where": "Walters Art Museum, Baltimore, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/israelcalf3nvwx915.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/israelcalf3nvwx915/full",
   "refs": [
    "Exodus 32:1-14"
   ],
@@ -3747,7 +3747,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Church, Frederic Edwin, 1826-1900",
   "date": "1860",
   "where": "Cleveland Museum of Art, Cleveland, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/twilightwilderness24ga01km.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/twilightwilderness24ga01km/full",
   "refs": [
    "Deuteronomy 8:7-18",
    "isaiah 43:18-25"
@@ -3773,7 +3773,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Pesellino, approximately 1422-1457",
   "date": "ca. 1445-1455",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/goli290fjn79u8tr54edrfv.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/goli290fjn79u8tr54edrfv/full",
   "refs": [
    "Samuel I, 17:(1a, 4-11, 19-23), 32-49"
   ],
@@ -3798,7 +3798,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bernini, Gian Lorenzo, 1598-1680",
   "date": "1623-1624",
   "where": "Galleria Borghese, Rome, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/david9348ijh970hlljn.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/david9348ijh970hlljn/full",
   "refs": [
    "Samuel I, 17:(1a, 4-11, 19-23), 32-49"
   ],
@@ -3820,7 +3820,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "629-630",
   "where": "Metropolitan Museum of Art, New York City, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/davidsamuel3729tvbx.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/davidsamuel3729tvbx/full",
   "refs": [
    "Samuel I, 17:(1a, 4-11, 19-23), 32-49"
   ],
@@ -3845,7 +3845,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bouts, Dieric, 1415-1475",
   "date": "1464-1468",
   "where": "St. Peter's Church, Leuven, Belgium",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/elijahdieric48jg92od.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/elijahdieric48jg92od/full",
   "refs": [
    "Kings I, 19:1-4, (5-7), 8-15a"
   ],
@@ -3872,7 +3872,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1639",
   "where": "Chatsworth House, Bakewell, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/uzziah12is45or.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/uzziah12is45or/full",
   "refs": [
    "Kings II, 5:1-14"
   ],
@@ -3898,7 +3898,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Ghiberti, Lorenzo, 1378-1455",
   "date": "1425-1452",
   "where": "Florence Baptistery, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ghibertiSolomon38gh56ao.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ghibertiSolomon38gh56ao/full",
   "refs": [
    "Kings I, 10:1-13",
    "Chronicles II, 9:1-12"
@@ -3922,7 +3922,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Schnorr von Carolsfeld, Julius, 1794-1872",
   "date": "1860",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ezrapreaches043jk2i8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ezrapreaches043jk2i8/full",
   "refs": [
    "Nehemiah 8:1-3, 5-6, 8-10"
   ],
@@ -3944,7 +3944,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Friedrich, Caspar David, 1774-1840",
   "date": "ca. 1817",
   "where": "Hamburger Kunsthalle, Hamburg, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/wanderer043gil8f.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/wanderer043gil8f/full",
   "refs": [
    "Psalm 19"
   ],
@@ -3967,7 +3967,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Turner, J. M. W. (Joseph Mallord William), 1775-1851",
   "date": "ca. 1800-1845",
   "where": "Morgan Library & Museum, New York City, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/gotthard1849aft5.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/gotthard1849aft5/full",
   "refs": [
    "Psalm 19"
   ],
@@ -3990,7 +3990,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tissot, James, 1836-1902",
   "date": "1886-1894",
   "where": "Brooklyn Museum, Brooklyn, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/tissotCross04352jkl.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/tissotCross04352jkl/full",
   "refs": [
    "John 18:1-19:42",
    "Psalm 22"
@@ -4015,7 +4015,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Grünewald, Matthias, active 16th century",
   "date": "ca. 1512-1516",
   "where": "Unterlinden Museum, Colmar, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/isenheim453fst89.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/isenheim453fst89/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -4042,7 +4042,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Katsushika, Hokusai, 1760-1849",
   "date": "ca. 1830-1832",
   "where": "Metropolitan Museum of Art, New York City, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/kanagawa0934dhko.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/kanagawa0934dhko/full",
   "refs": [
    "Psalm 43",
    "Psalm 42"
@@ -4066,7 +4066,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hatoum, Mona, 1952-",
   "date": "2009",
   "where": "Solomon R. Guggenheim Museum, New York City, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/impenetrable38gy9a1q.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/impenetrable38gy9a1q/full",
   "refs": [
    "Ruth 3:1-5; 4:13-17"
   ],
@@ -4089,7 +4089,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tintoretto, Jacopo, 1518-1594",
   "date": "ca. 1545-1546",
   "where": "Bob Jones University Museum and Gallery, Greenville, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/shebasolomon3gb1os98.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/shebasolomon3gb1os98/full",
   "refs": [
    "Kings I, 10:1-13",
    "Chronicles II, 9:1-12"
@@ -4114,7 +4114,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1310-1320",
   "where": "British Library, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/marriagecana30bw4m1p.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/marriagecana30bw4m1p/full",
   "refs": [
    "John 2:1-11",
    "Psalm 69:7-10, (11-15), 16-18"
@@ -4139,7 +4139,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "11000-7000",
   "where": "Cueva de las Manos (Cave of the Hands), Santa Cruz, Argentina",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/cuevamanos85gh1tb3.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/cuevamanos85gh1tb3/full",
   "refs": [
    "Psalm 90:1-6, 13-17"
   ],
@@ -4162,7 +4162,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Gogh, Vincent van, 1853-1890",
   "date": "1885",
   "where": "Van Gogh Museum, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/cottage3nbuw928.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/cottage3nbuw928/full",
   "refs": [
    "Psalm 133"
   ],
@@ -4189,7 +4189,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rodin, Auguste, 1840-1917",
   "date": "1884-1895",
   "where": "In front of the town hall of Calais, Calais, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/burgherscalais32gj94xp.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/burgherscalais32gj94xp/full",
   "refs": [
    "Psalm 133"
   ],
@@ -4216,7 +4216,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1120-1130",
   "where": "Dombibliothek Hildesheim, Hildesheim, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/albanspsalter83rw25ns.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/albanspsalter83rw25ns/full",
   "refs": [
    "Psalm 137"
   ],
@@ -4241,7 +4241,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hoefnagel, Joris, 1542-1601",
   "date": "ca. 1575-1580",
   "where": "National Gallery of Art (U.S.), Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/animalia93fpgk17.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/animalia93fpgk17/full",
   "refs": [
    "Psalm 145"
   ],
@@ -4264,7 +4264,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hoefnagel, Joris, 1542-1601",
   "date": "ca. 1575-1580",
   "where": "National Gallery of Art (U.S.), Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/insecta3612vwtx.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/insecta3612vwtx/full",
   "refs": [
    "Psalm 145"
   ],
@@ -4288,7 +4288,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hoefnagel, Joris, 1542-1601",
   "date": "ca. 1575-1580",
   "where": "National Gallery of Art (U.S.), Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/insectaxiv45tgpa19.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/insectaxiv45tgpa19/full",
   "refs": [
    "Psalm 145"
   ],
@@ -4311,7 +4311,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Denny, Tom, 1956-",
   "date": "2012",
   "where": "St. Catherine's College, Cambridge, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Tom_Denny_Wisdom_Window.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Tom_Denny_Wisdom_Window/full",
   "refs": [
    "Proverbs 8:1-4, 22-31"
   ],
@@ -4336,7 +4336,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Ghirlandaio, Domenico, 1449-1494",
   "date": "1489-1490",
   "where": "Thyssen-Bornemisza Museum, Madrid, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Domenico_Ghirlandaio_Portrait_of_Giovanna_Tornabuoni.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Domenico_Ghirlandaio_Portrait_of_Giovanna_Tornabuoni/full",
   "refs": [
    "Proverbs 31:10-31"
   ],
@@ -4362,7 +4362,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koch, Nina",
   "date": "1999",
   "where": "Lutherhaus, Wittenberg, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Nina_Koch_Katharina_Von_Bora.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Nina_Koch_Katharina_Von_Bora/full",
   "refs": [
    "Proverbs 31:10-31"
   ],
@@ -4388,7 +4388,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Ruisdael, Jacob van, 1628 or 1629-1682",
   "date": "ca. 1665-1670",
   "where": "National Gallery (Great Britain), London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Jacob_Isaacksz_van_Ruisdael_An_Extensive_Landscape_with_a_Ruined_Castle_and_a_Village_Church.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Jacob_Isaacksz_van_Ruisdael_An_Extensive_Landscape_with_a_Ruined_Castle_and_a_Village_Church/full",
   "refs": [
    "Ecclesiastes 1:2, 12-14; 2:18-23"
   ],
@@ -4411,7 +4411,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bailly, David, 1584-1657",
   "date": "1651",
   "where": "Museum De Lakenhal, Leiden, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/David_Bailly_Self_Portrait_with_Vanitas_Symbols.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/David_Bailly_Self_Portrait_with_Vanitas_Symbols/full",
   "refs": [
    "Ecclesiastes 1:2, 12-14; 2:18-23"
   ],
@@ -4436,7 +4436,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1660",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Rembrandt_Self_Portrait_at_The_Easel.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Rembrandt_Self_Portrait_at_The_Easel/full",
   "refs": [
    "Ecclesiastes 3:1-13"
   ],
@@ -4462,7 +4462,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Goya, Francisco, 1746-1828",
   "date": "1810",
   "where": "Museo de Historia de Madrid, Madrid, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Goya_y_Lucientes,_Francisco_de_Allegory_of_the_City_of_Madrid_1810.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Goya_y_Lucientes,_Francisco_de_Allegory_of_the_City_of_Madrid_1810/full",
   "refs": [
    "Ecclesiastes 3:1-13"
   ],
@@ -4487,7 +4487,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "1637",
   "where": "Hermitage Museum, Saint Petersburg, Russia",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/labourersvineyard3m8g91wo.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/labourersvineyard3m8g91wo/full",
   "refs": [
    "Isaiah 5:1-7"
   ],
@@ -4511,7 +4511,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Giotto, 1266?-1337",
   "date": "1337",
   "where": "Basilica of Saint Francis of Assisi, Assisi, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/legendfrancis5gj1m0a8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/legendfrancis5gj1m0a8/full",
   "refs": [
    "Isaiah 6:1-8"
   ],
@@ -4535,7 +4535,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hampton, James, 1909-1964",
   "date": "1950-1964",
   "where": "Smithsonian American Art Museum, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/thirdheaven4ty8w2k.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/thirdheaven4ty8w2k/full",
   "refs": [
    "Isaiah 6:1-8"
   ],
@@ -4559,7 +4559,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Pissarro, Camille, 1830-1903",
   "date": "1898",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ruelepicerie8t9g4n5b.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ruelepicerie8t9g4n5b/full",
   "refs": [
    "Isaiah 55:1-9"
   ],
@@ -4584,7 +4584,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Pinaigrier, Nicholas",
   "date": "1585-1606",
   "where": "Saint-Étienne-du-Mont, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christwinepress7ty4f32d.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christwinepress7ty4f32d/full",
   "refs": [
    "Isaiah 63:7-9"
   ],
@@ -4609,7 +4609,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Klint, Hilma af, 1862-1944",
   "date": "1915",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/altarpiece18ugnc36.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/altarpiece18ugnc36/full",
   "refs": [
    "Thessalonians I, 5:1-11"
   ],
@@ -4631,7 +4631,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Patinir, Joachim, approximately 1485-1524",
   "date": "c. 1520",
   "where": "Museum Boijmans Van Beuningen, Rotterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Joachim_Patinir_Landscape_with_the_Destruction_of_Sodom_and_Gomorrah.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Joachim_Patinir_Landscape_with_the_Destruction_of_Sodom_and_Gomorrah/full",
   "refs": [
    "Genesis 19:1-29"
   ],
@@ -4656,7 +4656,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 250",
   "where": "National Museum of Damascus, Damascus, Syria",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ezekielValley48g01pdq.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ezekielValley48g01pdq/full",
   "refs": [
    "Ezekiel 37:1-14"
   ],
@@ -4684,7 +4684,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poulakēs, Theodōros, approximately 1622-1692",
   "date": "1650-1699",
   "where": "Benaki Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/hymnvirgin1j0s9v4m.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/hymnvirgin1j0s9v4m/full",
   "refs": [
    "Daniel 7:1-3, 15-18"
   ],
@@ -4709,7 +4709,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Turner, J. M. W. (Joseph Mallord William), 1775-1851",
   "date": "1840",
   "where": "Museum of Fine Arts, Boston, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/slaveship7b1p92sx.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/slaveship7b1p92sx/full",
   "refs": [
    "Amos 5:18-24"
   ],
@@ -4734,7 +4734,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Kollwitz, Käthe Schmidt, 1867-1945",
   "date": "1900",
   "where": "Honolulu Museum of Art, Honolulu, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/downtrodden6yuzk913.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/downtrodden6yuzk913/full",
   "refs": [
    "Amos 5:18-24"
   ],
@@ -4759,7 +4759,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 100 BCE",
   "where": "National Archaeological Museum, Naples, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/battleissus5rf29pj8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/battleissus5rf29pj8/full",
   "refs": [
    "Zechariah 9:9-12"
   ],
@@ -4783,7 +4783,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Patinir, Joachim, approximately 1485-1524",
   "date": "ca. 1520",
   "where": "Museum Boijmans Van Beuningen, Rotterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/sodomgomorrah37tb10km.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/sodomgomorrah37tb10km/full",
   "refs": [
    "Genesis 19:1-29"
   ],
@@ -4808,7 +4808,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Peter, Richard, 1895-1977",
   "date": "1945",
   "where": "View from the town hall tower with the allegory of kindness (sculpture by August Schreitmüller, 1908-10) (Image archived in Deutsche Fotothek in the Saxon State Library), Dresden, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/dresdenbombardment9ce2k18s.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/dresdenbombardment9ce2k18s/full",
   "refs": [
    "Genesis 19:1-29"
   ],
@@ -4831,7 +4831,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poussin, Nicolas, 1594?-1665",
   "date": "1638",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/findingmoses74rg81mx.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/findingmoses74rg81mx/full",
   "refs": [
    "Exodus 2:1-10"
   ],
@@ -4855,7 +4855,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Perugino, approximately 1450-1523",
   "date": "ca. 1482",
   "where": "Sistine Chapel, Vatican City",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/mosesjourney5t9d2m1k.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/mosesjourney5t9d2m1k/full",
   "refs": [
    "Exodus 4:10-31"
   ],
@@ -4878,7 +4878,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tissot, James, 1836-1902",
   "date": "ca. 1886-1894",
   "where": "Brooklyn Museum, Brooklyn, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/agnusdei6h2k1s9p.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/agnusdei6h2k1s9p/full",
   "refs": [
    "Leviticus 16:1-5, 20-28"
   ],
@@ -4901,7 +4901,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bourdon, Sebastien, 1616-1671",
   "date": "ca. 1646-1647",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/solomonidols3trcj917.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/solomonidols3trcj917/full",
   "refs": [
    "Deuteronomy 11:1-17"
   ],
@@ -4925,7 +4925,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 400",
   "where": "Skulpturensammlung und das Museum für Byzantinische Kunst, Berlin, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/liberationcity3t8g9v2m.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/liberationcity3t8g9v2m/full",
   "refs": [
    "Joshua 10:16-27"
   ],
@@ -4949,7 +4949,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Van Dyck, Anthony, 1599-1641",
   "date": "ca. 1628-1630",
   "where": "Kunsthistorisches Museum, Vienna, Austria",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/samsondelilah3t8m0s1i.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/samsondelilah3t8m0s1i/full",
   "refs": [
    "Judges 16:1-22"
   ],
@@ -4973,7 +4973,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poussin, Nicolas, 1594?-1665",
   "date": "1649",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/judgmentsolomon5b3f9s1x.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/judgmentsolomon5b3f9s1x/full",
   "refs": [
    "Kings I, 3:16-28"
   ],
@@ -4997,7 +4997,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Lippi, Filippino, -1504",
   "date": "ca. 1480",
   "where": "Museo Home, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/queenvashti6hb01de4.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/queenvashti6hb01de4/full",
   "refs": [
    "Esther 1:1-21"
   ],
@@ -5019,7 +5019,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Millais, John Everett, 1829-1896",
   "date": "ca. 1863-1865",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/esthermillais5y83vm9s.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/esthermillais5y83vm9s/full",
   "refs": [
    "Esther 8:1-17"
   ],
@@ -5042,7 +5042,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Whistler, James McNeill, 1834-1903",
   "date": "1872",
   "where": "Tate, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/nocturneblue7360viwu.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/nocturneblue7360viwu/full",
   "refs": [
    "Job 28:12-28"
   ],
@@ -5064,7 +5064,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Backhuysen, Ludolf, approximately 1630-1708",
   "date": "1867",
   "where": "National Gallery of Art, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/shipsdistress38yt91jv.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/shipsdistress38yt91jv/full",
   "refs": [
    "Job 28:12-28"
   ],
@@ -5086,7 +5086,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Constable, John, 1776-1837",
   "date": "ca. 1822",
   "where": "Victoria and Albert Museum, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/cirrusclouds2j9d0w1m.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/cirrusclouds2j9d0w1m/full",
   "refs": [
    "Job 28:12-28"
   ],
@@ -5108,7 +5108,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Vermeer, Johannes, 1632-1675",
   "date": "1666-1667",
   "where": "Frick Collection, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ladymaidservant46th19ab.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ladymaidservant46th19ab/full",
   "refs": [
    "Song of Solomon 3:1-11"
   ],
@@ -5131,7 +5131,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Tintoretto, 1518-1594",
   "date": "ca. 1555-1556",
   "where": "Kunsthistorisches Museum, Vienna, Austria",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/susannaelders73rf91qw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/susannaelders73rf91qw/full",
   "refs": [
    "Song of Solomon 4:9-5:1"
   ],
@@ -5155,7 +5155,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Konstantinos, Adrianoupolitis",
   "date": "ca. 1750-1799",
   "where": "Benaki Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/danielyouths3921ghew.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/danielyouths3921ghew/full",
   "refs": [
    "Daniel 3"
   ],
@@ -5182,7 +5182,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Martin, John, 1789-1854",
   "date": "1820",
   "where": "Yale Center for British Art, New Haven, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/belshazzarsfeast1945gapd.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/belshazzarsfeast1945gapd/full",
   "refs": [
    "Daniel 5:1-12",
    "Daniel 5:13-31"
@@ -5207,7 +5207,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Rembrandt Harmenszoon van Rijn, 1606-1669",
   "date": "ca. 1635-1638",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/belshazzarrembrandt36tghw21.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/belshazzarrembrandt36tghw21/full",
   "refs": [
    "Daniel 5:1-12"
   ],
@@ -5230,7 +5230,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Aertsen, Pieter, 1508-1575",
   "date": "1551",
   "where": "North Carolina Museum of Art, Raleigh, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/meatstall5tyvc193.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/meatstall5tyvc193/full",
   "refs": [
    "Hosea 4:1-19"
   ],
@@ -5251,7 +5251,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Ruskin, John, 1819-1900",
   "date": "1854-1856",
   "where": "Harvard Art Museums, Cambridge, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/fragmentsalps38fi10ax.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/fragmentsalps38fi10ax/full",
   "refs": [
    "Hosea 14:1-9"
   ],
@@ -5274,7 +5274,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Wertinger, Hans, approximately 1465-1533",
   "date": "ca. 1525",
   "where": "National Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/summerwertinger392eds1b.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/summerwertinger392eds1b/full",
   "refs": [
    "Hosea 14:1-9"
   ],
@@ -5297,7 +5297,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Piero, di Cosimo, 1462-1521",
   "date": "ca. 1505",
   "where": "Ashmolean Museum of Art and Archaeology, Oxford, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/forestfire35rgow19.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/forestfire35rgow19/full",
   "refs": [
    "Joel 1:1-20"
   ],
@@ -5320,7 +5320,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Lorenzetto",
   "date": "ca. 1520",
   "where": "Chigi Chapel in the Basilica of Santa Maria del Popolo, Rome, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/jonahlorenzetto48fgt12d.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/jonahlorenzetto48fgt12d/full",
   "refs": [
    "Jonah 2:1-10"
   ],
@@ -5345,7 +5345,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Lastman, Pieter, 1583-1633",
   "date": "1621",
   "where": "Museum Kunstpalast, Düsseldorf, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/jonahwhale3gbtu127.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/jonahwhale3gbtu127/full",
   "refs": [
    "Jonah 2:1-10"
   ],
@@ -5370,7 +5370,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1400",
   "where": "Metropolitan Museum of Art, New York City, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/jonahwhale10ryxm72.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/jonahwhale10ryxm72/full",
   "refs": [
    "Jonah 2:1-10"
   ],
@@ -5395,7 +5395,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1521",
   "where": "Mauritshuis, The Hague, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/triptychsolomon1497gyqc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/triptychsolomon1497gyqc/full",
   "refs": [
    "Kings I, 11:26-40"
   ],
@@ -5419,7 +5419,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bruegel, Pieter, approximately 1525-1569",
   "date": "1562",
   "where": "Kunsthistorisches Museum, Vienna, Austria",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/suicidesaul35tp91sd.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/suicidesaul35tp91sd/full",
   "refs": [
    "Chronicles I, 10:1-14"
   ],
@@ -5443,7 +5443,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Guercino, 1591-1666",
   "date": "1639",
   "where": "University of Michigan Museum of Art, Ann Arbor, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/estherahasuerus75tg92so.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/estherahasuerus75tg92so/full",
   "refs": [
    "Esther 8:1-17"
   ],
@@ -5466,7 +5466,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Cranach, Lucas, 1472-1553",
   "date": "1537",
   "where": "Ludwig Roselius Museum, Bremen, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/christmansorrows64gm1q0a.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/christmansorrows64gm1q0a/full",
   "refs": [
    "Psalm 88"
   ],
@@ -5490,7 +5490,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Michelangelo Buonarroti, 1475-1564",
   "date": "1508-1512",
   "where": "Sistine Chapel, Vatican City",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/prophetzechariah39bu14sw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/prophetzechariah39bu14sw/full",
   "refs": [
    "Zechariah 1:1-17"
   ],
@@ -5513,7 +5513,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Doré, Gustave, 1832-1883",
   "date": "1886",
   "where": "Dore Bible",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/rebuildingtemple4781gtqp.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/rebuildingtemple4781gtqp/full",
   "refs": [
    "Zechariah 1:1-17"
   ],
@@ -5536,7 +5536,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Herrad, of Landsberg, Abbess of Hohenburg, approximately 1130-1195",
   "date": "ca. 1175-1195",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/treejesse9012rtoc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/treejesse9012rtoc/full",
   "refs": [
    "Matthew 1:1-17"
   ],
@@ -5560,7 +5560,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Caravaggio, Michelangelo Merisi da, 1573-1610",
   "date": "1602",
   "where": "Formerly part of the Kaiser Friedrich Museum, Berlin, destroyed in WWII, 1945",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/matthewangel4r9d2m0x.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/matthewangel4r9d2m0x/full",
   "refs": [
    "Matthew 1:1-17"
   ],
@@ -5584,7 +5584,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "1315-1321",
   "where": "Chora Church, Istanbul, Turkey",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/genealogyjesus35tg06mz.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/genealogyjesus35tg06mz/full",
   "refs": [
    "Matthew 1:1-17"
   ],
@@ -5607,7 +5607,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Carpaccio, Vittore, 1455?-1525?",
   "date": "ca. 1515",
   "where": "National Gallery of Art, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Vittore_Carpaccio_The_Flight_into_Egypt-1500.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Vittore_Carpaccio_The_Flight_into_Egypt-1500/full",
   "refs": [
    "Matthew 2:13-18"
   ],
@@ -5630,7 +5630,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hunt, William Holman, 1827-1910",
   "date": "ca. 1883",
   "where": "Tate Britain, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/William_Holman_Hunt_The_Triumph_of_the_Innocents.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/William_Holman_Hunt_The_Triumph_of_the_Innocents/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -5655,7 +5655,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poussin, Nicolas, 1594?-1665",
   "date": "ca. 1628",
   "where": "Dulwich Picture Gallery, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Nicolas_Poussin_The_Return_of_the_Holy_Family_from_Egypt.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Nicolas_Poussin_The_Return_of_the_Holy_Family_from_Egypt/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -5679,7 +5679,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Gogh, Vincent van, 1853-1890",
   "date": "1890",
   "where": "Van Gogh Museum, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Vincent_van_Gogh_Wheatfield_with_crows.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Vincent_van_Gogh_Wheatfield_with_crows/full",
   "refs": [
    "Matthew 6:19-24",
    "Luke 12:22-31"
@@ -5703,7 +5703,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Cézanne, Paul, 1839-1906",
   "date": "ca. 1890",
   "where": "Art Institute of Chicago, Chicago, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Paul_Cézanne_The_Vase_of_Tulips.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Paul_Ce%CC%81zanne_The_Vase_of_Tulips/full",
   "refs": [
    "Matthew 6:19-24",
    "Luke 12:22-31"
@@ -5726,7 +5726,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Delacroix, Eugène, 1798-1863",
   "date": "ca. 1853",
   "where": "Metropolitan Museum of Art, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Eugene_Delacroix_Christ_Asleep_During_the_Tempest.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Eugene_Delacroix_Christ_Asleep_During_the_Tempest/full",
   "refs": [
    "Luke 8:22-25",
    "Matthew 8:23-27"
@@ -5753,7 +5753,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Bril, Paul, 1554-1626",
   "date": "1601",
   "where": "Alte Pinakothek, Munich, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Anonymous_Christ_healing_the_possessed_of_Gerasa_Milanese_workshop_c._968_AD.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Anonymous_Christ_healing_the_possessed_of_Gerasa_Milanese_workshop_c._968_AD/full",
   "refs": [
    "Mark 5:1-20",
    "Luke 8:26-39",
@@ -5782,7 +5782,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 962-968",
   "where": "Hessisches Landesmuseum Darmstadt, Darmstadt, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/healingpossessed45ghix90.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/healingpossessed45ghix90/full",
   "refs": [
    "Mark 5:1-20",
    "Luke 8:26-39",
@@ -5811,7 +5811,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Sargent, John Singer, 1856-1925",
   "date": "1882",
   "where": "Museum of Fine Arts, Boston, Boston, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/John_Singer_Sargent_Daughters_of_Edward_Boit.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/John_Singer_Sargent_Daughters_of_Edward_Boit/full",
   "refs": [
    "Matthew 12:46-50"
   ],
@@ -5833,7 +5833,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Horions, Hans",
   "date": "ca. 1634-1672",
   "where": "Rijksmuseum, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Hans_Horions_Salome_danst_voor_Herodes_Rijksmuseum_SK-A-804.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Hans_Horions_Salome_danst_voor_Herodes_Rijksmuseum_SK-A-804/full",
   "refs": [
    "Matthew 14:1-12"
   ],
@@ -5861,7 +5861,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Runge, Philipp Otto, 1777-1810",
   "date": "ca. 1806-1807",
   "where": "Hamburger Kunsthalle, Hamburg, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Philipp_Otto_Runge_Petrus_auf_dem_Meer_Christ_walks_on_the_water_ca1806.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Philipp_Otto_Runge_Petrus_auf_dem_Meer_Christ_walks_on_the_water_ca1806/full",
   "refs": [
    "Matthew 14:22-33"
   ],
@@ -5887,7 +5887,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Martini, Simone, 1283-1344",
   "date": "ca. 1335",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Simone_Martini_Carrying_of_the_Cross.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Simone_Martini_Carrying_of_the_Cross/full",
   "refs": [
    "Matthew 16:21-28",
    "Luke 9:21-27"
@@ -5916,7 +5916,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hemessen, Jan Sanders van, approximately 1500-approximately 1563",
   "date": "1553",
   "where": "Christian Museum, Esztergom, Hungary",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Jan_van_Hemessen_Christ_Carrying_the_Cross_WGA11350.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Jan_van_Hemessen_Christ_Carrying_the_Cross_WGA11350/full",
   "refs": [
    "Matthew 16:21-28",
    "Luke 9:21-27"
@@ -5945,7 +5945,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hayter, George Sir, 1792-1871",
   "date": "1817",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/George_Hayter_SAINT_PETER_PAYING_THE_TRIBUTE_WITH_A_PIECE_OF_SILVER_FOUND_IN_A_FISH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/George_Hayter_SAINT_PETER_PAYING_THE_TRIBUTE_WITH_A_PIECE_OF_SILVER_FOUND_IN_A_FISH/full",
   "refs": [
    "Matthew 17:22-27"
   ],
@@ -5968,7 +5968,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Solomon Joseph Solomon",
   "date": "1886-1887",
   "where": "Walker Art Gallery, Liverpool, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/samsonsolomon4569vtaw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/samsonsolomon4569vtaw/full",
   "refs": [
    "Judges 16:1-22"
   ],
@@ -5992,7 +5992,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Van Dyck, Anthony, 1599-1641",
   "date": "1618-1620",
   "where": "Bristol City Museum and Art Gallery, Bristol, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/betrayaldyck39gb10me.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/betrayaldyck39gb10me/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -6022,7 +6022,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Andrea di Vanni d'Andrea, approximately 1332-approximately 1414",
   "date": "1380-1389",
   "where": "National Gallery of Art, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/scenespassion5t9d2k3l.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/scenespassion5t9d2k3l/full",
   "refs": [
    "Matthew 27:11-54"
   ],
@@ -6047,7 +6047,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Mantegna, Andrea, 1431-1506",
   "date": "ca. 1490",
   "where": "Pinacoteca di Brera, Milan, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/lamentationchrist4r9g02sp.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/lamentationchrist4r9g02sp/full",
   "refs": [
    "Matthew 27:57-66"
   ],
@@ -6074,7 +6074,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Mistr vyšebrodského cyklu",
   "date": "ca. 1350",
   "where": "National Gallery Prague, Prague, Czech Republic",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ascensionmistr39ty10kx.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ascensionmistr39ty10kx/full",
   "refs": [
    "Luke 24:44-53",
    "Mark 16:19-20"
@@ -6099,7 +6099,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Theophanes the Greek and workshop",
   "date": "1400-1425",
   "where": "Tretyakov Gallery, Moscow, Russia",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/transfigurationtheophanes52th96sd.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/transfigurationtheophanes52th96sd/full",
   "refs": [
    "Mark 9:2-9",
    "Mark 9:2-8",
@@ -6132,7 +6132,7 @@ export const ACT_COMMENTARY_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Gogh, Vincent van, 1853-1890",
   "date": "1888",
   "where": "Van Gogh Museum, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Vincent_van_Gogh_Veld_met_bloemen_bij_Arles.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Vincent_van_Gogh_Veld_met_bloemen_bij_Arles/full",
   "refs": [
    "Matthew 6:25-33",
    "Matthew 6:24-34"

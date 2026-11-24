@@ -44,3 +44,26 @@ export function tidyArtist(a: string): string {
 export function safeArtUrl(url: string): string {
   return /\s/.test(url) ? encodeURI(url) : url;
 }
+
+/**
+ * A picture that cannot load takes its whole frame with it.
+ *
+ * The browser's own answer to a dead <img> is a bordered box with a "?" in it,
+ * under a caption that credits a picture nobody can see — which is what the
+ * Rosary showed for every mystery the day Vanderbilt's old image host stopped
+ * resolving (2026-11-22). Pass these as onError / onLoad on the <img>: a failed
+ * picture hides its <figure> (or itself, with no figure round it), and a later
+ * good load on the same element — a slide reusing it for the next picture —
+ * puts it back exactly as React drew it. Structural types, so no React import.
+ */
+type ArtImgEvent = { currentTarget: HTMLImageElement };
+const artHolder = (e: ArtImgEvent): HTMLElement => (e.currentTarget.closest("figure") ?? e.currentTarget) as HTMLElement;
+export function hideBrokenArt(e: ArtImgEvent): void {
+  const h = artHolder(e);
+  if (h.dataset.artShown === undefined) h.dataset.artShown = h.style.display;
+  h.style.display = "none";
+}
+export function showLoadedArt(e: ArtImgEvent): void {
+  const h = artHolder(e);
+  if (h.dataset.artShown !== undefined) { h.style.display = h.dataset.artShown; delete h.dataset.artShown; }
+}

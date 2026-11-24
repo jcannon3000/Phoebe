@@ -57,7 +57,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa001.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa001/full",
   "refs": [
    "Luke 2:22-40",
    "Psalm 32"
@@ -87,7 +87,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa002.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa002/full",
   "refs": [
    "Luke 12:13-21"
   ],
@@ -112,7 +112,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa003.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa003/full",
   "refs": [
    "Luke 16:19-31"
   ],
@@ -137,7 +137,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa004.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa004/full",
   "refs": [
    "Luke 18:9-14",
    "Matthew 6:1-6, 16-21"
@@ -170,7 +170,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa005.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa005/full",
   "refs": [
    "John 11:1-45",
    "John 11:32-44"
@@ -199,7 +199,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa006.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa006/full",
   "refs": [
    "John 2:13-22"
   ],
@@ -224,7 +224,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa007.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa007/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -252,7 +252,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa008.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa008/full",
   "refs": [
    "Luke 22:14-23:56"
   ],
@@ -278,7 +278,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa009.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa009/full",
   "refs": [
    "Mark 14:1-15:47",
    "Luke 22:14-23:56",
@@ -311,7 +311,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa010.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa010/full",
   "refs": [
    "Luke 24:13-35",
    "Luke 24:13-49"
@@ -340,7 +340,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa045.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa045/full",
   "refs": [
    "Luke 1:26-38",
    "Luke 1:46b-55"
@@ -370,7 +370,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa012.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa012/full",
   "refs": [
    "Luke 1:39-57"
   ],
@@ -397,7 +397,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa013.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa013/full",
   "refs": [
    "Luke 2:41-52",
    "Luke 1:68-79"
@@ -425,7 +425,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa014.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa014/full",
   "refs": [
    "John 4:5-42"
   ],
@@ -455,7 +455,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa015.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa015/full",
   "refs": [
    "Matthew 5:1-12",
    "Matthew 6:24-34",
@@ -484,7 +484,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa016.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa016/full",
   "refs": [
    "John 8:2-11"
   ],
@@ -508,7 +508,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa017.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa017/full",
   "refs": [
    "Matthew 13:31-33, 44-52"
   ],
@@ -532,7 +532,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa018.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa018/full",
   "refs": [
    "Matthew 14:13-21"
   ],
@@ -559,7 +559,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa019.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa019/full",
   "refs": [
    "John 10:11-18",
    "Luke 15:1-10"
@@ -589,7 +589,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa020.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa020/full",
   "refs": [
    "Luke 1:68-79"
   ],
@@ -614,7 +614,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa021.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa021/full",
   "refs": [
    "Matthew 3:13-17"
   ],
@@ -640,7 +640,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa022.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa022/full",
   "refs": [],
   "days": [
    ""
@@ -662,7 +662,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa023.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa023/full",
   "refs": [
    "Matthew 2:1-12"
   ],
@@ -690,7 +690,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa024.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa024/full",
   "refs": [
    "Luke 11:1-13",
    "Matthew 18:15-20"
@@ -717,7 +717,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa026.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa026/full",
   "refs": [
    "Luke 17:11-19"
   ],
@@ -747,7 +747,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa027.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa027/full",
   "refs": [
    "Matthew 20:1-16"
   ],
@@ -771,7 +771,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa028.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa028/full",
   "refs": [
    "Matthew 25:14-30"
   ],
@@ -796,7 +796,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa030.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa030/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -823,7 +823,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa031.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa031/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -852,7 +852,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa032.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa032/full",
   "refs": [
    "Luke 24:13-49",
    "Matthew 28:1-10",
@@ -885,7 +885,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa033.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa033/full",
   "refs": [
    "John 20:19-31"
   ],
@@ -915,7 +915,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa034.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa034/full",
   "refs": [
    "Luke 2:22-40"
   ],
@@ -939,7 +939,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa035.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa035/full",
   "refs": [
    "Luke 2:22-40"
   ],
@@ -966,7 +966,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa036.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa036/full",
   "refs": [
    "John 2:1-11"
   ],
@@ -992,7 +992,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa037.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa037/full",
   "refs": [
    "Mark 2:1-12",
    "John 5:17-26"
@@ -1018,7 +1018,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa038.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa038/full",
   "refs": [
    "Matthew 17:1-9",
    "Mark 9:2-9",
@@ -1049,7 +1049,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa039.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa039/full",
   "refs": [
    "Luke 8:4-15",
    "Matthew 13:1-9, 18-23"
@@ -1076,7 +1076,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa040.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa040/full",
   "refs": [
    "Mark 4:35-41"
   ],
@@ -1103,7 +1103,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa041.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa041/full",
   "refs": [
    "Luke 10:38-42"
   ],
@@ -1131,7 +1131,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa042.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa042/full",
   "refs": [
    "Matthew 4:1-11",
    "Luke 4:1-13"
@@ -1159,7 +1159,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa043.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa043/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -1184,7 +1184,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa044.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa044/full",
   "refs": [
    "Matthew 28:16-20",
    "John 17:20-26",
@@ -1217,7 +1217,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa046.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa046/full",
   "refs": [
    "Mark 1:14-20"
   ],
@@ -1246,7 +1246,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa047.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa047/full",
   "refs": [
    "Luke 2:(1-7), 8-20",
    "Luke 1:39-57",
@@ -1277,7 +1277,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa048.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa048/full",
   "refs": [
    "Luke 10:25-37"
   ],
@@ -1303,7 +1303,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa050.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa050/full",
   "refs": [
    "Mark 9:17-29"
   ],
@@ -1328,7 +1328,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa051.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa051/full",
   "refs": [
    "John 9:1-41",
    "Matthew 11:2-11",
@@ -1359,7 +1359,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa052.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa052/full",
   "refs": [
    "Luke 7:36-8:3",
    "John 12:1-8"
@@ -1391,7 +1391,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa053.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa053/full",
   "refs": [
    "John 3:1-17"
   ],
@@ -1419,7 +1419,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa054.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa054/full",
   "refs": [
    "Matthew 3:1-12",
    "Luke 3:1-6"
@@ -1451,7 +1451,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa055.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa055/full",
   "refs": [
    "Luke 2:(1-7), 8-20",
    "Luke 2:1-14, (15-20)"
@@ -1479,7 +1479,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa056.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa056/full",
   "refs": [
    "Acts 2:1-21"
   ],
@@ -1507,7 +1507,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa057.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa057/full",
   "refs": [
    "John 20:1-18"
   ],
@@ -1536,7 +1536,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa058.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa058/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -1566,7 +1566,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa059.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa059/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -1599,7 +1599,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa060.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa060/full",
   "refs": [
    "Luke 21:1-4",
    "Mark 12:38-44"
@@ -1627,7 +1627,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa061.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa061/full",
   "refs": [
    "Luke 19:1-10"
   ],
@@ -1654,7 +1654,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa062.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa062/full",
   "refs": [
    "Matthew 25:1-13"
   ],
@@ -1678,7 +1678,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa063.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa063/full",
   "refs": [
    "Mark 10:2-16",
    "Matthew 10:40-42",
@@ -1712,7 +1712,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa064.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa064/full",
   "refs": [
    "Matthew 18:21-35"
   ],
@@ -1736,7 +1736,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa065.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa065/full",
   "refs": [
    "Psalm 113",
    "Luke 14:1, 7-14"
@@ -1771,7 +1771,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa011.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa011/full",
   "refs": [
    "Luke 24:44-53",
    "Peter I, 4:12-14; 5:6-11"
@@ -1800,7 +1800,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa066.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa066/full",
   "refs": [
    "Matthew 2:1-12"
   ],
@@ -1828,7 +1828,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "Longview, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5045.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5045/full",
   "refs": [
    "Luke 2:22-40"
   ],
@@ -1856,7 +1856,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "ca. 1970",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mafa100.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mafa100/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -1881,7 +1881,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Reid, Patricia",
   "date": "ca. 2000",
   "where": "New Skete Community, Cambridge, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/feed-fish-5918.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/feed-fish-5918/full",
   "refs": [
    "Matthew 14:13-21",
    "John 6:1-21"
@@ -1905,7 +1905,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Johnson, William H., 1901-1970",
   "date": "1940-1941",
   "where": "Smithsonian American Art Museum, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/wm-johnson-2klv9.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/wm-johnson-2klv9/full",
   "refs": [],
   "days": [
    "Year A Proper 27th Sunday",
@@ -1930,7 +1930,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Miraculous Catch MAFA.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Miraculous%20Catch%20MAFA/full",
   "refs": [
    "John 21:1-19"
   ],
@@ -1954,7 +1954,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Daughter of Jairus MAFA.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Daughter%20of%20Jairus%20MAFA/full",
   "refs": [
    "Mark 5:21-43"
   ],
@@ -1982,7 +1982,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1995",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-a-visit.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-a-visit/full",
   "refs": [
    "Isaiah 9:2-7",
    "Psalm 16"
@@ -2012,7 +2012,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1976",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-abraham-and-isaac.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-abraham-and-isaac/full",
   "refs": [
    "Genesis 22:1-18",
    "Genesis 22:1-14"
@@ -2043,7 +2043,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1997",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Celebration.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Celebration/full",
   "refs": [
    "Luke 15:1-10"
   ],
@@ -2071,7 +2071,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2000",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Daniel.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Daniel/full",
   "refs": [
    "Daniel 12:1-3",
    "Daniel 7:9-10, 13-14",
@@ -2104,7 +2104,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2005",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-David-and-Goliath.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-David-and-Goliath/full",
   "refs": [
    "Samuel I, 17:57-18:5, 18:10-16"
   ],
@@ -2131,7 +2131,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1986",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Dream-of-Jacob.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Dream-of-Jacob/full",
   "refs": [
    "Genesis 28:10-19a"
   ],
@@ -2155,7 +2155,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1989",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Ecclesiastes.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Ecclesiastes/full",
   "refs": [
    "Ecclesiastes 3:1-13"
   ],
@@ -2185,7 +2185,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1990",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-entry-into-the-city.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-entry-into-the-city/full",
   "refs": [
    "Luke 19:28-40",
    "Matthew 21:1-11",
@@ -2215,7 +2215,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2000",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-FestivalOfLights.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-FestivalOfLights/full",
   "refs": [
    "Hosea 1:2-10",
    "Matthew 5:13-20"
@@ -2246,7 +2246,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2002",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-FlightIntoEgypt.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-FlightIntoEgypt/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -2271,7 +2271,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2002",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Good-Samaritan.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Good-Samaritan/full",
   "refs": [
    "Luke 10:25-37"
   ],
@@ -2295,7 +2295,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1983",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Jonah.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Jonah/full",
   "refs": [
    "Jonah 3:10-4:11",
    "Jonah 3:1-5, 10"
@@ -2322,7 +2322,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1993",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-GreatCatch.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-GreatCatch/full",
   "refs": [
    "John 21:1-19"
   ],
@@ -2347,7 +2347,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2008",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-KissOfJudas.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-KissOfJudas/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -2377,7 +2377,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2003",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-LoavesAndFishes.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-LoavesAndFishes/full",
   "refs": [
    "Matthew 14:13-21",
    "John 6:1-21"
@@ -2404,7 +2404,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1983",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Moses.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Moses/full",
   "refs": [
    "Exodus 17:1-7"
   ],
@@ -2434,7 +2434,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1994",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-PeaceableKingdom.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-PeaceableKingdom/full",
   "refs": [
    "Isaiah 11:1-10"
   ],
@@ -2459,7 +2459,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1988",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Presentation.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Presentation/full",
   "refs": [
    "Luke 2:22-40",
    "Luke 1:46b-55"
@@ -2485,7 +2485,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2007",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Procession.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Procession/full",
   "refs": [
    "Psalm 98",
    "Psalm 111",
@@ -2519,7 +2519,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1984",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-ProdigalSon1984.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-ProdigalSon1984/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -2545,7 +2545,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2010",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-psalm23.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-psalm23/full",
   "refs": [
    "Psalm 23"
   ],
@@ -2574,7 +2574,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1991",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-StoryOfRuth.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-StoryOfRuth/full",
   "refs": [
    "Ruth 3:1-5; 4:13-17",
    "Luke 16:1-13",
@@ -2604,7 +2604,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2005",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-StoryofJoseph.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-StoryofJoseph/full",
   "refs": [
    "Genesis 37:1-4, 12-28",
    "Genesis 45:3-11, 15"
@@ -2632,7 +2632,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1974",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Noah_BuildingTheArc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Noah_BuildingTheArc/full",
   "refs": [
    "Genesis 6:9-22; 7:24; 8:14-19",
    "Genesis 7:1-5, 11-18; 8:6-18; 9:8-13"
@@ -2661,7 +2661,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1974",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Noah_TheRainbow.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Noah_TheRainbow/full",
   "refs": [
    "Genesis 6:9-22; 7:24; 8:14-19",
    "Genesis 7:1-5, 11-18; 8:6-18; 9:8-13"
@@ -2692,7 +2692,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": null,
   "date": "ca. 1560",
   "where": "Benaki Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Crucifixionqklenlkndl0i0kjnd28x.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Crucifixionqklenlkndl0i0kjnd28x/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -2720,7 +2720,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5109.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5109/full",
   "refs": [
    "Psalm 72:1-7, 18-19"
   ],
@@ -2748,7 +2748,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2014",
   "where": "Cincinnati, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3878.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3878/full",
   "refs": [
    "Isaiah 11:1-10"
   ],
@@ -2776,7 +2776,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4713.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4713/full",
   "refs": [
    "Psalm 72:1-7, 18-19"
   ],
@@ -2804,7 +2804,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2017",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3194.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3194/full",
   "refs": [
    "Luke 1:46b-55"
   ],
@@ -2833,7 +2833,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "Takoma, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4383.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4383/full",
   "refs": [
    "Isaiah 35:1-10",
    "John 18:33-37"
@@ -2865,7 +2865,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4954.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4954/full",
   "refs": [
    "Matthew 1:18-25"
   ],
@@ -2895,7 +2895,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2011",
   "where": "Columbus, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5680.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5680/full",
   "refs": [
    "Matthew 1:18-25"
   ],
@@ -2919,7 +2919,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "Cincinnati, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4035.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4035/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -2943,7 +2943,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2016",
   "where": "New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_2361.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_2361/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -2969,7 +2969,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5297.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5297/full",
   "refs": [
    "Amos 5:6-7, 10-15"
   ],
@@ -3000,7 +3000,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "New Orleans, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4671.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4671/full",
   "refs": [
    "Luke 2:(1-7), 8-20"
   ],
@@ -3025,7 +3025,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5407.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5407/full",
   "refs": [
    "Galatians 4:4-7"
   ],
@@ -3052,7 +3052,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2014",
   "where": "Glendale, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5681.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5681/full",
   "refs": [
    "Luke 21:25-36",
    "Matthew 17:1-9",
@@ -3079,7 +3079,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "Toledo, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4363.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4363/full",
   "refs": [
    "Micah 6:1-8"
   ],
@@ -3104,7 +3104,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "Kansas City, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5072.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5072/full",
   "refs": [],
   "days": [
    "Year A Proper 16th Sunday",
@@ -3131,7 +3131,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2011",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3551.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3551/full",
   "refs": [],
   "days": [
    "Year A Lent 1st Sunday",
@@ -3155,7 +3155,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2010",
   "where": "United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3875.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3875/full",
   "refs": [
    "Matthew 6:25-33",
    "Matthew 6:24-34"
@@ -3183,7 +3183,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2010",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4868.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4868/full",
   "refs": [
    "Acts 17:22-31"
   ],
@@ -3206,7 +3206,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "Chicago, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4753.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4753/full",
   "refs": [
    "Psalm 95"
   ],
@@ -3233,7 +3233,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "Good Shepherd Episcopal Church, Athens, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5207.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5207/full",
   "refs": [
    "Psalm 23",
    "John 10:11-18"
@@ -3259,7 +3259,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4437.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4437/full",
   "refs": [
    "John 9:1-41"
   ],
@@ -3287,7 +3287,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2016",
   "where": "United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_2737.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_2737/full",
   "refs": [
    "Matthew 28:16-20",
    "John 16:12-15",
@@ -3316,7 +3316,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5387.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5387/full",
   "refs": [
    "Matthew 21:33-46",
    "Ephesians 2:11-22",
@@ -3344,7 +3344,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2016",
   "where": "St. Paul's Episcopal Church, Gallipoli, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_2753.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_2753/full",
   "refs": [
    "Habakkuk 1:1-4; 2:1-4"
   ],
@@ -3370,7 +3370,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Johnson, William H., 1901-1970",
   "date": "ca. 1935-1939",
   "where": "Smithsonian American Art Museum, Washington, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Refugee49e4jk57g6f8c3f.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Refugee49e4jk57g6f8c3f/full",
   "refs": [
    "Psalm 145:8-14"
   ],
@@ -3394,7 +3394,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/BAscncbw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/BAscncbw/full",
   "refs": [
    "Luke 24:44-53",
    "Peter I, 4:12-14; 5:6-11"
@@ -3422,7 +3422,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/BTranbbw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/BTranbbw/full",
   "refs": [
    "Mark 9:2-9",
    "Luke 9:28-36, (37-43)"
@@ -3451,7 +3451,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/BLent03bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/BLent03bw/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -3483,7 +3483,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/BTrinbw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/BTrinbw/full",
   "refs": [
    "John 3:1-17"
   ],
@@ -3510,7 +3510,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/BProp25bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/BProp25bw/full",
   "refs": [
    "Mark 10:46-52"
   ],
@@ -3537,7 +3537,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/BProp27bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/BProp27bw/full",
   "refs": [
    "Mark 12:38-44"
   ],
@@ -3562,7 +3562,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/AProp20bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/AProp20bw/full",
   "refs": [
    "Matthew 20:1-16"
   ],
@@ -3586,7 +3586,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/AProp28bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/AProp28bw/full",
   "refs": [
    "Matthew 25:14-30"
   ],
@@ -3611,7 +3611,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ATDaybw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ATDaybw/full",
   "refs": [
    "Luke 17:11-19"
   ],
@@ -3637,7 +3637,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1985",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Shepherds.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Shepherds/full",
   "refs": [
    "Luke 2:(1-7), 8-20",
    "Luke 2:1-14, (15-20)"
@@ -3676,7 +3676,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1987",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-River.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-River/full",
   "refs": [
    "Mark 1:4-11",
    "Matthew 3:13-17",
@@ -3709,7 +3709,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2005",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/TakeAwaytheStone.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/TakeAwaytheStone/full",
   "refs": [
    "John 11:1-45",
    "John 11:32-44"
@@ -3737,7 +3737,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1999",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/WashingOfTheFeet.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/WashingOfTheFeet/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -3767,7 +3767,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2000",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/WashingOfTheFeetII.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/WashingOfTheFeetII/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -3796,7 +3796,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1996",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/WeddingFeast.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/WeddingFeast/full",
   "refs": [
    "John 2:1-11",
    "John 6:56-69"
@@ -3822,7 +3822,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Anonymous",
   "date": "1600",
   "where": "Benaki Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/transfiguration73lopr19.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/transfiguration73lopr19/full",
   "refs": [
    "Matthew 17:1-9",
    "Mark 9:2-9",
@@ -3846,7 +3846,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/CAdvt02bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/CAdvt02bw/full",
   "refs": [
    "Matthew 3:1-12",
    "Luke 3:1-6"
@@ -3875,7 +3875,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/CXmas01bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/CXmas01bw/full",
   "refs": [
    "Luke 2:41-52"
   ],
@@ -3901,7 +3901,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/AXmas01bw48313.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/AXmas01bw48313/full",
   "refs": [
    "Matthew 2:13-23"
   ],
@@ -3925,7 +3925,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/ALent04bw48383.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/ALent04bw48383/full",
   "refs": [
    "John 9:1-41"
   ],
@@ -3950,7 +3950,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Poulakēs, Theodōros, approximately 1622-1692",
   "date": "1650-1699",
   "where": "Benaki Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/hymnvirgin1j0s9v4m.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/hymnvirgin1j0s9v4m/full",
   "refs": [
    "Daniel 7:1-3, 15-18"
   ],
@@ -3975,7 +3975,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Konstantinos, Adrianoupolitis",
   "date": "ca. 1750-1799",
   "where": "Benaki Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/danielyouths3921ghew.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/danielyouths3921ghew/full",
   "refs": [
    "Daniel 3"
   ],
@@ -4002,7 +4002,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/CProp11bw48311.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/CProp11bw48311/full",
   "refs": [
    "Luke 10:38-42"
   ],
@@ -4029,7 +4029,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/CProp11bw48311.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/CProp11bw48311/full",
   "refs": [
    "Luke 10:38-42"
   ],
@@ -4056,7 +4056,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/BHoly04bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/BHoly04bw/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -4083,7 +4083,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "JESUS MAFA",
   "date": "1973",
   "where": "Cameroon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/CNatvbw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/CNatvbw/full",
   "refs": [
    "Luke 2:(1-7), 8-20",
    "Luke 2:1-14, (15-20)"
@@ -4111,7 +4111,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Theotokus-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Theotokus-Miller/full",
   "refs": [
    "Psalm 8"
   ],
@@ -4139,7 +4139,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Universal Mother-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Universal%20Mother-Miller/full",
   "refs": [
    "John 14:1-14"
   ],
@@ -4165,7 +4165,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/May Swords-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/May%20Swords-Miller/full",
   "refs": [
    "Luke 2:22-40"
   ],
@@ -4193,7 +4193,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary enthroned-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20enthroned-Miller/full",
   "refs": [
    "Corinthians II, 4:3-6"
   ],
@@ -4221,7 +4221,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Guadelupe-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Guadelupe-Miller/full",
   "refs": [],
   "days": [],
   "people": [
@@ -4241,7 +4241,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary Holds a World of Wisdom-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20Holds%20a%20World%20of%20Wisdom-Miller/full",
   "refs": [
    "Psalm 24"
   ],
@@ -4268,7 +4268,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary Three Hands-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20Three%20Hands-Miller/full",
   "refs": [],
   "days": [],
   "people": [
@@ -4289,7 +4289,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary, The Rose Without Thorns-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary,%20The%20Rose%20Without%20Thorns-Miller/full",
   "refs": [
    "John 14:1-14"
   ],
@@ -4316,7 +4316,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary of the Burning Bush-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20of%20the%20Burning%20Bush-Miller/full",
   "refs": [
    "Luke 1:26-38",
    "Psalm 40:1-11"
@@ -4345,7 +4345,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Holy Trinity-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Holy%20Trinity-Miller/full",
   "refs": [
    "Genesis 18:1-15, (21:1-7)"
   ],
@@ -4370,7 +4370,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Annunciation-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Annunciation-Miller/full",
   "refs": [
    "Luke 1:26-38"
   ],
@@ -4398,7 +4398,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Nativity-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Nativity-Miller/full",
   "refs": [
    "Luke 2:(1-7), 8-20",
    "Luke 1:26-38",
@@ -4435,7 +4435,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/John the Baptist-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/John%20the%20Baptist-Miller/full",
   "refs": [
    "Matthew 3:1-12"
   ],
@@ -4460,7 +4460,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Wedding at Cana-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Wedding%20at%20Cana-Miller/full",
   "refs": [
    "John 2:1-11"
   ],
@@ -4485,7 +4485,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Peter Walking on Water-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Peter%20Walking%20on%20Water-Miller/full",
   "refs": [
    "Matthew 14:13-21"
   ],
@@ -4512,7 +4512,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Washing Feet-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Washing%20Feet-Miller/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -4540,7 +4540,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Transfiguration-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Transfiguration-Miller/full",
   "refs": [
    "Mark 9:2-9"
   ],
@@ -4570,7 +4570,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Pentecost 1-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Pentecost%201-Miller/full",
   "refs": [
    "Acts 2:1-21"
   ],
@@ -4598,7 +4598,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Pentecost 2-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Pentecost%202-Miller/full",
   "refs": [
    "Acts 2:1-21"
   ],
@@ -4626,7 +4626,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Baptism-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Baptism-Miller/full",
   "refs": [
    "Mark 1:4-11",
    "Matthew 3:13-17",
@@ -4659,7 +4659,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Extravagant Love-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Extravagant%20Love-Miller/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -4690,7 +4690,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Doubting-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Doubting-Miller/full",
   "refs": [
    "John 20:19-31"
   ],
@@ -4719,7 +4719,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Raising Tabitha-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Raising%20Tabitha-Miller/full",
   "refs": [
    "Acts 9:36-43"
   ],
@@ -4744,7 +4744,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Samaritan Woman-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Samaritan%20Woman-Miller/full",
   "refs": [
    "John 4:5-42"
   ],
@@ -4770,7 +4770,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Casting Out Demons-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Casting%20Out%20Demons-Miller/full",
   "refs": [
    "Luke 11:14-23"
   ],
@@ -4792,7 +4792,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Apostle to the Apostles-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Apostle%20to%20the%20Apostles-Miller/full",
   "refs": [
    "John 20:1-18"
   ],
@@ -4820,7 +4820,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Peter Walking-2389hd-bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Peter%20Walking-2389hd-bw/full",
   "refs": [
    "Matthew 14:13-21"
   ],
@@ -4847,7 +4847,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/On the Road to Emmaus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/On%20the%20Road%20to%20Emmaus%20-%20CH/full",
   "refs": [
    "Luke 24:13-49"
   ],
@@ -4874,7 +4874,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Maundy Thursday Foot-Washing  - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Maundy%20Thursday%20Foot-Washing%20%20-%20CH/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -4903,7 +4903,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Mustard Seed - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Mustard%20Seed%20-%20CH/full",
   "refs": [
    "Mark 4:26-34",
    "Luke 13:18-19"
@@ -4928,7 +4928,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Communion - Eucharist - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Communion%20-%20Eucharist%20-%20CH/full",
   "refs": [
    "John 6:24-35"
   ],
@@ -4951,7 +4951,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Feeding the Multitudes - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Feeding%20the%20Multitudes%20-%20CH/full",
   "refs": [
    "Matthew 14:13-21"
   ],
@@ -4978,7 +4978,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1970",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-sacrifice2398y8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-sacrifice2398y8/full",
   "refs": [
    "Genesis 22:1-18",
    "Genesis 22:1-14"
@@ -5006,7 +5006,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1985",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-snake897923yhe78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-snake897923yhe78/full",
   "refs": [
    "Isaiah 11:1-10"
   ],
@@ -5030,7 +5030,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-jacob9382eh78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-jacob9382eh78/full",
   "refs": [
    "Genesis 32:22-31"
   ],
@@ -5053,7 +5053,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-vineyard89273.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-vineyard89273/full",
   "refs": [
    "Isaiah 5:1-7"
   ],
@@ -5075,7 +5075,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-Swords into Ploughshares-288275.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-Swords%20into%20Ploughshares-288275/full",
   "refs": [
    "Isaiah 2:1-5"
   ],
@@ -5097,7 +5097,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-peace9823hd8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-peace9823hd8/full",
   "refs": [
    "Isaiah 11:1-10"
   ],
@@ -5121,7 +5121,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1993",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-grass98hq78g.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-grass98hq78g/full",
   "refs": [
    "Isaiah 40:21-31"
   ],
@@ -5141,7 +5141,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-tree896r.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-tree896r/full",
   "refs": [
    "Job 14:1-14"
   ],
@@ -5164,7 +5164,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-drown9823hd78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-drown9823hd78/full",
   "refs": [
    "Exodus 14:19-31"
   ],
@@ -5184,7 +5184,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-ship2983hd7.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-ship2983hd7/full",
   "refs": [
    "Genesis 6:9-22; 7:24; 8:14-19",
    "Mark 4:35-41",
@@ -5215,7 +5215,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1963",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-27386g76.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-27386g76/full",
   "refs": [
    "Kings II, 2:1-18"
   ],
@@ -5241,7 +5241,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1980",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-wings873yheu.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-wings873yheu/full",
   "refs": [
    "Psalm 17:1-9"
   ],
@@ -5261,7 +5261,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-deer32897y.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-deer32897y/full",
   "refs": [
    "Song of Solomon 2:8-13"
   ],
@@ -5286,7 +5286,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-window8976t7.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-window8976t7/full",
   "refs": [
    "Song of Solomon 2:8-13"
   ],
@@ -5311,7 +5311,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1967",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-lions8956rf6.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-lions8956rf6/full",
   "refs": [
    "Daniel 6"
   ],
@@ -5333,7 +5333,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1990",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Peter_Koenig_Christmas_Triptych.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Peter_Koenig_Christmas_Triptych/full",
   "refs": [
    "John 2:1-11",
    "Matthew 2:1-12",
@@ -5377,7 +5377,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "Private Collection, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-shepherd238276t.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-shepherd238276t/full",
   "refs": [
    "John 10:11-18",
    "John 10:1-10"
@@ -5405,7 +5405,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-vine9567g7.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-vine9567g7/full",
   "refs": [
    "John 15:1-8"
   ],
@@ -5429,7 +5429,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-hen9089y78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-hen9089y78/full",
   "refs": [
    "Luke 13:31-35"
   ],
@@ -5454,7 +5454,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1975",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-yeast9089yh.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-yeast9089yh/full",
   "refs": [
    "Matthew 13:31-33, 44-52"
   ],
@@ -5479,7 +5479,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-lazar93829ye87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-lazar93829ye87/full",
   "refs": [
    "Luke 16:19-31"
   ],
@@ -5503,7 +5503,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2018",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-house23jhd8m.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-house23jhd8m/full",
   "refs": [
    "Mark 3:20-35",
    "Matthew 7:21-29",
@@ -5532,7 +5532,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2018",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-prodigal8932yhu.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-prodigal8932yhu/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -5554,7 +5554,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-prod-son0923879yh.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-prod-son0923879yh/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -5577,7 +5577,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-field899u87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-field899u87/full",
   "refs": [
    "Matthew 13:31-33, 44-52"
   ],
@@ -5599,7 +5599,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2018",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-house2h89dhbk.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-house2h89dhbk/full",
   "refs": [
    "Mark 3:20-35",
    "Matthew 7:21-29",
@@ -5628,7 +5628,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-teach2398749y78y.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-teach2398749y78y/full",
   "refs": [
    "Luke 11:1-13",
    "Luke 16:19-31",
@@ -5666,7 +5666,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-shep9302jd78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-shep9302jd78/full",
   "refs": [
    "John 10:11-18",
    "John 10:1-10"
@@ -5694,7 +5694,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-gate902378yhey78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-gate902378yhey78/full",
   "refs": [
    "John 10:1-10"
   ],
@@ -5716,7 +5716,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1967",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-visita2398798yh78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-visita2398798yh78/full",
   "refs": [
    "Luke 1:39-57"
   ],
@@ -5741,7 +5741,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1963",
   "where": "Parish of St. Edward, Kettering, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-baptism298378tyg678h.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-baptism298378tyg678h/full",
   "refs": [
    "Matthew 3:13-17"
   ],
@@ -5766,7 +5766,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "Parish of St. Edward, Kettering, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-tempt2309798yhui.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-tempt2309798yhui/full",
   "refs": [
    "Luke 4:1-13"
   ],
@@ -5790,7 +5790,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-fisherm23978t76tfv.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-fisherm23978t76tfv/full",
   "refs": [
    "Matthew 4:12-23"
   ],
@@ -5816,7 +5816,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/CEpip05bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/CEpip05bw/full",
   "refs": [
    "Luke 5:1-11"
   ],
@@ -5843,7 +5843,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-wedding3298y7u6ty87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-wedding3298y7u6ty87/full",
   "refs": [
    "John 2:1-11"
   ],
@@ -5865,7 +5865,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2015",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-temple9238hei87tug6t.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-temple9238hei87tug6t/full",
   "refs": [
    "John 2:13-22"
   ],
@@ -5889,7 +5889,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-well09856ghb.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-well09856ghb/full",
   "refs": [
    "John 4:5-42"
   ],
@@ -5914,7 +5914,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1995",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-storm32895u4yuu78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-storm32895u4yuu78/full",
   "refs": [
    "Mark 4:35-41"
   ],
@@ -5939,7 +5939,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1972",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-lepers918236yegh67.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-lepers918236yegh67/full",
   "refs": [
    "Luke 17:11-19"
   ],
@@ -5965,7 +5965,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "Parish of St. Edward, Kettering, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-para2389jh78t665.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-para2389jh78t665/full",
   "refs": [
    "Mark 2:1-12"
   ],
@@ -5990,7 +5990,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1991",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-demon2389785tgyuh78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-demon2389785tgyuh78/full",
   "refs": [
    "Luke 8:26-39"
   ],
@@ -6014,7 +6014,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "Parish of St. Edward, Kettering, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-water8923juhe78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-water8923juhe78/full",
   "refs": [
    "John 6:1-21",
    "Matthew 14:22-33"
@@ -6042,7 +6042,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-nain9302jnd87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-nain9302jnd87/full",
   "refs": [
    "Luke 7:11-17"
   ],
@@ -6067,7 +6067,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-trans3892yef786.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-trans3892yef786/full",
   "refs": [
    "Mark 9:2-9"
   ],
@@ -6094,7 +6094,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2016",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-daughter2389n87d67.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-daughter2389n87d67/full",
   "refs": [
    "Mark 7:24-37",
    "Matthew 15:(10-20), 21-28"
@@ -6121,7 +6121,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-palm84937trgybvh87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-palm84937trgybvh87/full",
   "refs": [
    "Luke 19:28-40",
    "Matthew 21:1-11",
@@ -6153,7 +6153,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1967",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-garden2398eh87.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-garden2398eh87/full",
   "refs": [
    "Mark 14:1-15:47"
   ],
@@ -6179,7 +6179,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1967",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-feet8923he78g.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-feet8923he78g/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -6206,7 +6206,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "Parish of St. Edward, Kettering, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-kiss9023jnu7y8g.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-kiss9023jnu7y8g/full",
   "refs": [
    "Matthew 26:14-27:66"
   ],
@@ -6231,7 +6231,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1979",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-scourge2397yt8gb.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-scourge2397yt8gb/full",
   "refs": [
    "Mark 14:1-15:47"
   ],
@@ -6255,7 +6255,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2018",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-lots2893hee78gb.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-lots2893hee78gb/full",
   "refs": [
    "Matthew 27:11-54",
    "Psalm 22"
@@ -6280,7 +6280,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2019",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-pilate782ge67ff.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-pilate782ge67ff/full",
   "refs": [
    "Matthew 26:14-27:66"
   ],
@@ -6305,7 +6305,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-marym90j897y6.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-marym90j897y6/full",
   "refs": [
    "John 20:1-18"
   ],
@@ -6331,7 +6331,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1975",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-harvest2389hed78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-harvest2389hed78/full",
   "refs": [
    "Corinthians I, 15:12-20"
   ],
@@ -6357,7 +6357,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1982",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-road89u2jb237f.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-road89u2jb237f/full",
   "refs": [
    "Luke 24:13-35"
   ],
@@ -6381,7 +6381,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "late 20th century",
   "where": "Parish of St. Edward, Kettering, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-beach2387wgd73.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-beach2387wgd73/full",
   "refs": [
    "John 21:1-19"
   ],
@@ -6406,7 +6406,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1964",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-pent389yh76.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-pent389yh76/full",
   "refs": [
    "Acts 2:1-21"
   ],
@@ -6429,7 +6429,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1965",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-paul89237eyhg6.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-paul89237eyhg6/full",
   "refs": [
    "Acts 9:1-6, (7-20)"
   ],
@@ -6453,7 +6453,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "St Bede's Church, Newport Pagnell, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-ceiling9283ye78.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-ceiling9283ye78/full",
   "refs": [
    "Matthew 4:12-23"
   ],
@@ -6477,7 +6477,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1983",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-tree90ik3.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-tree90ik3/full",
   "refs": [],
   "days": [],
   "people": [
@@ -6498,7 +6498,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1984",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-Ignatius908765rtfgvh.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-Ignatius908765rtfgvh/full",
   "refs": [],
   "days": [],
   "people": [
@@ -6520,7 +6520,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-Chrisvmnjs8976yt.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-Chrisvmnjs8976yt/full",
   "refs": [],
   "days": [],
   "people": [
@@ -6543,7 +6543,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2020",
   "where": "St Augustine's Church, Milton Keynes, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-Augus95nckps5.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-Augus95nckps5/full",
   "refs": [],
   "days": [],
   "people": [
@@ -6566,7 +6566,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2019",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-Pilate-hands.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-Pilate-hands/full",
   "refs": [
    "Matthew 26:14-27:66"
   ],
@@ -6591,7 +6591,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2019",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-Pilate-detail-denial.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-Pilate-detail-denial/full",
   "refs": [
    "Matthew 26:14-27:66",
    "Mark 14:1-15:47",
@@ -6621,7 +6621,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-gate-detail-God-Christ.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-gate-detail-God-Christ/full",
   "refs": [
    "John 10:1-10"
   ],
@@ -6645,7 +6645,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-gate-detail-dove.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-gate-detail-dove/full",
   "refs": [
    "John 15:1-8",
    "John 10:1-10"
@@ -6673,7 +6673,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "1989",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-Francis-birds.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-Francis-birds/full",
   "refs": [],
   "days": [],
   "people": [
@@ -6696,7 +6696,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2015",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-temple-detail-9238hei87tug6t.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-temple-detail-9238hei87tug6t/full",
   "refs": [
    "John 2:13-22"
   ],
@@ -6720,7 +6720,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "late 29th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-leviat2njfd90.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-leviat2njfd90/full",
   "refs": [
    "John 10:11-18"
   ],
@@ -6745,7 +6745,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "Parish of St. Edward, Kettering, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-cross-eucharist-full.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-cross-eucharist-full/full",
   "refs": [
    "Luke 22:14-23:56",
    "John 15:1-8",
@@ -6788,7 +6788,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/The Nativity - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/The%20Nativity%20-%20CH/full",
   "refs": [
    "Luke 2:(1-7), 8-20",
    "Luke 2:1-14, (15-20)"
@@ -6817,7 +6817,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Reading from the Torah - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Reading%20from%20the%20Torah%20-%20CH/full",
   "refs": [
    "Luke 4:14-21"
   ],
@@ -6842,7 +6842,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Koenig-draft23089hd8h7.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Koenig-draft23089hd8h7/full",
   "refs": [
    "Luke 5:1-11"
   ],
@@ -6869,7 +6869,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Martha and Mary - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Martha%20and%20Mary%20-%20CH/full",
   "refs": [
    "Luke 10:38-42"
   ],
@@ -6896,7 +6896,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/On the Road to Emmaus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/On%20the%20Road%20to%20Emmaus%20-%20CH/full",
   "refs": [
    "Luke 24:13-35",
    "Luke 24:13-49"
@@ -6923,7 +6923,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Three Temptations  - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Three%20Temptations%20%20-%20CH/full",
   "refs": [
    "Matthew 4:1-11",
    "Luke 4:1-13"
@@ -6949,7 +6949,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/As a Hen Gathers - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/As%20a%20Hen%20Gathers%20-%20CH/full",
   "refs": [
    "Luke 13:31-35"
   ],
@@ -6974,7 +6974,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Maundy Thursday Foot-Washing  - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Maundy%20Thursday%20Foot-Washing%20%20-%20CH/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -7003,7 +7003,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Even the Dogs - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Even%20the%20Dogs%20-%20CH/full",
   "refs": [
    "Mark 7:24-37",
    "Matthew 15:(10-20), 21-28"
@@ -7027,7 +7027,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Lost Sheep - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Lost%20Sheep%20-%20CH/full",
   "refs": [
    "John 10:11-18",
    "Luke 15:1-10"
@@ -7055,7 +7055,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/On the Road to Emmaus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/On%20the%20Road%20to%20Emmaus%20-%20CH/full",
   "refs": [
    "Luke 24:13-35"
   ],
@@ -7081,7 +7081,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Sower - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Sower%20-%20CH/full",
   "refs": [
    "Luke 8:4-15",
    "Matthew 13:1-9, 18-23"
@@ -7104,7 +7104,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Transfiguration - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Transfiguration%20-%20CH/full",
   "refs": [
    "Matthew 17:1-9",
    "Luke 9:28-36, (37-43)"
@@ -7133,7 +7133,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Palm Sunday - Even the Stones - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Palm%20Sunday%20-%20Even%20the%20Stones%20-%20CH/full",
   "refs": [
    "Luke 19:28-40"
   ],
@@ -7160,7 +7160,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Woman at the Well - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Woman%20at%20the%20Well%20-%20CH/full",
   "refs": [
    "John 4:5-42"
   ],
@@ -7186,7 +7186,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Three Temptations  - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Three%20Temptations%20%20-%20CH/full",
   "refs": [
    "Matthew 4:1-11",
    "Luke 4:1-13"
@@ -7212,7 +7212,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "2018",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/AEpip09bw58504.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/AEpip09bw58504/full",
   "refs": [
    "Matthew 7:21-29"
   ],
@@ -7236,7 +7236,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Let Your Light Shine - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Let%20Your%20Light%20Shine%20-%20CH/full",
   "refs": [
    "Matthew 5:13-20"
   ],
@@ -7259,7 +7259,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Koenig, Peter",
   "date": "20th century",
   "where": "United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/AEpip03bw58517.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/AEpip03bw58517/full",
   "refs": [
    "Matthew 4:12-23"
   ],
@@ -7285,7 +7285,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swords into Plowshares - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swords%20into%20Plowshares%20-%20CH/full",
   "refs": [
    "Isaiah 2:1-5"
   ],
@@ -7308,7 +7308,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - Where to Sit - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20Where%20to%20Sit%20-%20CH/full",
   "refs": [
    "Luke 14:1, 7-14"
   ],
@@ -7334,7 +7334,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Zacchaeus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Zacchaeus%20-%20CH/full",
   "refs": [
    "Luke 19:1-10"
   ],
@@ -7359,7 +7359,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Lost Coin - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Lost%20Coin%20-%20CH/full",
   "refs": [
    "Luke 15:1-10"
   ],
@@ -7381,7 +7381,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/From the Lord’s Prayer - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/From%20the%20Lord%E2%80%99s%20Prayer%20-%20CH/full",
   "refs": [
    "Luke 11:1-13"
   ],
@@ -7406,7 +7406,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swords into Plowshares - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swords%20into%20Plowshares%20-%20CH/full",
   "refs": [
    "Isaiah 2:1-5"
   ],
@@ -7429,7 +7429,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary Visits Elizabeth - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20Visits%20Elizabeth%20-%20CH/full",
   "refs": [
    "Luke 1:39-57"
   ],
@@ -7456,7 +7456,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/On the Road to Emmaus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/On%20the%20Road%20to%20Emmaus%20-%20CH/full",
   "refs": [
    "Luke 24:13-35"
   ],
@@ -7481,7 +7481,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Easter Morning - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Easter%20Morning%20-%20CH/full",
   "refs": [
    "Luke 24:1-12"
   ],
@@ -7509,7 +7509,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/When they Crucified Jesus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/When%20they%20Crucified%20Jesus%20-%20CH/full",
   "refs": [
    "John 18:1-19:42",
    "John 19:38-42"
@@ -7540,7 +7540,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Communion - Eucharist - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Communion%20-%20Eucharist%20-%20CH/full",
   "refs": [
    "John 6:24-35",
    "Mark 14:22-25"
@@ -7564,7 +7564,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Maundy Thursday Foot-Washing  - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Maundy%20Thursday%20Foot-Washing%20%20-%20CH/full",
   "refs": [
    "John 13:1-17, 31b-35"
   ],
@@ -7593,7 +7593,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Palm Sunday - Even the Stones - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Palm%20Sunday%20-%20Even%20the%20Stones%20-%20CH/full",
   "refs": [
    "Luke 19:28-40"
   ],
@@ -7619,7 +7619,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/As a Hen Gathers - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/As%20a%20Hen%20Gathers%20-%20CH/full",
   "refs": [
    "Luke 13:31-35"
   ],
@@ -7642,7 +7642,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Part 5 -  The Prodigal's Elder Brother.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Part%205%20-%20%20The%20Prodigal's%20Elder%20Brother/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -7664,7 +7664,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Part 4 - Celebrating theProdigal - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Part%204%20-%20Celebrating%20theProdigal%20-%20CH/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -7691,7 +7691,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Part 3 - The Prodigal is Welcomed - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Part%203%20-%20The%20Prodigal%20is%20Welcomed%20-%20CH/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -7714,7 +7714,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Part 2 - The Prodigal Turns - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Part%202%20-%20The%20Prodigal%20Turns%20-%20CH/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -7737,7 +7737,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable, Part 1 -  The Prodigal Leaves - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable,%20Part%201%20-%20%20The%20Prodigal%20Leaves%20-%20CH/full",
   "refs": [
    "Luke 15:1-3, 11b-32"
   ],
@@ -7759,7 +7759,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Sower - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Sower%20-%20CH/full",
   "refs": [
    "Luke 8:4-15"
   ],
@@ -7779,7 +7779,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Mustard Seed - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Mustard%20Seed%20-%20CH/full",
   "refs": [
    "Luke 13:18-19"
   ],
@@ -7801,7 +7801,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Lost Coin - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Lost%20Coin%20-%20CH/full",
   "refs": [
    "Luke 15:1-10"
   ],
@@ -7823,7 +7823,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - The Lost Sheep - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20The%20Lost%20Sheep%20-%20CH/full",
   "refs": [
    "Luke 15:1-10"
   ],
@@ -7845,7 +7845,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable - Where to Sit - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-%20Where%20to%20Sit%20-%20CH/full",
   "refs": [
    "Luke 14:1, 7-14"
   ],
@@ -7868,7 +7868,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/A Parable -The Good Samaritan - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/A%20Parable%20-The%20Good%20Samaritan%20-%20CH/full",
   "refs": [
    "Luke 10:25-37"
   ],
@@ -7892,7 +7892,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Zacchaeus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Zacchaeus%20-%20CH/full",
   "refs": [
    "Luke 19:1-10"
   ],
@@ -7917,7 +7917,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Welcoming the Children - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Welcoming%20the%20Children%20-%20CH/full",
   "refs": [
    "Mark 10:2-16"
   ],
@@ -7943,7 +7943,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Even the Dogs - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Even%20the%20Dogs%20-%20CH/full",
   "refs": [
    "Mark 7:24-37"
   ],
@@ -7966,7 +7966,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Feeding the Multitudes - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Feeding%20the%20Multitudes%20-%20CH/full",
   "refs": [
    "Matthew 14:13-21"
   ],
@@ -7993,7 +7993,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Martha and Mary - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Martha%20and%20Mary%20-%20CH/full",
   "refs": [
    "Luke 10:38-42"
   ],
@@ -8020,7 +8020,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Just a Touch - CV.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Just%20a%20Touch%20-%20CV/full",
   "refs": [
    "Mark 5:21-43"
   ],
@@ -8046,7 +8046,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Calming the Storm - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Calming%20the%20Storm%20-%20CH/full",
   "refs": [
    "Mark 4:35-41"
   ],
@@ -8074,7 +8074,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Woman with the Alabaster Jar - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Woman%20with%20the%20Alabaster%20Jar%20-%20CH/full",
   "refs": [
    "Luke 7:36-8:3"
   ],
@@ -8100,7 +8100,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Woman at the Well - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Woman%20at%20the%20Well%20-%20CH/full",
   "refs": [
    "John 4:5-42"
   ],
@@ -8126,7 +8126,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Consider the Lilies - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Consider%20the%20Lilies%20-%20CH/full",
   "refs": [
    "Matthew 6:24-34"
   ],
@@ -8149,7 +8149,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Let Your Light Shine - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Let%20Your%20Light%20Shine%20-%20CH/full",
   "refs": [
    "Matthew 5:13-20"
   ],
@@ -8172,7 +8172,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Blessed are those - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Blessed%20are%20those%20-%20CH/full",
   "refs": [
    "Luke 6:17-26"
   ],
@@ -8196,7 +8196,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Transfiguration - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Transfiguration%20-%20CH/full",
   "refs": [
    "Luke 9:28-36, (37-43)"
   ],
@@ -8223,7 +8223,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/From the Lord’s Prayer - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/From%20the%20Lord%E2%80%99s%20Prayer%20-%20CH/full",
   "refs": [
    "Luke 11:1-13"
   ],
@@ -8248,7 +8248,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Reading from the Torah - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Reading%20from%20the%20Torah%20-%20CH/full",
   "refs": [
    "Luke 4:14-21"
   ],
@@ -8273,7 +8273,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Water into Wine - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Water%20into%20Wine%20-%20CH/full",
   "refs": [
    "John 2:1-11"
   ],
@@ -8299,7 +8299,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Three Temptations  - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Three%20Temptations%20%20-%20CH/full",
   "refs": [
    "Luke 4:1-13"
   ],
@@ -8323,7 +8323,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/The Baptism of Jesus - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/The%20Baptism%20of%20Jesus%20-%20CH/full",
   "refs": [
    "Luke 3:15-17, 21-22"
   ],
@@ -8348,7 +8348,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/The Magi - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/The%20Magi%20-%20CH/full",
   "refs": [
    "Matthew 2:1-12"
   ],
@@ -8374,7 +8374,7 @@ export const ACT_CATALOGUE: CatalogueArtwork[] = [
   "artist": "Hochhalter, Cara B.",
   "date": "2019",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/The Nativity - CH.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/The%20Nativity%20-%20CH/full",
   "refs": [
    "Luke 2:(1-7), 8-20",
    "Luke 2:1-14, (15-20)"

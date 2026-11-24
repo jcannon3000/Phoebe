@@ -47,7 +47,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "1600",
   "where": "Victoria and Albert Museum, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/00000334.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/00000334/full",
   "people": [],
   "refs": [
    "Luke 2:1-14, (15-20)",
@@ -74,7 +74,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": null,
   "where": "Victoria and Albert Museum, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/00000348.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/00000348/full",
   "people": [],
   "refs": [
    "Matthew 26:14-27:66",
@@ -194,7 +194,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "1020",
   "where": "Ayasofya Müzesi, Istanbul, Turkey",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Yorck_B_040.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Yorck_B_040/full",
   "people": [],
   "refs": [],
   "days": [],
@@ -232,7 +232,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Conrad, von Soest, fl. 1370-1420",
   "date": "1403",
   "where": "Stadtkirche St. Nikolaus, Bad Wildungen, Germany",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Conrad_von_Soest_004.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Conrad_von_Soest_004/full",
   "people": [],
   "refs": [
    "Luke 2:(1-7), 8-20",
@@ -254,7 +254,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Gentile, da Fabriano, ca. 1370-1427",
   "date": "1423",
   "where": "Uffizi Gallery, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Gentile_da_Fabriano_028.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Gentile_da_Fabriano_028/full",
   "people": [
    "Jesus Christ (Biblical figure)"
   ],
@@ -271,7 +271,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Greco, 1541?-1614",
   "date": "1600",
   "where": "National Gallery of Scotland, Edinburgh, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/El_Greco_021.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/El_Greco_021/full",
   "people": [],
   "refs": [],
   "days": [
@@ -725,7 +725,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "Longview, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5045.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5045/full",
   "people": [
    "Simeon (Biblical figure)",
    "Anna (Biblical figure)"
@@ -752,7 +752,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "10th century",
   "where": "Sofia, Bulgaria",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L82-Theodore-ceramic.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L82-Theodore-ceramic/full",
   "people": [],
   "refs": [],
   "days": [],
@@ -767,7 +767,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "6th century",
   "where": "Saint Catherine (Monastery : Mount Sinai), Sinai, Egypt",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L84-iconChrist.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L84-iconChrist/full",
   "people": [
    "Jesus Christ (Biblical figure)"
   ],
@@ -789,7 +789,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "9th-10th centuries",
   "where": "Saint Catherine (Monastery : Mount Sinai), Sinai, Egypt",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L86-StGeorgeCrete.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L86-StGeorgeCrete/full",
   "people": [
    "George, Saint"
   ],
@@ -806,7 +806,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1300",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L89-Serbia-14th.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L89-Serbia-14th/full",
   "people": [],
   "refs": [],
   "days": [],
@@ -821,7 +821,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "1263-1270",
   "where": "Sopocani Monastery, Raska",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L89-Sopocani1.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L89-Sopocani1/full",
   "people": [
    "Simeon (Biblical figure)"
   ],
@@ -838,7 +838,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "1263-1270",
   "where": "Raska",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L89-Sopocani2.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L89-Sopocani2/full",
   "people": [],
   "refs": [],
   "days": [],
@@ -875,7 +875,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "16th century",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/northdoor.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/northdoor/full",
   "people": [],
   "refs": [],
   "days": [],
@@ -890,7 +890,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Masaccio, 1401-1428",
   "date": "ca. 1426-1428",
   "where": "Santa Maria Novella, Florence, Florence, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/masaccio-trinita.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/masaccio-trinita/full",
   "people": [
    "Trinity"
   ],
@@ -916,7 +916,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1185-1195",
   "where": "Bibliothèque nationale de France, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/saltiri-creation.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/saltiri-creation/full",
   "people": [
    "Eve (Biblical figure)",
    "Adam (Biblical figure)",
@@ -951,7 +951,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Anonymous",
   "date": "12th century",
   "where": "Walters Art Museum, Baltimore, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Byzantine_-_Interrogation_of_Christ_-_Walters_41209.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Byzantine_-_Interrogation_of_Christ_-_Walters_41209/full",
   "people": [
    "Pharisees (Biblical figures)"
   ],
@@ -992,7 +992,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1200",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Transfiguration_Christ_Louvre_ML145.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Transfiguration_Christ_Louvre_ML145/full",
   "people": [],
   "refs": [
    "Matthew 17:1-9",
@@ -1017,7 +1017,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "16th century",
   "where": "Byzantine and Christian Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Christ_the_True_Vin-icon.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Christ_the_True_Vin-icon/full",
   "people": [
    "Jesus Christ (Biblical figure)"
   ],
@@ -1044,7 +1044,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "10th-11th centuries",
   "where": "Louvre, Paris, France",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Hetimasia_warrior_saints_Louvre_OA11152.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Hetimasia_warrior_saints_Louvre_OA11152/full",
   "people": [],
   "refs": [
    "Matthew 24:36-44"
@@ -1066,7 +1066,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "early 21st century?",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Philemon_and_Apphia.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Philemon_and_Apphia/full",
   "people": [
    "Philemon (Biblical figure)",
    "Apphia (Biblical figure)"
@@ -1115,7 +1115,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Reid, Patricia",
   "date": "ca. 2000",
   "where": "New Skete Community, Cambridge, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/feed-fish-5918.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/feed-fish-5918/full",
   "people": [],
   "refs": [
    "Matthew 14:13-21",
@@ -1138,7 +1138,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Ermakova, Natalia",
   "date": "20th century",
   "where": "St Nicholas Russian Orthodox Church, Amsterdam, Netherlands",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/4338027250_158c201ffa_o.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/4338027250_158c201ffa_o/full",
   "people": [
    "Noah (Biblical figure)"
   ],
@@ -1168,7 +1168,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1995",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-a-visit.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-a-visit/full",
   "people": [],
   "refs": [
    "Isaiah 9:2-7",
@@ -1197,7 +1197,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1976",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-abraham-and-isaac.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-abraham-and-isaac/full",
   "people": [
    "Abraham (Biblical figure)",
    "Isaac (Biblical figure)"
@@ -1227,7 +1227,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1997",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Celebration.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Celebration/full",
   "people": [],
   "refs": [
    "Luke 15:1-10"
@@ -1254,7 +1254,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2000",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Daniel.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Daniel/full",
   "people": [
    "Daniel (Biblical figure)"
   ],
@@ -1286,7 +1286,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2005",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-David-and-Goliath.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-David-and-Goliath/full",
   "people": [
    "David, King of Israel (Biblical figure)",
    "Goliath (Biblical figure)"
@@ -1312,7 +1312,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1986",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Dream-of-Jacob.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Dream-of-Jacob/full",
   "people": [],
   "refs": [
    "Genesis 28:10-19a"
@@ -1335,7 +1335,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1989",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Ecclesiastes.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Ecclesiastes/full",
   "people": [],
   "refs": [
    "Ecclesiastes 3:1-13"
@@ -1364,7 +1364,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1990",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-entry-into-the-city.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-entry-into-the-city/full",
   "people": [],
   "refs": [
    "Luke 19:28-40",
@@ -1393,7 +1393,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2000",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-FestivalOfLights.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-FestivalOfLights/full",
   "people": [],
   "refs": [
    "Hosea 1:2-10",
@@ -1423,7 +1423,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2002",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-FlightIntoEgypt.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-FlightIntoEgypt/full",
   "people": [],
   "refs": [
    "Matthew 2:13-23"
@@ -1447,7 +1447,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2002",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Good-Samaritan.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Good-Samaritan/full",
   "people": [],
   "refs": [
    "Luke 10:25-37"
@@ -1470,7 +1470,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1983",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Jonah.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Jonah/full",
   "people": [
    "Jonah (Biblical figure)"
   ],
@@ -1496,7 +1496,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1993",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-GreatCatch.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-GreatCatch/full",
   "people": [],
   "refs": [
    "John 21:1-19"
@@ -1520,7 +1520,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2008",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-KissOfJudas.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-KissOfJudas/full",
   "people": [
    "Judas Iscariot (Biblical figure)"
   ],
@@ -1549,7 +1549,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2009",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Last_Supper.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Last_Supper/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Apostles (Biblical figures)"
@@ -1584,7 +1584,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2003",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-LoavesAndFishes.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-LoavesAndFishes/full",
   "people": [],
   "refs": [
    "Matthew 14:13-21",
@@ -1610,7 +1610,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1983",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Moses.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Moses/full",
   "people": [
    "Moses (Biblical figure)"
   ],
@@ -1639,7 +1639,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1994",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-PeaceableKingdom.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-PeaceableKingdom/full",
   "people": [],
   "refs": [
    "Isaiah 11:1-10"
@@ -1663,7 +1663,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1988",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Presentation.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Presentation/full",
   "people": [],
   "refs": [
    "Luke 2:22-40",
@@ -1688,7 +1688,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2007",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Procession.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Procession/full",
   "people": [],
   "refs": [
    "Psalm 98",
@@ -1721,7 +1721,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1984",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-ProdigalSon1984.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-ProdigalSon1984/full",
   "people": [],
   "refs": [
    "Luke 15:1-3, 11b-32"
@@ -1746,7 +1746,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2010",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-psalm23.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-psalm23/full",
   "people": [],
   "refs": [
    "Psalm 23"
@@ -1774,7 +1774,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1991",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-StoryOfRuth.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-StoryOfRuth/full",
   "people": [
    "Ruth (Biblical figure)"
   ],
@@ -1803,7 +1803,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2005",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-StoryofJoseph.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-StoryofJoseph/full",
   "people": [
    "Joseph, the son of Jacob (Biblical figure)"
   ],
@@ -1830,7 +1830,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1974",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Noah_BuildingTheArc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Noah_BuildingTheArc/full",
   "people": [
    "Noah (Biblical figure)"
   ],
@@ -1858,7 +1858,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1974",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Noah_TheRainbow.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Noah_TheRainbow/full",
   "people": [
    "Noah (Biblical figure)"
   ],
@@ -1916,7 +1916,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1700",
   "where": "Private collection",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Icon_second_coming234879d.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Icon_second_coming234879d/full",
   "people": [],
   "refs": [
    "Hebrews 9:24-28"
@@ -1961,7 +1961,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1560",
   "where": "Benaki Museum, Athens, Greece",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Crucifixionqklenlkndl0i0kjnd28x.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Crucifixionqklenlkndl0i0kjnd28x/full",
   "people": [],
   "refs": [
    "Matthew 26:14-27:66",
@@ -1988,7 +1988,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "20th century",
   "where": "Akhisar, Turkey",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/24499073678_0c3d96130e_k.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/24499073678_0c3d96130e_k/full",
   "people": [
    "Lydia (Biblical figure)"
   ],
@@ -2012,7 +2012,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5109.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5109/full",
   "people": [
    "King, Martin Luther, Jr., 1929-1968"
   ],
@@ -2039,7 +2039,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2014",
   "where": "Cincinnati, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3878.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3878/full",
   "people": [
    "Douglass, Frederick, 1818-1895"
   ],
@@ -2066,7 +2066,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4713.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4713/full",
   "people": [
    "Black Elk, Nicolas, 1863-1950"
   ],
@@ -2093,7 +2093,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2017",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3194.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3194/full",
   "people": [
    "Angelou, Maya, 1928-2014"
   ],
@@ -2121,7 +2121,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "Takoma, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4383.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4383/full",
   "people": [
    "Truth, Sojourner, 1799-1883"
   ],
@@ -2152,7 +2152,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4954.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4954/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -2181,7 +2181,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2011",
   "where": "Columbus, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5680.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5680/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)"
   ],
@@ -2204,7 +2204,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "Cincinnati, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4035.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4035/full",
   "people": [],
   "refs": [
    "Matthew 2:13-23"
@@ -2227,7 +2227,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2016",
   "where": "New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_2361.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_2361/full",
   "people": [],
   "refs": [
    "Matthew 2:13-23"
@@ -2252,7 +2252,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5297.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5297/full",
   "people": [
    "Hamer, Fannie Lou, 1917-1977"
   ],
@@ -2282,7 +2282,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2018",
   "where": "New Orleans, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4671.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4671/full",
   "people": [],
   "refs": [
    "Luke 2:(1-7), 8-20"
@@ -2306,7 +2306,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5407.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5407/full",
   "people": [],
   "refs": [
    "Galatians 4:4-7"
@@ -2332,7 +2332,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2014",
   "where": "Glendale, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5681.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5681/full",
   "people": [],
   "refs": [
    "Luke 21:25-36",
@@ -2358,7 +2358,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "Toledo, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4363.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4363/full",
   "people": [
    "Jones, Mother, 1837-1930"
   ],
@@ -2382,7 +2382,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "Kansas City, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5072.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5072/full",
   "people": [
    "Moses the Black, 330-405"
   ],
@@ -2408,7 +2408,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2011",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3551.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3551/full",
   "people": [
    "Muir, John, 1838-1914"
   ],
@@ -2431,7 +2431,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2010",
   "where": "United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_3875.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_3875/full",
   "people": [
    "Jesus Christ (Biblical figure)"
   ],
@@ -2458,7 +2458,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2010",
   "where": "St. Louis, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4868.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4868/full",
   "people": [],
   "refs": [
    "Acts 17:22-31"
@@ -2480,7 +2480,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "Chicago, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4753.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4753/full",
   "people": [],
   "refs": [
    "Psalm 95"
@@ -2506,7 +2506,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2019",
   "where": "Good Shepherd Episcopal Church, Athens, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5207.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5207/full",
   "people": [],
   "refs": [
    "Psalm 23",
@@ -2531,7 +2531,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_4437.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_4437/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Day, Dorothy, 1897-1980"
@@ -2558,7 +2558,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2016",
   "where": "United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_2737.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_2737/full",
   "people": [
    "Trinity"
   ],
@@ -2586,7 +2586,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2015",
   "where": "United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_5387.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_5387/full",
   "people": [],
   "refs": [
    "Matthew 21:33-46",
@@ -2613,7 +2613,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Latimore, Kelly",
   "date": "2016",
   "where": "St. Paul's Episcopal Church, Gallipoli, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Latimore-IMG_2753.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Latimore-IMG_2753/full",
   "people": [
    "Teresa of Avila, 1515-1582"
   ],
@@ -2638,7 +2638,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Duccio, di Buoninsegna, -1319?",
   "date": "1308-1311",
   "where": "Museo dell'Opera del Duomo, Siena, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Ducciobvzlapk001.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Ducciobvzlapk001/full",
   "people": [
    "Zacchaeus (Biblical figure)"
   ],
@@ -2665,7 +2665,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "19th century",
   "where": "Brooklyn Museum, New York, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/thornsmncvxjhgfadewq.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/thornsmncvxjhgfadewq/full",
   "people": [],
   "refs": [
    "Matthew 26:14-27:66",
@@ -2697,7 +2697,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1850-1900",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/tomb422d4sg45xd0.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/tomb422d4sg45xd0/full",
   "people": [
    "Pharisees (Biblical figures)"
   ],
@@ -2724,7 +2724,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "20th century",
   "where": null,
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/feed4r786j0.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/feed4r786j0/full",
   "people": [],
   "refs": [
    "Matthew 14:13-21",
@@ -2747,7 +2747,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "5th century",
   "where": "Biblioteca Nazionale Vittorio Emanuele III, Naples, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/job389s321wxqz.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/job389s321wxqz/full",
   "people": [
    "Job (Biblical figure)"
   ],
@@ -2773,7 +2773,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1450-1500",
   "where": "Walters Art Museum, Baltimore, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/process329577096mfq.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/process329577096mfq/full",
   "people": [],
   "refs": [
    "Matthew 22:34-46"
@@ -2797,7 +2797,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Duccio, di Buoninsegna, -1319?",
   "date": "ca. 1310-1311",
   "where": "Kimbell Art Museum, Fort Worth, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/raisinglazarus5ghut193.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/raisinglazarus5ghut193/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Lazarus, of Bethany (Biblical figure)"
@@ -2845,7 +2845,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1226-1234",
   "where": "Catedral de Toledo, Toledo, Spain",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/pantocrator4tg7uj8.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/pantocrator4tg7uj8/full",
   "people": [
    "Jesus Christ (Biblical figure)"
   ],
@@ -2870,7 +2870,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Rublev, Andreĭ, Saint, -approximately 1430",
   "date": "ca. 1420",
   "where": "Tretyakov Gallery, Moscow, Russia",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/hospitalityabe298ght1y.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/hospitalityabe298ght1y/full",
   "people": [
    "Angels (Biblical figures)"
   ],
@@ -2900,7 +2900,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "ca. 1400",
   "where": "British Museum, London, United Kingdom",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/triumphorthodoxy4912dfvc.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/triumphorthodoxy4912dfvc/full",
   "people": [],
   "refs": [
    "Exodus 20:1-17"
@@ -2921,7 +2921,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1985",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-Shepherds.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-Shepherds/full",
   "people": [
    "Angel (Biblical figure)",
    "Shepherds (Biblical figure)"
@@ -2959,7 +2959,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1987",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Swanson-River.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Swanson-River/full",
   "people": [],
   "refs": [
    "Mark 1:4-11",
@@ -2991,7 +2991,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2005",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/TakeAwaytheStone.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/TakeAwaytheStone/full",
   "people": [
    "Lazarus, of Bethany (Biblical figure)"
   ],
@@ -3018,7 +3018,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1999",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/WashingOfTheFeet.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/WashingOfTheFeet/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Peter, the Apostle (Biblical figure)",
@@ -3047,7 +3047,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "2000",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/WashingOfTheFeetII.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/WashingOfTheFeetII/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Peter, the Apostle (Biblical figure)",
@@ -3075,7 +3075,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Swanson, John August",
   "date": "1996",
   "where": "Los Angeles, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/WeddingFeast.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/WeddingFeast/full",
   "people": [],
   "refs": [
    "John 2:1-11",
@@ -3129,7 +3129,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Duccio, di Buoninsegna, -1319?",
   "date": "1308-1311",
   "where": "Museo dell'Opera del Duomo (Siena, Italy), Siena, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Duccio_di_Buoninsegna_Disputation_with_the_Doctors.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Duccio_di_Buoninsegna_Disputation_with_the_Doctors/full",
   "people": [
    "Jesus Christ (Biblical figure)"
   ],
@@ -3154,7 +3154,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Duccio, di Buoninsegna, -1319?",
   "date": "1311",
   "where": "Museo dell’Opera del Duomo (Siena, Italy), Siena, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/entryDuccio75g6ty2k.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/entryDuccio75g6ty2k/full",
   "people": [],
   "refs": [
    "Luke 19:28-40",
@@ -3180,7 +3180,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Anonymous",
   "date": "18th century",
   "where": "Lebanon",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/elijahicon3720wtka.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/elijahicon3720wtka/full",
   "people": [
    "Elijah (Biblical figure)"
   ],
@@ -3201,7 +3201,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Anonymous",
   "date": "16th century",
   "where": "Walters Art Museum, Baltimore, United States",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/deesis3928sdkb.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/deesis3928sdkb/full",
   "people": [
    "Moses (Biblical figure)",
    "Mary, the mother of Jesus (Biblical figure)",
@@ -3264,7 +3264,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": null,
   "date": "521-547",
   "where": "S. Apollinare nuovo (Basilica : Ravenna, Italy), Ravenna, Italy",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/L36-Ravenna.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/L36-Ravenna/full",
   "people": [],
   "refs": [],
   "days": [
@@ -3283,7 +3283,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Theotokus-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Theotokus-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3310,7 +3310,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Universal Mother-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Universal%20Mother-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3335,7 +3335,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/May Swords-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/May%20Swords-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)"
   ],
@@ -3362,7 +3362,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary enthroned-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20enthroned-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3389,7 +3389,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Guadelupe-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Guadelupe-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)"
   ],
@@ -3408,7 +3408,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary Holds a World of Wisdom-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20Holds%20a%20World%20of%20Wisdom-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)"
   ],
@@ -3434,7 +3434,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary Three Hands-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20Three%20Hands-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3454,7 +3454,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary, The Rose Without Thorns-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary,%20The%20Rose%20Without%20Thorns-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3480,7 +3480,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Mary of the Burning Bush-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Mary%20of%20the%20Burning%20Bush-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3508,7 +3508,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Holy Trinity-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Holy%20Trinity-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "God (Biblical figure)"
@@ -3532,7 +3532,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Annunciation-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Annunciation-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Gabriel (archangel)"
@@ -3559,7 +3559,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Nativity-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Nativity-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3595,7 +3595,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/John the Baptist-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/John%20the%20Baptist-Miller/full",
   "people": [
    "John, the Baptist (Biblical figure)"
   ],
@@ -3619,7 +3619,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Wedding at Cana-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Wedding%20at%20Cana-Miller/full",
   "people": [
    "Mary, the mother of Jesus (Biblical figure)",
    "Jesus Christ (Biblical figure)"
@@ -3643,7 +3643,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Peter Walking on Water-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Peter%20Walking%20on%20Water-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Peter, the Apostle (Biblical figure)",
@@ -3669,7 +3669,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Washing Feet-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Washing%20Feet-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Disciples (Biblical figures)"
@@ -3696,7 +3696,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Transfiguration-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Transfiguration-Miller/full",
   "people": [
    "Moses (Biblical figure)",
    "Jesus Christ (Biblical figure)",
@@ -3725,7 +3725,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Pentecost 1-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Pentecost%201-Miller/full",
   "people": [
    "Disciples (Biblical figures)"
   ],
@@ -3752,7 +3752,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Pentecost 2-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Pentecost%202-Miller/full",
   "people": [
    "Disciples (Biblical figures)"
   ],
@@ -3779,7 +3779,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Baptism-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Baptism-Miller/full",
   "people": [
    "Angels (Biblical figures)",
    "Jesus Christ (Biblical figure)",
@@ -3811,7 +3811,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Extravagant Love-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Extravagant%20Love-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Woman Who Bathed Christs Feet with Tears (Biblical figure)"
@@ -3841,7 +3841,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Doubting-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Doubting-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Thomas, the Apostle (Biblical figure)",
@@ -3869,7 +3869,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Raising Tabitha-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Raising%20Tabitha-Miller/full",
   "people": [
    "Peter, the Apostle (Biblical figure)",
    "Tabitha (Biblical figure)"
@@ -3893,7 +3893,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Samaritan Woman-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Samaritan%20Woman-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Samaritan Woman (Biblical figure)"
@@ -3918,7 +3918,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Casting Out Demons-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Casting%20Out%20Demons-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)"
   ],
@@ -3939,7 +3939,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Apostle to the Apostles-Miller.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Apostle%20to%20the%20Apostles-Miller/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Mary Magdalene (Biblical figure)"
@@ -3966,7 +3966,7 @@ export const ICON_CATALOGUE: IconArtwork[] = [
   "artist": "Miller, Mary Jane",
   "date": "2008",
   "where": "San Miguel de Allende, Guanajuato, Mexico",
-  "img": "https://iiif-act.library.vanderbilt.edu/jpeg/Peter Walking-2389hd-bw.jpg",
+  "img": "https://act.library.vanderbilt.edu/download/Peter%20Walking-2389hd-bw/full",
   "people": [
    "Jesus Christ (Biblical figure)",
    "Peter, the Apostle (Biblical figure)",
