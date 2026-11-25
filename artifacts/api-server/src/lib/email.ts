@@ -14,8 +14,20 @@ import type { FeedDigest } from "./feedDigest";
 // one-click List-Unsubscribe-Post. Transactional mail (password resets, magic
 // links) never calls the gate and never carries the footer.
 const APP_BASE_URL = (process.env["APP_BASE_URL"] ?? "https://withphoebe.app").replace(/\/$/, "");
-const UNSUB_SECRET =
-  process.env["EMAIL_UNSUB_SECRET"] || process.env["SESSION_SECRET"] || "dev-unsub-secret-change-me";
+// Fails closed in production, for the same reason as lib/session.ts: the
+// repo is public, so a checked-in default secret is a forgeable HMAC — anyone
+// could craft ?u=<id>&t=<hmac> and switch off another account's email.
+function unsubSecret(): string {
+  const fromEnv = process.env["EMAIL_UNSUB_SECRET"] || process.env["SESSION_SECRET"];
+  if (fromEnv) return fromEnv;
+  if (process.env["NODE_ENV"] === "production") {
+    throw new Error(
+      "EMAIL_UNSUB_SECRET (or SESSION_SECRET) is required in production: refusing to sign unsubscribe links with a published default.",
+    );
+  }
+  return "dev-unsub-secret-change-me";
+}
+const UNSUB_SECRET = unsubSecret();
 
 export function emailUnsubToken(userId: number): string {
   return createHmac("sha256", UNSUB_SECRET).update(`email-unsub:${userId}`).digest("base64url");

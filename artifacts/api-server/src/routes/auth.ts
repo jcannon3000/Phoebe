@@ -11,6 +11,7 @@ import { notifyAdminsOfNewMember, countFollowedGroups, MAX_FOLLOWED_GROUPS } fro
 import { rateLimit, getClientIp } from "../lib/rate-limit";
 import { revokeGoogleTokensFor } from "../lib/googleOauthRevoke";
 import { isSuperAdminUser } from "../lib/superAdmin";
+import { emailMatches } from "../lib/userLookup";
 import { sanitizeAndValidateDisplayName } from "../lib/displayName";
 import { scrypt, randomBytes, timingSafeEqual, createHash } from "crypto";
 import { promisify } from "util";
@@ -141,15 +142,31 @@ router.get("/auth/scheduler/callback", async (req, res): Promise<void> => {
       return;
     }
 
-    // Audit #23: never render the live refresh_token into the HTTP response
-    // (it could leak via history, logs, proxies, or over-the-shoulder). Log it
-    // server-side for the operator to copy from trusted infra logs, and return
-    // a neutral confirmation page.
-    console.log("[scheduler] INVITES_GOOGLE_REFRESH_TOKEN=" + refreshToken);
+    /**
+     * THE TOKEN GOES TO THE OPERATOR'S SCREEN, NOT TO THE LOG STREAM.
+     *
+     * Audit #23 moved it out of the HTTP response and into `console.log`,
+     * reasoning that the response could leak via history or proxies. That
+     * traded a transient exposure for a permanent one: this is a
+     * NON-EXPIRING Gmail-send credential, `console.log` bypasses the pino
+     * redact list entirely (lib/logger), and Railway keeps logs for anyone
+     * with project access — unrevocably, long after the setup run.
+     *
+     * The response is the better place: TLS, one render, to a super admin
+     * who just completed the OAuth dance in their own browser. The URL is
+     * what browser history keeps, and the token is not in it. The log gets
+     * a fingerprint only, which is enough to confirm the run and useless to
+     * anyone reading it. (Security audit, 2026-11-25.)
+     */
+    console.log(
+      "[scheduler] INVITES_GOOGLE_REFRESH_TOKEN issued — fingerprint " +
+        createHash("sha256").update(refreshToken).digest("hex").slice(0, 12),
+    );
     res.send(`
       <html><body style="font-family: system-ui; padding: 2rem; max-width: 600px; margin: 0 auto;">
         <h2>✅ Outbound-mail account authorized</h2>
-        <p>Setup complete. The refresh token has been written to the server logs — copy it from there and set it as your <code>INVITES_GOOGLE_REFRESH_TOKEN</code> environment variable on Railway.</p>
+        <p>Copy this into <code>INVITES_GOOGLE_REFRESH_TOKEN</code> on Railway. It is shown once and is not written to the logs:</p>
+        <p style="font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; background: #f4f4f4; padding: 12px; border-radius: 6px;">${refreshToken}</p>
         <p style="color: #666; font-size: 14px;">Once set, Phoebe will send every outbound email (invites, magic links, calendar invitations, letters) from <strong>invites@withphoebe.app</strong>.</p>
       </body></html>
     `);
@@ -776,7 +793,7 @@ router.post(
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  const [existing] = await db.select().from(usersTable).where(eq(usersTable.email, normalizedEmail));
+  const [existing] = await db.select().from(usersTable).where(emailMatches(normalizedEmail));
   if (existing) {
     // Don't confirm account existence in the API response — that's an
     // enumeration oracle an attacker could use to build a target list for
@@ -1124,7 +1141,7 @@ router.post(
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, normalizedEmail));
+  const [user] = await db.select().from(usersTable).where(emailMatches(normalizedEmail));
 
   if (!user || !user.passwordHash) {
     res.status(401).json({ error: "Incorrect email or password." }); return;
@@ -1180,7 +1197,7 @@ router.post(
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.email, normalizedEmail));
+  const [user] = await db.select().from(usersTable).where(emailMatches(normalizedEmail));
 
   // Always return success to prevent email enumeration. Two cases bail
   // here without sending mail: (a) no account, (b) account exists but
@@ -1279,6 +1296,24 @@ router.post(
           eq(persistentAuthTokensTable.userId, user.id),
           isNull(persistentAuthTokensTable.revokedAt),
         ));
+      /**
+       * …AND THE SESSIONS, which is the half this was missing.
+       *
+       * Revoking the persistent tokens evicted the devices that would have
+       * re-exchanged their way in, but left every LIVE session cookie
+       * working for the rest of its 30 days (lib/session). Resetting the
+       * password is the one thing a person does to throw out an intruder,
+       * and until now it did not: the attacker's cookie outlived the
+       * credential it was obtained with. (Security audit, 2026-11-25.)
+       *
+       * connect-pg-simple stores the session as JSON in user_sessions.sess,
+       * with passport's serialized user id at sess.passport.user. Deleting
+       * by that id logs the person out of their own other devices too,
+       * which is the correct and expected cost of a reset.
+       */
+      await tx.execute(
+        sql`DELETE FROM user_sessions WHERE sess->'passport'->>'user' = ${String(user.id)}`,
+      );
     });
   } catch (err) {
     console.error("[auth/reset-password] transaction failed:", err);

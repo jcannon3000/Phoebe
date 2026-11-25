@@ -15,6 +15,7 @@ import { hashPassword } from "./auth";
 import { rateLimit } from "../lib/rate-limit";
 import { loginFreshSession } from "../lib/session";
 import { noteAnonymousMerge } from "../lib/anonymousMerge";
+import { emailMatches } from "../lib/userLookup";
 import crypto from "crypto";
 
 const router = Router();
@@ -139,7 +140,7 @@ router.post(
     const [existing] = await db
       .select()
       .from(usersTable)
-      .where(eq(usersTable.email, normalizedEmail));
+      .where(emailMatches(normalizedEmail));
     if (existing) {
       res.status(400).json({ error: "An account with that email already exists." }); return;
     }

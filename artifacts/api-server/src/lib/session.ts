@@ -9,12 +9,31 @@ import type { Request } from "express";
 // import cycle.
 const PgSession = connectPgSimple(session);
 
+/**
+ * The session secret FAILS CLOSED in production. It used to fall back to the
+ * literal "dev-secret-change-me" — and this repo is public, so an unset
+ * SESSION_SECRET on a deployed instance meant anyone could sign a connect.sid
+ * cookie for any user id. Every other secret in this codebase already refuses
+ * to boot without its env var (INTERNAL_API_KEY, INBOUND_EMAIL_SECRET,
+ * BETA_CLAIM_TOKEN); this one is the one that gates all of them.
+ */
+function sessionSecret(): string {
+  const fromEnv = process.env["SESSION_SECRET"];
+  if (fromEnv) return fromEnv;
+  if (process.env["NODE_ENV"] === "production") {
+    throw new Error(
+      "SESSION_SECRET is required in production: refusing to sign session cookies with a published default.",
+    );
+  }
+  return "dev-secret-change-me";
+}
+
 export const sessionMiddleware = session({
   store: new PgSession({
     conString: process.env["DATABASE_URL"],
     tableName: "user_sessions",
   }),
-  secret: process.env["SESSION_SECRET"] ?? "dev-secret-change-me",
+  secret: sessionSecret(),
   resave: false,
   saveUninitialized: false,
   cookie: {

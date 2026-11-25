@@ -147,10 +147,34 @@ function wireBackGesture() {
 // there by dispatching a popstate with the new URL. The web app's existing
 // routing logic then takes over — no deep-link handler needs to live in
 // mymonastery.
+/**
+ * ONLY OUR OWN LINKS MAY DRIVE THE ROUTER.
+ *
+ * This used to take the path out of whatever URL arrived and route to it,
+ * whatever the host was. On iOS that was nearly harmless — the AASA is
+ * path-scoped and the app registers no custom scheme — but Android's
+ * MainActivity is `exported="true"` (it has to be, it is the launcher), and
+ * Capacitor's App plugin raises `appUrlOpen` for ANY ACTION_VIEW intent with
+ * ANY uri. So any other app on the phone could send an explicit intent at us
+ * carrying `https://attacker.example/prayer-dialogue/join/<token>` and walk
+ * the router straight into a one-tap accept flow with its own path, token and
+ * query. Checking the host is what makes the link ours. (Security audit,
+ * 2026-11-25.)
+ *
+ * The allowlist is the same host the Android intent filter and the AASA name.
+ * A link for anywhere else is not ours to route: ignore it and let the OS
+ * open it the ordinary way.
+ */
+const DEEP_LINK_HOSTS = new Set(["withphoebe.app", "www.withphoebe.app"]);
+
 function wireDeepLinks() {
   App.addListener("appUrlOpen", ({ url }) => {
     try {
       const u = new URL(url);
+      // Scheme too: an intent may carry file:, content: or javascript:, and
+      // none of those is a universal link however the host reads.
+      if (u.protocol !== "https:") return;
+      if (!DEEP_LINK_HOSTS.has(u.hostname.toLowerCase())) return;
       const target = u.pathname + u.search + u.hash;
       window.history.pushState({}, "", target);
       window.dispatchEvent(new PopStateEvent("popstate"));

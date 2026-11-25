@@ -360,12 +360,19 @@ if (fs.existsSync(frontendDist)) {
     const html = fs.readFileSync(indexPath, "utf-8");
     const t = escapeMeta(title);
     const d = escapeMeta(description);
+    // REPLACER FUNCTIONS, not replacement strings. `t`/`d` come from a
+    // community's user-editable name and description: escapeMeta neutralises
+    // the angle brackets and quotes, but `String.replace` ALSO expands `$&`,
+    // "$`", "$'" and `$1` inside the replacement text — so a community named
+    // with a `$&` in it used to splice the matched `content="` back into its
+    // own attribute, quote included, and break out of it. A function
+    // replacement inserts the value verbatim.
     return html
-      .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
-      .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${t}"`)
-      .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${d}"`)
-      .replace(/(<meta name="twitter:title" content=")[^"]*"/, `$1${t}"`)
-      .replace(/(<meta name="twitter:description" content=")[^"]*"/, `$1${d}"`);
+      .replace(/<title>[^<]*<\/title>/, () => `<title>${t}</title>`)
+      .replace(/(<meta property="og:title" content=")[^"]*"/, (_m, p1: string) => `${p1}${t}"`)
+      .replace(/(<meta property="og:description" content=")[^"]*"/, (_m, p1: string) => `${p1}${d}"`)
+      .replace(/(<meta name="twitter:title" content=")[^"]*"/, (_m, p1: string) => `${p1}${t}"`)
+      .replace(/(<meta name="twitter:description" content=")[^"]*"/, (_m, p1: string) => `${p1}${d}"`);
   }
 
   // Community invite links — render "Pray Daily with <community>"

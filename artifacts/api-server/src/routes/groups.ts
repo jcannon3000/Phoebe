@@ -1673,7 +1673,7 @@ router.post(
           .where(eq(groupMembersTable.id, existing.id));
         await reconcileAllPracticesForGroup(group.id);
       }
-      res.json({ ok: true, alreadyJoined: true, group });
+      res.json({ ok: true, alreadyJoined: true, group: redactGroup(group, false) });
       return;
     }
 
@@ -1717,7 +1717,7 @@ router.post(
       email: user.email ?? "",
     }, group.slug).catch(err => console.error("[groups/join] notify admins failed:", err));
 
-    res.json({ ok: true, group });
+    res.json({ ok: true, group: redactGroup(group, false) });
     return;
   }
 
@@ -1725,7 +1725,7 @@ router.post(
   const [member] = await db.select().from(groupMembersTable)
     .where(and(eq(groupMembersTable.groupId, group.id), eq(groupMembersTable.inviteToken, token)));
   if (!member) { res.status(404).json({ error: "Invalid invite" }); return; }
-  if (member.joinedAt) { res.json({ ok: true, alreadyJoined: true, group }); return; }
+  if (member.joinedAt) { res.json({ ok: true, alreadyJoined: true, group: redactGroup(group, false) }); return; }
 
   // Link userId if authenticated
   const user = getUser(req);
@@ -1760,7 +1760,7 @@ router.post(
     email: member.email,
   }, group.slug).catch(err => console.error("[groups/join] notify admins failed:", err));
 
-  res.json({ ok: true, group });
+  res.json({ ok: true, group: redactGroup(group, false) });
   } catch (err) {
     const userId = getUser(req)?.id ?? null;
     console.error("[groups/join] unhandled error:", { slug, userId, err });

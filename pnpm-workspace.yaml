@@ -44,8 +44,16 @@ onlyBuiltDependencies:
 overrides:
   # Force patched transitive versions for remotely-triggerable DoS advisories
   # (see `pnpm audit`): qs via express 5, ws via api-server.
-  qs: '>=6.15.2'
+  qs: '>=6.16.1'
   ws: '>=8.20.1'
+  # CRITICAL (GHSA, proxy-addr <2.0.8): IP spoofing via IPv4-mapped IPv6 in a
+  # trusted subnet. This app sets `trust proxy` 1 (app.ts:34) and derives the
+  # rate-limit identity from req.ip (lib/rate-limit.ts:70), so a spoofable
+  # req.ip is a rate-limit bypass and a poisoned audit trail, not a theory.
+  proxy-addr: '>=2.0.8'
+  # DoS via a malformed Content-Length / trailing bytes after a chunk, reachable
+  # on every JSON body the API parses. express 5 pulls this in transitively.
+  body-parser: '>=2.4.0'
   # NOTE: a "'@opentelemetry/core': '>=2.8.0'" override was REMOVED here — it
   # closed a low-severity W3C-Baggage DoS advisory but BROKE prod: @sentry/node@8
   # imports `VERSION` from @opentelemetry/core, which v2 dropped, so the server

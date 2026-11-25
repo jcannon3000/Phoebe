@@ -52,6 +52,38 @@ function allowedHost(host: string): boolean {
 }
 
 /**
+ * EVERY REDIRECT HOP IS RE-CHECKED AGAINST THE ALLOWLIST.
+ *
+ * `allowedHost()` only ever saw the URL we were handed. Node's `fetch`
+ * follows redirects itself, so an allowlisted publisher that 302s (or whose
+ * DNS/edge is ever compromised) could walk this server's fetch to any
+ * address at all — including the metadata service and anything else on the
+ * deploy's private network. Following the chain by hand, and validating each
+ * hop the same way as hop zero, keeps "the reader only opens these hosts"
+ * true for the whole request rather than just its first packet.
+ */
+// `Response` in this file is Express's, not the global fetch one.
+type FetchResponse = Awaited<ReturnType<typeof fetch>>;
+
+async function fetchAllowed(
+  url: string,
+  init: { headers?: Record<string, string>; signal: AbortSignal },
+  maxRedirects = 4,
+): Promise<FetchResponse | null> {
+  let current = url;
+  for (let hop = 0; ; hop++) {
+    let u: URL;
+    try { u = new URL(current); } catch { return null; }
+    if (u.protocol !== "https:" || !allowedHost(u.hostname)) return null;
+    const res = await fetch(current, { ...init, redirect: "manual" });
+    if (res.status < 300 || res.status >= 400) return res;
+    const loc = res.headers.get("location");
+    if (!loc || hop >= maxRedirects) return null;
+    current = new URL(loc, current).toString();
+  }
+}
+
+/**
  * INLINE WHAT THE PAGE NEEDS TO LOOK LIKE ITSELF.
  *
  * The reader loads the saved page with its own URL as base, so relative links
@@ -73,8 +105,8 @@ async function inlineAssets(html: string, pageUrl: string, signal: AbortSignal):
     try { target = new URL(rawHref, pageUrl); } catch { return null; }
     if (target.protocol !== "https:" || !allowedHost(target.hostname)) return null;
     try {
-      const res = await fetch(target.toString(), { headers: { "User-Agent": UA }, signal });
-      if (!res.ok) return null;
+      const res = await fetchAllowed(target.toString(), { headers: { "User-Agent": UA }, signal });
+      if (!res?.ok) return null;
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.byteLength === 0 || buf.byteLength > MAX_ASSET_BYTES || buf.byteLength > budget) return null;
       budget -= buf.byteLength;
@@ -127,8 +159,8 @@ async function inlineAssets(html: string, pageUrl: string, signal: AbortSignal):
     if (target.protocol !== "https:" || !allowedHost(target.hostname)) continue;
     if (budget <= 0) break;
     try {
-      const res = await fetch(target.toString(), { headers: { "User-Agent": UA }, signal });
-      if (!res.ok) continue;
+      const res = await fetchAllowed(target.toString(), { headers: { "User-Agent": UA }, signal });
+      if (!res?.ok) continue;
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.byteLength === 0 || buf.byteLength > MAX_ASSET_BYTES || buf.byteLength > budget) continue;
       budget -= buf.byteLength;
@@ -157,8 +189,8 @@ router.get("/reader/page", async (req: Request, res: Response): Promise<void> =>
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const upstream = await fetch(key, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: controller.signal });
-    if (!upstream.ok) { res.status(502).json({ error: "That page could not be read right now." }); return; }
+    const upstream = await fetchAllowed(key, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: controller.signal });
+    if (!upstream?.ok) { res.status(502).json({ error: "That page could not be read right now." }); return; }
     const { html, missed } = await inlineAssets(await upstream.text(), key, controller.signal);
     // A page, not a download: anything this large is not a reading.
     if (!html || html.length > MAX_BYTES) { res.status(502).json({ error: "That page could not be read right now." }); return; }

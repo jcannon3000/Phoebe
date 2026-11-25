@@ -23,7 +23,22 @@ const ENC_PREFIX = "enc:v1:";
 // bytes out). Returns null when unset → callers pass through plaintext.
 function encKey(): Buffer | null {
   const raw = process.env["TOKEN_ENC_KEY"];
-  if (!raw) return null;
+  if (!raw) {
+    /**
+     * Degrading to plaintext is fine on a developer's machine and is NOT
+     * fine in production: these columns hold long-lived Google OAuth
+     * tokens, and a missing env var would store them in the clear in
+     * Postgres without a word. app.ts throws the same way for a missing
+     * SESSION_SECRET; this is that guard for the other secret.
+     * (Security audit, 2026-11-25.)
+     */
+    if (process.env["NODE_ENV"] === "production") {
+      throw new Error(
+        "TOKEN_ENC_KEY is required in production: refusing to store OAuth tokens as plaintext.",
+      );
+    }
+    return null;
+  }
   return createHash("sha256").update(raw).digest();
 }
 
