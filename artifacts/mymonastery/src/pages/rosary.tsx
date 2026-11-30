@@ -10,7 +10,7 @@ import { DeckAnnouncer } from "@/components/DeckAnnouncer";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { pickWideBackground } from "@/lib/wideBackgrounds";
 import { artworkById } from "@/lib/visioSelect";
-import { tidyArtist, tidyDate, safeArtUrl, hideBrokenArt, showLoadedArt } from "@/lib/artistName";
+import { tidyArtist, tidyDate, safeArtUrl, hideBrokenArt, showLoadedArt, checkArtImg } from "@/lib/artistName";
 import { playOpeningSwell, triggerSubmitFeedback } from "@/lib/amenFeedback";
 import { openReadingPage } from "@/lib/openExternal";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
@@ -719,6 +719,7 @@ export default function RosaryPage() {
                     src={safeArtUrl(angArt.img)}
                     onError={hideBrokenArt}
                     onLoad={showLoadedArt}
+                    ref={checkArtImg}
                     alt={`${angArt.title}${angArt.artist ? ` — ${tidyArtist(angArt.artist)}` : ""}`}
                     loading="eager"
                     decoding="async"
@@ -855,6 +856,7 @@ export default function RosaryPage() {
                     src={safeArtUrl(mysteryArt.img)}
                     onError={hideBrokenArt}
                     onLoad={showLoadedArt}
+                    ref={checkArtImg}
                     alt={`${mysteryArt.title}${mysteryArt.artist ? ` — ${tidyArtist(mysteryArt.artist)}` : ""}`}
                     loading="eager"
                     decoding="async"
@@ -989,6 +991,7 @@ export default function RosaryPage() {
                     src={safeArtUrl(beatArt.img)}
                     onError={hideBrokenArt}
                     onLoad={showLoadedArt}
+                    ref={checkArtImg}
                     alt={`${beatArt.title}${beatArt.artist ? ` — ${tidyArtist(beatArt.artist)}` : ""}`}
                     loading="eager"
                     decoding="async"
@@ -1057,6 +1060,7 @@ export default function RosaryPage() {
                   src={safeArtUrl(angArt.img)}
                   onError={hideBrokenArt}
                   onLoad={showLoadedArt}
+                  ref={checkArtImg}
                   alt=""
                   aria-hidden
                   decoding="async"

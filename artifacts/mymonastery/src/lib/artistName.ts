@@ -67,3 +67,26 @@ export function showLoadedArt(e: ArtImgEvent): void {
   const h = artHolder(e);
   if (h.dataset.artShown !== undefined) { h.style.display = h.dataset.artShown; delete h.dataset.artShown; }
 }
+
+/**
+ * THE OTHER HALF OF THE SAME GUARANTEE — pass as `ref` beside them.
+ *
+ * `onError` only fires if React is listening when the load settles. React
+ * attaches load/error directly on the element during commit, AFTER it has set
+ * `src`, so a picture that resolves instantly — already in the WebView's
+ * cache, or failing immediately with no network — can settle in the gap and
+ * fire into nothing. The figure then keeps the browser's own broken-image box,
+ * a "?" under a caption crediting a picture nobody can see: the Rosary's first
+ * mystery, photographed on a phone at 1:45am (2026-11-30).
+ *
+ * A ref runs at that same commit, so asking the element what already happened
+ * closes the gap. `complete` is false while a picture is still on the wire —
+ * then the handlers do their job as before.
+ *
+ * visio.tsx has carried the success half of this check for the same reason.
+ */
+export function checkArtImg(img: HTMLImageElement | null): void {
+  if (!img || !img.complete) return;
+  if (img.naturalWidth === 0) hideBrokenArt({ currentTarget: img });
+  else showLoadedArt({ currentTarget: img });
+}
