@@ -803,6 +803,14 @@ const NEWSLETTERS: { id: ReflectionSource; label: string; sub: string }[] = [
   // per-side daily tracker, and opening one now satisfies the Reflect anchor
   // exactly as CAC or SSJE does (see lib/cacReadState).
   { id: "sojo", label: "🕊️ Sojourners — Verse and Voice", sub: "A verse and a voice for the day" },
+  // THE AVERAGE EPISCOPALIAN — monthly, not daily (owner, 2026-12-07: "Could
+  // you include Average Episcopalian as a publication and put it in
+  // reflections, its not daily"). The sub line says so, because every other
+  // row on this list is a daily word and a reader choosing between them should
+  // know which rhythm they are taking on. Its card stands down once the issue
+  // has been read and returns when the next one lands (useRhythmState's
+  // avgEpisCountsToday) — so an unread month is not an empty card.
+  { id: "avgepis", label: "⛪ The Average Episcopalian", sub: "A parish voice from an Episcopalian in the pew · monthly" },
   // Forward Day by Day and SSJE, back at the bottom (owner, 2026-10-01), just
   // above VTS, which sits last.
   { id: "fdd", label: "📖 Forward Day by Day", sub: "Forward Movement" },

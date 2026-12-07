@@ -31,7 +31,10 @@ function isValidYmd(s: string): boolean {
 // "hagiography" (2026-09-15): the feast-day life, so App Metrics can count it.
 // "payg" (2026-09-17): Pray As You Go's daily session, heard rather than read.
 // "taizeprayer" (2026-09-19): Brother Matthew's daily prayer from Taizé.
-const SOURCES = new Set(["fdd", "ssje", "vts", "nouwen", "sojo", "grist", "hagiography", "payg", "taizeprayer"]);
+// "avgepis" (2026-12-07): The Average Episcopalian — MONTHLY, so a read is
+// rarer here than for any other source, which makes losing it to a 400 worse
+// rather than better: one missed row is a whole issue, not one of thirty days.
+const SOURCES = new Set(["fdd", "ssje", "vts", "nouwen", "sojo", "grist", "hagiography", "payg", "taizeprayer", "avgepis"]);
 
 function uid(req: Request): number | null {
   const u = req.user as { id?: number } | undefined;

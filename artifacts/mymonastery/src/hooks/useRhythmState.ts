@@ -20,6 +20,9 @@ import {
   hasReadNouwenToday,
   hasReadSojoToday,
   hasReadGristToday,
+  hasReadAvgEpisToday,
+  avgEpisHasUnread,
+  noteAvgEpisIssueRead,
   type TrackedReflection,
 } from "@/lib/cacReadState";
 import { hasPracticeDoneToday, hasPracticeSkippedToday, PRACTICE_DONE_EVENT, isPracticeUnloggedToday } from "@/lib/practiceCompletion";
@@ -1777,11 +1780,12 @@ export function useRhythmState(): RhythmState {
   // customizer and they save when a user implements them" — a source missing
   // from this list can be turned on in a layout and still never appear, since
   // this is what turns a saved module into a card with a dot.
-  const REFLECT_SOURCES = ["fdd", "cac", "ssje", "vts", "nouwen", "sojo", "grist", "payg", "taizeprayer"] as const;
+  const REFLECT_SOURCES = ["fdd", "cac", "ssje", "vts", "nouwen", "sojo", "grist", "payg", "taizeprayer", "avgepis"] as const;
   const reflectLocalDone: Record<TrackedReflection, boolean> = {
     fdd: hasReadFddToday(), cac: hasReadCacToday(), ssje: hasReadSsjeToday(),
     vts: hasReadVtsToday(), nouwen: hasReadNouwenToday(), sojo: hasReadSojoToday(),
     grist: hasReadGristToday(), payg: hasReadPaygToday(), taizeprayer: hasReadTaizePrayerToday(),
+    avgepis: hasReadAvgEpisToday(),
   };
   const reflectDoneFor = (s: TrackedReflection): boolean =>
     reflectLocalDone[s] || !!reflRead?.[s];
@@ -1857,6 +1861,47 @@ export function useRhythmState(): RhythmState {
   // as showing a stale one.
   const sojoCountsToday = sojoMeta?.stale !== true;
   /**
+   * …AND THE MONTHLY ONE STANDS DOWN ONCE ITS ISSUE HAS BEEN READ.
+   *
+   * The Average Episcopalian publishes about once a month (owner, 2026-12-07:
+   * "its not daily, you'll have to check for when it is updated"). Every other
+   * source here answers "is today's out?"; this one has to answer "is there a
+   * NEW one?", because treating a monthly post as a daily reading would put a
+   * three-week-old essay on the home screen as today's — the bug Grist shipped
+   * with for two years and the one Sojourners' card was pulled for.
+   *
+   * The server names the issue (its slug) and the device remembers the last
+   * slug it finished, so this is an identity check, not a staleness guess. A
+   * read counts for the rest of ITS day, so the card is kept and dotted on the
+   * day it is read rather than disappearing under the tap. Dropped at the same
+   * seam as VTS and Sojourners below, so the card, the dot, reflectActive and
+   * the done-count cannot disagree — and the SUBSCRIPTION is untouched: the
+   * card simply returns when they publish again.
+   */
+  const { data: avgEpisMeta } = useQuery<{ url: string; title: string | null; slug: string | null; ymd: string | null }>({
+    queryKey: ["/api/avgepis/today-meta"],
+    queryFn: () => apiRequest("GET", "/api/avgepis/today-meta") as Promise<{ url: string; title: string | null; slug: string | null; ymd: string | null }>,
+    enabled: !guest && chosenReflections.includes("avgepis"),
+    staleTime: 30 * 60_000,
+  });
+  // Undecided (still loading, or the request failed) reads as UNREAD — hiding
+  // a card because a check hasn't answered is the same mistake as showing a
+  // stale one. avgEpisHasUnread owns that rule.
+  const avgEpisCountsToday = avgEpisHasUnread(avgEpisMeta?.slug);
+  /**
+   * CLOSE THE LOOP. Every surface that records a reflection read works by
+   * SOURCE — the home card, the Reflections page, openExternalThenMarkRead —
+   * and none of them is handed the issue slug. This is the one place that has
+   * both facts, so it pairs them: read today + the server's current slug means
+   * that issue is finished, and tomorrow the card stands down until the next
+   * one. Without this the stamp would never be written and a monthly card
+   * would behave exactly like a daily one.
+   */
+  const avgEpisReadToday = reflectLocalDone.avgepis || !!reflRead?.avgepis;
+  useEffect(() => {
+    if (avgEpisReadToday) noteAvgEpisIssueRead(avgEpisMeta?.slug);
+  }, [avgEpisReadToday, avgEpisMeta?.slug]);
+  /**
    * …and drop a source a SIDE'S ANCHOR already is.
    *
    * Reported: "I turned on Forward Day by Day for morning, but it then had it
@@ -1885,6 +1930,7 @@ export function useRhythmState(): RhythmState {
     ? chosenReflections
     : chosenReflections.filter((s) => s !== "vts")
   ).filter((s) => sojoCountsToday || s !== "sojo")
+    .filter((s) => avgEpisCountsToday || s !== "avgepis")
     .filter((s) => !anchorReflectionSources.has(s));
   const reflections = selectedReflections.map((s) => ({ source: s, done: reflectDoneFor(s) }));
   const reflectActive = reflections.length > 0;

@@ -43,7 +43,7 @@ const HOME_MODULES = [
   // hidden-governs-visibility rule turned both cards ON for someone who had
   // simply reordered their home.
   "icons", ...(COMMUNITY_FEATURES_ENABLED ? ["prayer-list" as const] : []), "lectio",
-  "cac", "fdd", "ssje", "vts", "nouwen", "sojo", "grist", "payg", "taizeprayer", "ncmp", "podcasts", "requests",
+  "cac", "fdd", "ssje", "vts", "nouwen", "sojo", "grist", "avgepis", "payg", "taizeprayer", "ncmp", "podcasts", "requests",
 ] as const;
 type HomeModule = typeof HOME_MODULES[number];
 
@@ -129,7 +129,7 @@ const HOME_LAYOUT_VERSION = 2;
 // requests (pinned) → community prayers (office) →
 // Forward Day by Day. Everything else is hidden but addable.
 const DEFAULT_ORDER: HomeModule[] = ["requests", "office", "fdd", "contemplation", "listening", "examen", "cac", "ssje", "vts", "ncmp", "podcasts"];
-const DEFAULT_HIDDEN: HomeModule[] = ["andrews", "contemplation", "listening", "reading", "walk", "cobreathe", "compline", "noonday", "examen", "visio", "taize", "spirituals", "lectio", "cac", "ssje", "vts", "nouwen", "sojo", "grist", "ncmp", "podcasts"];
+const DEFAULT_HIDDEN: HomeModule[] = ["andrews", "contemplation", "listening", "reading", "walk", "cobreathe", "compline", "noonday", "examen", "visio", "taize", "spirituals", "lectio", "cac", "ssje", "vts", "nouwen", "sojo", "grist", "avgepis", "ncmp", "podcasts"];
 
 function useModuleMeta(): Record<HomeModule, { label: string; emoji: string; sub: string }> {
   const { t } = useTranslation();
@@ -162,6 +162,7 @@ function useModuleMeta(): Record<HomeModule, { label: string; emoji: string; sub
     taizeprayer:  { label: "Taizé Daily Prayer",             emoji: "🌄", sub: "A short prayer from Brother Matthew of Taizé" },
     sojo:         { label: "Sojourners Daily Devotion",        emoji: "🕊️", sub: "Verse, voice and prayer of the day" },
     grist:        { label: "Grist Climate News",                 emoji: "🌎", sub: "The day's climate reporting" },
+    avgepis:      { label: "The Average Episcopalian",           emoji: "⛪", sub: "A parish voice · monthly" },
     ncmp:         { label: "National Cathedral Morning Prayer",  emoji: "📺", sub: "Weekday live broadcast · 7 AM ET" },
     podcasts:     { label: t("customize_home.module_podcasts", { defaultValue: "Podcasts" }), emoji: "🎧", sub: t("customize_home.module_podcasts_sub", { defaultValue: "Shows you've added · pick up where you left off" }) },
     requests:     { label: t("customize_home.module_requests"),  emoji: "🙏🏽", sub: t("customize_home.module_requests_sub") },

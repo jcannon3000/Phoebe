@@ -86,6 +86,7 @@ const REFLECTION_NAME: Record<string, string> = {
   nouwen: "Daily Devotion",
   sojo: "Sojourners Daily Devotion",
   grist: "Grist Climate News",
+  avgepis: "The Average Episcopalian",
   payg: "Pray As You Go Daily",
   taizeprayer: "Daily Prayer from Taizé",
 };

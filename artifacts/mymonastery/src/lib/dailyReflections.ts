@@ -18,7 +18,7 @@ import {
   reflectionSourceUrl,
   reflectionInAppRoute,
   markCacRead, markFddRead, markSsjeRead, markVtsRead,
-  markNouwenRead, markSojoRead, markGristRead, markPaygRead, markTaizePrayerRead,
+  markNouwenRead, markSojoRead, markGristRead, markAvgEpisRead, markPaygRead, markTaizePrayerRead,
   type TrackedReflection,
 } from "@/lib/cacReadState";
 
@@ -33,6 +33,9 @@ export const REFLECTION_PUBLISHER: Record<TrackedReflection, string> = {
   vts: "Virginia Theological Seminary · weekdays",
   payg: "The Jesuits in Britain · listen",
   taizeprayer: "Brother Matthew · Taizé",
+  // Monthly, and the only one here that is — the Reflections page names the
+  // rhythm it actually keeps rather than implying a daily word.
+  avgepis: "A parish voice · monthly",
 };
 
 export type DailyReflection = { source: TrackedReflection; emoji: string; title: string; publisher: string };
@@ -69,6 +72,12 @@ export const MARK_REFLECTION_READ: Record<TrackedReflection, (dwellMs?: number) 
   cac: markCacRead, fdd: markFddRead, ssje: markSsjeRead, vts: markVtsRead,
   nouwen: markNouwenRead, sojo: markSojoRead, grist: markGristRead, payg: markPaygRead,
   taizeprayer: markTaizePrayerRead,
+  // The slug is not known at THIS seam (the Reflections page opens by source,
+  // not by issue), so a read from here records the day without standing the
+  // card down — avgEpisHasUnread treats a same-day read as still unread, so
+  // the card is kept and dotted today and re-offers the issue tomorrow if the
+  // open that recorded the slug never happened.
+  avgepis: markAvgEpisRead,
 };
 
 /**

@@ -26,7 +26,7 @@ import { useOnline, cardAvailableOffline } from "@/lib/offline";
 import { daySwapNote } from "@/components/PracticeSwitcher";
 import { rowIdToCardKeys } from "@/lib/routineOrder";
 import { recordPracticeOpen, sortCardsByLearnedOrder, dayGroupFor, isMorningAnchor } from "@/lib/practiceOrderLearning";
-import { hasReadReflectionToday, reflectionDwellMsToday, reflectionSourceUrl, reflectionInAppRoute, CAC_TODAY_URL, markCacRead, FDD_TODAY_URL, markFddRead, SSJE_TODAY_URL, markSsjeRead, VTS_TODAY_URL, markVtsRead, markNouwenRead, markSojoRead, markGristRead, markPaygRead, markTaizePrayerRead, markReflectionRead, markCustomPrayed, unmarkCustomPrayed, unlogReflectionToday, type TrackedReflection } from "@/lib/cacReadState";
+import { hasReadReflectionToday, reflectionDwellMsToday, reflectionSourceUrl, reflectionInAppRoute, CAC_TODAY_URL, markCacRead, FDD_TODAY_URL, markFddRead, SSJE_TODAY_URL, markSsjeRead, VTS_TODAY_URL, markVtsRead, markNouwenRead, markSojoRead, markGristRead, markAvgEpisRead, markPaygRead, markTaizePrayerRead, markReflectionRead, markCustomPrayed, unmarkCustomPrayed, unlogReflectionToday, type TrackedReflection } from "@/lib/cacReadState";
 import { openExternal, openExternalThenMarkRead } from "@/lib/openExternal";
 import { markInboxRead, unmarkInboxRead } from "@/lib/taizeInbox";
 import { markCustomDoneToday, setCustomNotToday, unmarkCustomDoneToday, markAnchorOfficeIntent, logReadingToday, getReadingToday, getReadingTotal, readingUnitLabel, getCustomAnchors, getCustomDoneDays, anchorOnDay, getPracticeSlot, isSlotOpen, isSlotPast, slotOpensLabel, EVENING_OPEN_HOUR, CUSTOM_ANCHORS_EVENT, CUSTOM_DONE_EVENT, type CustomSlot, type ReadingConfig , curatedPromptFor } from "@/lib/customAnchors";
@@ -55,7 +55,7 @@ import { usePreviousIssues, usePreviousIssuesFor } from "@/hooks/usePreviousIssu
 /** The card's emoji per source — the same ones the Reflections menu uses, so
  *  a reflection looks like itself wherever it appears. */
 export const REFLECTION_EMOJI: Record<TrackedReflection, string> = {
-  cac: "🌵", fdd: "📔", ssje: "✍🏽", vts: "🦩", nouwen: "😊", sojo: "🕊️", grist: "🌎",
+  cac: "🌵", fdd: "📔", ssje: "✍🏽", vts: "🦩", nouwen: "😊", sojo: "🕊️", grist: "🌎", avgepis: "⛪",
   // Heard, not read — the headphones say so on every surface it appears on.
   payg: "🙇🏽",
   // The hill of Taizé at dawn — no cross; 🕯️ is already the weekly Taizé
@@ -75,6 +75,7 @@ export const PUBLICATION_NAME: Record<Exclude<ReflectionSource, "none">, string>
   nouwen: "Daily Devotion",
   sojo: "Sojourners Daily Devotion",
   grist: "Grist Climate News",
+  avgepis: "The Average Episcopalian",
   payg: "Pray As You Go Daily",
   taizeprayer: "Daily Prayer from Taizé",
 };
@@ -2040,7 +2041,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
       // the Dean's Commentary read when someone opened Sojourners.
       const MARK_READ: Record<TrackedReflection, () => void> = {
         cac: markCacRead, fdd: markFddRead, ssje: markSsjeRead, vts: markVtsRead,
-        nouwen: markNouwenRead, sojo: markSojoRead, grist: markGristRead,
+        nouwen: markNouwenRead, sojo: markSojoRead, grist: markGristRead, avgepis: markAvgEpisRead,
         // Never called: Pray As You Go opens the player, which marks it once
         // it has been heard. The map has to be complete, so it points at the
         // same mark rather than a no-op that could hide a wiring mistake.
@@ -2413,7 +2414,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     ...(() => {
       const EXTRA_READ_MS = 10_000;
       const inRhythm = new Set(reflections.map((r) => r.source));
-      return (["cac", "fdd", "ssje", "nouwen", "sojo", "grist", "payg", "taizeprayer", "vts"] as TrackedReflection[])
+      return (["cac", "fdd", "ssje", "nouwen", "sojo", "grist", "payg", "taizeprayer", "avgepis", "vts"] as TrackedReflection[])
         .filter((src) => !inRhythm.has(src)
           && hasReadReflectionToday(src)
           && (reflectionDwellMsToday(src) ?? 0) >= EXTRA_READ_MS)

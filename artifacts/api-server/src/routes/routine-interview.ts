@@ -194,7 +194,7 @@ const CATALOGUE: Record<string, CatalogueEntry> = {
 //
 // Pray As You Go is a PRACTICE (customizer, 2026-09-20), not a newsletter: kept
 // as a newsletter it would have become the routine's reflection source.
-const NEWSLETTER_KEYS = new Set(["cac", "fdd", "ssje", "vts", "sojo", "nouwen", "grist", "taizeprayer"]);
+const NEWSLETTER_KEYS = new Set(["cac", "fdd", "ssje", "vts", "sojo", "nouwen", "grist", "taizeprayer", "avgepis"]);
 const WHEN = new Set(["morning", "midday", "afternoon", "evening", "anytime"]);
 
 const FLAT_VOCAB = `
@@ -886,7 +886,7 @@ const RC_LEVELS = new Set([
   "readings", "psalms", "examen", "creation", "guided-prayer", "custom", "compline",
 ]);
 const RC_ENTRIES = new Set(["read", "listen", "watch", "book", "venite"]);
-const RC_REFLECTIONS = new Set(["cac", "fdd", "ssje", "vts", "sojo", "nouwen", "grist", "payg", "taizeprayer", "none"]);
+const RC_REFLECTIONS = new Set(["cac", "fdd", "ssje", "vts", "sojo", "nouwen", "grist", "payg", "taizeprayer", "avgepis", "none"]);
 const RC_SLOTS = new Set(["morning", "anytime", "midday", "afternoon", "evening"]);
 const RC_STYLES = new Set(["silent", "cobreathe"]);
 /**

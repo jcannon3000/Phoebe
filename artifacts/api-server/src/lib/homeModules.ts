@@ -65,6 +65,9 @@ export const HOME_MODULE_KEYS = [
   "nouwen",
   "sojo",
   "grist",
+  // Monthly, not daily — the card stands down once its issue has been read
+  // and returns when the next one lands (useRhythmState's avgEpisCountsToday).
+  "avgepis",
   // Heard, not read: the card opens Phoebe's player on the day's session.
   "payg",
   // Brother Matthew's daily prayer from Taizé ("taize" is the weekly meditation).

@@ -913,6 +913,10 @@ clearSideDaySwap("morning"); clearSideDaySwap("evening");
             ...(!UNOFFERED_REFLECTION_SOURCES.has("sojo") || newsletter === "sojo"
               ? [{ value: "sojo", label: "Sojourners — Verse and Voice" }]
               : []),
+            // Monthly, not daily (owner, 2026-12-07) — this row carries no sub
+            // line, so the rhythm is said in the name the Reflections page and
+            // both other pickers give it.
+            { value: "avgepis", label: "The Average Episcopalian · monthly" },
             // Pray As You Go left the newsletter list (owner, 2026-09-20:
             // "lets actually take it out of the customizers reflection page and
             // just make it aviable as a contmeplative practice") — it is on the

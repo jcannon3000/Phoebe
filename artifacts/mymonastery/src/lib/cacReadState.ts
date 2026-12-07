@@ -366,6 +366,24 @@ const gristTracker = makeDailyReadTracker(
   (ymd) => { postOrQueue(`reflect-read:grist:${ymd}`, "/api/reflections/read", { source: "grist", ymd }); },
   "reflect-grist",
 );
+/**
+ * THE AVERAGE EPISCOPALIAN — the first MONTHLY source (owner, 2026-12-07:
+ * "Could you include Average Episcopalian as a publication and put it in
+ * reflections, its not daily, you'll have to check for when it is updated").
+ *
+ * The DAY tracker below is the ordinary one, deliberately: once the reader
+ * opens an issue, the card, the dot, the week's kept days, the widget and the
+ * streak must all behave exactly as they do for CAC — one value, one seam
+ * (reference_completion_signal_invariant). What is different about a monthly
+ * publication is not how a read is recorded, it is whether there is anything
+ * to read, and that question is answered by ISSUE IDENTITY rather than by the
+ * date: see the slug store below.
+ */
+const avgEpisTracker = makeDailyReadTracker(
+  "phoebe:avgepis:last-read-day", "phoebe:avgepis-read",
+  (ymd) => { postOrQueue(`reflect-read:avgepis:${ymd}`, "/api/reflections/read", { source: "avgepis", ymd }); },
+  "reflect-avgepis",
+);
 
 /**
  * EVERY TRACKED SOURCE, IN ONE PLACE.
@@ -379,11 +397,11 @@ const gristTracker = makeDailyReadTracker(
  * is a compile error at every site that must learn about it, which is what
  * you want from a list this widely consulted.
  */
-export type TrackedReflection = "cac" | "fdd" | "ssje" | "vts" | "nouwen" | "sojo" | "grist" | "payg" | "taizeprayer";
+export type TrackedReflection = "cac" | "fdd" | "ssje" | "vts" | "nouwen" | "sojo" | "grist" | "payg" | "taizeprayer" | "avgepis";
 const DAY_TRACKERS: Record<TrackedReflection, ReturnType<typeof makeDailyReadTracker>> = {
   cac: cacTracker, fdd: fddTracker, ssje: ssjeTracker, vts: vtsTracker,
   nouwen: nouwenTracker, sojo: sojoTracker, grist: gristTracker, payg: paygTracker,
-  taizeprayer: taizePrayerTracker,
+  taizeprayer: taizePrayerTracker, avgepis: avgEpisTracker,
 };
 
 /**
@@ -692,6 +710,8 @@ const paygTrackerMorning = makeDailyReadTracker("phoebe:payg:morning:last-read-d
 const paygTrackerEvening = makeDailyReadTracker("phoebe:payg:evening:last-read-day", "phoebe:payg-prayed", () => syncVtsSession("evening"), "evening");
 const taizePrayerTrackerMorning = makeDailyReadTracker("phoebe:taizeprayer:morning:last-read-day", "phoebe:taizeprayer-prayed", () => syncVtsSession("morning"), "morning");
 const taizePrayerTrackerEvening = makeDailyReadTracker("phoebe:taizeprayer:evening:last-read-day", "phoebe:taizeprayer-prayed", () => syncVtsSession("evening"), "evening");
+const avgEpisTrackerMorning = makeDailyReadTracker("phoebe:avgepis:morning:last-read-day", "phoebe:avgepis-prayed", () => syncVtsSession("morning"), "morning");
+const avgEpisTrackerEvening = makeDailyReadTracker("phoebe:avgepis:evening:last-read-day", "phoebe:avgepis-prayed", () => syncVtsSession("evening"), "evening");
 
 /** Per-side kept flag for every tracked source — see DAY_TRACKERS' note on
  *  why this is a map and not another ternary chain. */
@@ -702,6 +722,7 @@ const SIDE_TRACKERS: Record<TrackedReflection, (side: "morning" | "evening") => 
   grist: (side) => (side === "evening" ? gristTrackerEvening : gristTrackerMorning),
   payg: (side) => (side === "evening" ? paygTrackerEvening : paygTrackerMorning),
   taizeprayer: (side) => (side === "evening" ? taizePrayerTrackerEvening : taizePrayerTrackerMorning),
+  avgepis: (side) => (side === "evening" ? avgEpisTrackerEvening : avgEpisTrackerMorning),
 };
 
 /**
@@ -981,6 +1002,65 @@ export const GRIST_TODAY_URL = "https://withphoebe.app/api/grist/today";
 export function hasReadGristToday(): boolean { return gristTracker.hasReadToday(); }
 export function markGristRead(dwellMs?: number): void { gristTracker.markRead(dwellMs); creditAnchorsFor("grist"); }
 
+/**
+ * THE AVERAGE EPISCOPALIAN — monthly, so the card asks "is there a NEW ONE?"
+ * rather than "is it today's?".
+ *
+ * Measured 2026-12-07 the feed carries one post a month, around the third
+ * Friday: 20 Nov, 16 Oct, 18 Sep, 21 Aug. Treated like every daily source, its
+ * card would offer a three-week-old essay as the day's reading for weeks on
+ * end — the bug Grist shipped with for two years and the one Sojourners' card
+ * was pulled for. So the client remembers WHICH ISSUE was last read, by the
+ * slug /api/avgepis/today-meta returns, and useRhythmState stands the card
+ * down once the newest issue is one this device has already finished.
+ *
+ * The day tracker above still records the read, unchanged, so the dot, the
+ * week and the streak need to know nothing about any of this. The stamp here
+ * is the extra fact: not "was something read today" but "which issue".
+ */
+const AVGEPIS_ISSUE_KEY = "phoebe:avgepis:issue-read";
+export const AVGEPIS_TODAY_URL = "https://withphoebe.app/api/avgepis/today";
+export function hasReadAvgEpisToday(): boolean { return avgEpisTracker.hasReadToday(); }
+/** The slug of the last issue this device finished, or null. */
+export function lastReadAvgEpisIssue(): string | null {
+  try { return localStorage.getItem(AVGEPIS_ISSUE_KEY); } catch { return null; }
+}
+/**
+ * Is there something here to read? True when we do not know yet (no slug from
+ * the server), because hiding a card on an unanswered check is the same
+ * mistake as showing a stale one — the rule sojoCountsToday already follows.
+ * Also true for the rest of the DAY an issue was read, so the read registers
+ * as a kept card and a dot instead of vanishing on the tap.
+ */
+export function avgEpisHasUnread(latestSlug: string | null | undefined): boolean {
+  if (!latestSlug) return true;
+  if (hasReadAvgEpisToday()) return true;
+  return lastReadAvgEpisIssue() !== latestSlug;
+}
+/**
+ * Remember that THIS issue is the one that has been read.
+ *
+ * Separate from markAvgEpisRead because the surfaces that record a read — the
+ * home card, the Reflections page, the external-link helper — all work by
+ * SOURCE and none of them knows the slug. useRhythmState does, from the meta
+ * query, so it closes the loop there: whenever the day tracker says the source
+ * was read today and the server has named the current issue, that pairing is
+ * stamped here. Idempotent, and a no-op without a slug.
+ */
+export function noteAvgEpisIssueRead(slug: string | null | undefined): void {
+  if (!slug) return;
+  try {
+    if (localStorage.getItem(AVGEPIS_ISSUE_KEY) !== slug) localStorage.setItem(AVGEPIS_ISSUE_KEY, slug);
+  } catch { /* private mode */ }
+}
+export function markAvgEpisRead(dwellMs?: number, slug?: string | null): void {
+  avgEpisTracker.markRead(dwellMs);
+  creditAnchorsFor("avgepis");
+  // Without the slug this is still a real read — the day tracker has it — the
+  // card simply cannot stand down until a later open supplies one.
+  if (slug) { try { localStorage.setItem(AVGEPIS_ISSUE_KEY, slug); } catch { /* private mode */ } }
+}
+
 /** SOJOURNERS' Verse and Voice — RESOLVED SERVER-SIDE, as Nouwen and VTS are. */
 export function sojournersTodayUrl(): string {
   /**
@@ -1035,6 +1115,7 @@ export function reflectionSourceUrl(source: string): string {
     case "nouwen": return NOUWEN_TODAY_URL;
     case "sojo": return sojournersTodayUrl();
     case "grist": return GRIST_TODAY_URL;
+    case "avgepis": return AVGEPIS_TODAY_URL;
     case "taizeprayer": return TAIZE_PRAYER_TODAY_URL;
     // Pray As You Go has no page to open: its card plays the day's session in
     // Phoebe (reflectionInAppRoute below). Empty rather than the FDD default,
@@ -1097,7 +1178,7 @@ export function reflectionDwellMsToday(source: string): number | null {
   const t = ({
     cac: cacTracker, fdd: fddTracker, ssje: ssjeTracker, vts: vtsTracker,
     nouwen: nouwenTracker, sojo: sojoTracker, grist: gristTracker, payg: paygTracker,
-    taizeprayer: taizePrayerTracker,
+    taizeprayer: taizePrayerTracker, avgepis: avgEpisTracker,
   } as Record<string, { dwellMsToday(): number | null } | undefined>)[source];
   return t ? t.dwellMsToday() : null;
 }
@@ -1107,7 +1188,7 @@ export function hasReadReflectionToday(source: string): boolean {
   const t = ({
     cac: cacTracker, fdd: fddTracker, ssje: ssjeTracker, vts: vtsTracker,
     nouwen: nouwenTracker, sojo: sojoTracker, grist: gristTracker, payg: paygTracker,
-    taizeprayer: taizePrayerTracker,
+    taizeprayer: taizePrayerTracker, avgepis: avgEpisTracker,
   } as Record<string, { hasReadToday(): boolean } | undefined>)[source];
   return t ? t.hasReadToday() : false;
 }
@@ -1130,6 +1211,7 @@ export function recordReflectionDwell(source: string, dwellMs: number): void {
     nouwen: "phoebe:nouwen:last-read-day", sojo: "phoebe:sojo:last-read-day",
     grist: "phoebe:grist:last-read-day", payg: "phoebe:payg:last-read-day",
     taizeprayer: "phoebe:taizeprayer:last-read-day",
+    avgepis: "phoebe:avgepis:last-read-day",
   };
   const base = KEYS[source];
   if (!base) return;

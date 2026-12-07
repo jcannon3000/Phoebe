@@ -55,6 +55,14 @@ const REFLECTION_CHOICES: { value: ReflectionSource; label: string; sub: string 
   // Sojourners is offered again (owner, 2026-12-07) — Verse and Voice never
   // stopped, they changed their URLs; see routes/sojo.ts.
   { value: "sojo", label: "Sojourners — Verse and Voice", sub: "A verse and a voice for the day" },
+  // THE AVERAGE EPISCOPALIAN — monthly, not daily (owner, 2026-12-07: "Could
+  // you include Average Episcopalian as a publication and put it in
+  // reflections, its not daily"). The sub line says so, because every other
+  // row on this list is a daily word and a reader choosing between them should
+  // know which rhythm they are taking on. Its card stands down once the issue
+  // has been read and returns when the next one lands (useRhythmState's
+  // avgEpisCountsToday) — so an unread month is not an empty card.
+  { value: "avgepis", label: "The Average Episcopalian", sub: "A parish voice from an Episcopalian in the pew · monthly" },
   { value: "nouwen", label: "Nouwen Daily Devotion", sub: "From the Henri Nouwen Society" },
   { value: "payg", label: "Pray As You Go Daily", sub: "Guided prayer and reflection on scripture" },
   { value: "taizeprayer", label: "Taizé Daily Prayer", sub: "A short prayer from Brother Matthew of Taizé" },
