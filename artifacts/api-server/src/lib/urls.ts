@@ -28,3 +28,35 @@ export function getFrontendUrl(): string {
 export function getInviteBaseUrl(): string {
   return "https://withphoebe.app";
 }
+
+/**
+ * IS THIS FEED LINK REALLY ON THE PUBLISHER'S OWN SITE?
+ *
+ * Every /api/<source>/today route takes a <link> out of somebody else's RSS
+ * feed and hands it to res.redirect, so the host has to be pinned: without
+ * it, anyone who can write that feed — or sit in front of it — turns our
+ * endpoint into their open redirector.
+ *
+ * It is a PARSE, not a regex, because the regex version of this check was
+ * wrong in two of the four routes that carried it and wrong in a way nothing
+ * could see. The 2026-11-25 security audit wrote the pattern with the
+ * backslashes escaped as if it were a string — `(?:www\\.)?henrinouwen\\.org`
+ * inside a regex LITERAL, where `\\.` means a literal backslash — so the test
+ * could not match any real URL and `firstItem` returned null every single
+ * time. Both routes fell silently back to their index page: for twelve days
+ * the Nouwen reader opened a client-rendered index with nothing in it, the
+ * "A moment to reflect" push (which resolves through the same function) sent
+ * nothing at all, and Grist opened its homepage instead of the day's piece.
+ * A broken allow-list fails CLOSED, which is the safe direction and also the
+ * invisible one — the endpoints kept answering 302.
+ *
+ * Matches the host exactly or as a `www.` subdomain, https only.
+ */
+export function isOnPublisherHost(link: string | undefined, host: string): link is string {
+  if (!link) return false;
+  let u: URL;
+  try { u = new URL(link); } catch { return false; }
+  if (u.protocol !== "https:") return false;
+  const h = u.hostname.toLowerCase();
+  return h === host || h === `www.${host}`;
+}

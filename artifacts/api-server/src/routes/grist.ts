@@ -30,6 +30,7 @@
 // the fallback is grist.org itself, which is a real page rather than an error.
 
 import { Router, type IRouter, type Request, type Response } from "express";
+import { isOnPublisherHost } from "../lib/urls";
 
 const router: IRouter = Router();
 
@@ -57,12 +58,11 @@ function firstItem(xml: string): Resolved | null {
   const it = block[1] ?? "";
   const link = /<link>([\s\S]*?)<\/link>/i.exec(it)?.[1]?.trim();
   const rawTitle = /<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i.exec(it)?.[1]?.trim();
-  // The permalink must live on grist.org. RSS allows an offsite <link>, and
-  // this value is handed straight to res.redirect below — without the host
-  // check, anyone who can write that feed (or sit in front of it) turns our
-  // endpoint into their redirector. vts.ts and cac.ts already pin theirs.
-  // (Security audit, 2026-11-25.)
-  if (!link || !/^https:\/\/(?:www\\.)?grist\\.org\//i.test(link)) return null;
+  // The permalink must live on grist.org — RSS allows an offsite <link> and this
+  // value is handed straight to res.redirect below. The regex this check used
+  // to be could never match; see isOnPublisherHost. (Security audit,
+  // 2026-11-25; the pattern itself fixed 2026-12-07.)
+  if (!isOnPublisherHost(link, "grist.org")) return null;
   return { url: link, title: rawTitle || null };
 }
 
