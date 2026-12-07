@@ -29,6 +29,7 @@ import {
   type OfficeSide,
   type OfficeLevel,
   type ReflectionSource,
+  UNOFFERED_REFLECTION_SOURCES,
 } from "@/lib/officePrefs";
 import {
   getGuestSilenceGoalMinRaw,
@@ -51,17 +52,19 @@ const OFFICE_CHOICES = (side: OfficeSide): OfficeChoice[] => {
 
 const REFLECTION_CHOICES: { value: ReflectionSource; label: string; sub: string }[] = [
   { value: "cac", label: "Richard Rohr — Daily Meditation", sub: "Center for Action and Contemplation" },
-  // Sojourners is not offered while Verse and Voice is silent (2026-09-12);
-  // see UNOFFERED_REFLECTION_SOURCES in lib/officePrefs.
+  // Sojourners is offered again (owner, 2026-12-07) — Verse and Voice never
+  // stopped, they changed their URLs; see routes/sojo.ts.
+  { value: "sojo", label: "Sojourners — Verse and Voice", sub: "A verse and a voice for the day" },
   { value: "nouwen", label: "Nouwen Daily Devotion", sub: "From the Henri Nouwen Society" },
   { value: "payg", label: "Pray As You Go Daily", sub: "Guided prayer and reflection on scripture" },
   { value: "taizeprayer", label: "Taizé Daily Prayer", sub: "A short prayer from Brother Matthew of Taizé" },
-  // Grist is back (owner, 2026-12-07: "Lets put grist back in there"). It has
-  // to be listed HERE and not only dropped from UNOFFERED_REFLECTION_SOURCES:
-  // this list is hardcoded, and the label lookup below falls back to "Forward
-  // Day by Day", so while it was missing anyone whose reflection already WAS
-  // Grist saw a screen claiming they had chosen Forward — the exact trap the
-  // VTS note below describes.
+  // Grist STAYS IN THIS ARRAY while being out of the offer list (owner,
+  // 2026-12-07: "Take out Grist"). Deleting the entry is the trap the VTS note
+  // below describes: this array is both the options and the LABEL lookup, and
+  // the lookup falls back to "Forward Day by Day", so anyone whose reflection
+  // already IS Grist would be shown a screen claiming they had chosen Forward
+  // — and saving from it would make that true. It is filtered out where the
+  // options are built instead, by UNOFFERED_REFLECTION_SOURCES.
   { value: "grist", label: "Grist Climate News", sub: "The day's climate reporting" },
   // Back, at the bottom (owner, 2026-10-01).
   { value: "fdd", label: "Forward Day by Day", sub: "The classic daily meditation" },
@@ -411,13 +414,18 @@ export default function SimpleRuleEditor({
         <OptionSheet
           title="Daily reflection"
           onClose={() => setSheet(null)}
-          options={REFLECTION_CHOICES.map((c) => ({
+          // An UNOFFERED source (lib/officePrefs) is not listed — unless it is
+          // already this reader's pick, which must stay visible and selected
+          // or the next save would silently reassign their reflection.
+          options={REFLECTION_CHOICES
+            .filter((c) => !UNOFFERED_REFLECTION_SOURCES.has(c.value) || reflection === c.value)
+            .map((c) => ({
             key: c.value,
             label: c.label,
             sub: c.sub,
             selected: reflection === c.value,
             onPick: () => chooseReflection(c.value),
-          }))}
+            }))}
         />
       )}
       {sheet === "silence" && (

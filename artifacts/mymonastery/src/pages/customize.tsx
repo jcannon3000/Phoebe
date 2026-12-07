@@ -902,12 +902,16 @@ clearSideDaySwap("morning"); clearSideDaySwap("evening");
           {row("Newsletter", newsletter, [
             // FDD and SSJE moved to the bottom of the list (owner).
             { value: "cac", label: "CAC Daily Meditation" },
-            // Sojourners is NOT offered while Verse and Voice is paused (owner,
-            // 2026-09-12; UNOFFERED_REFLECTION_SOURCES). Kept for someone whose
-            // current pick it already is, exactly like VTS below — dropping it
-            // from under their choice would silently reset their newsletter.
+            // SOJOURNERS IS OFFERED AGAIN (owner, 2026-12-07: "it looks like
+            // daily wisdom from soujourners is being updated again, can we
+            // include it"). It was conditional from 2026-09-12 because Verse
+            // and Voice looked abandoned; in fact they had changed their
+            // permalinks and the probe could no longer find them. The
+            // condition stays rather than being deleted — it is written
+            // against the set, not against the word "sojo", so whatever is
+            // unoffered next is handled here without another edit.
             ...(!UNOFFERED_REFLECTION_SOURCES.has("sojo") || newsletter === "sojo"
-              ? [{ value: "sojo", label: "Sojourners Daily Devotion" }]
+              ? [{ value: "sojo", label: "Sojourners — Verse and Voice" }]
               : []),
             // Pray As You Go left the newsletter list (owner, 2026-09-20:
             // "lets actually take it out of the customizers reflection page and
@@ -918,11 +922,15 @@ clearSideDaySwap("morning"); clearSideDaySwap("evening");
             // reassign their reflection.
             ...(newsletter === "payg" ? [{ value: "payg", label: "Pray As You Go Daily" }] : []),
             { value: "taizeprayer", label: "Taizé Daily Prayer" },
-            // Grist is offered again (owner, 2026-12-07: "Lets put grist back
-            // in there"), out since 2026-09-10. Listed unconditionally, unlike
-            // the Sojourners row above — that one is conditional only because
-            // Verse and Voice is still paused.
-            { value: "grist", label: "Grist Climate News" },
+            // GRIST IS OUT AGAIN (owner, 2026-12-07: "Take out Grist"), hours
+            // after asking for it back the same day. Conditional, not deleted
+            // — exactly the rule the Sojourners row above kept while it was
+            // the one out: anyone whose newsletter already IS Grist must still
+            // see it listed and selected, or the next touch of any other row
+            // here would silently reassign their reflection.
+            ...(!UNOFFERED_REFLECTION_SOURCES.has("grist") || newsletter === "grist"
+              ? [{ value: "grist", label: "Grist Climate News" }]
+              : []),
             { value: "nouwen", label: "Nouwen Daily Devotion" },
             // Forward Day by Day and SSJE, back at the bottom (owner, 2026-10-01).
             { value: "fdd", label: "Forward Day by Day" },

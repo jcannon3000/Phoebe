@@ -101,16 +101,22 @@ export const TRACKED_REFLECTION_SOURCES = ["cac", "fdd", "ssje", "nouwen", "sojo
  * its read-state; the newsletters hub and both customizers just stop listing
  * it.
  *
- * Sojourners since 2026-09-12: Verse and Voice has not posted since August
- * (owner: "we want Sojourners hid until they do another verse and voice") —
- * take it out of this set when they resume.
+ * SOJOURNERS IS BACK, and was never really gone. It came out 2026-09-12
+ * (owner: "we want Sojourners hid until they do another verse and voice")
+ * because nothing recent could be found behind the dated permalink pattern the
+ * resolver probed. Measured 2026-12-07, that pattern 404s for every December
+ * date while sojo.net/daily-wisdom/latest answers 200 with a real issue — they
+ * had changed their URLs, not stopped publishing, and the probe could never
+ * have found them. Owner, 2026-12-07: "it looks like daily wisdom from
+ * soujourners is being updated again, can we include it". routes/sojo.ts now
+ * points at their own /latest page, so there is no staleness left to guess.
  *
- * GRIST IS BACK (owner, 2026-12-07: "Lets put grist back in there"). It was
- * out from 2026-09-10 ("take out the grist newsletter"). Worth knowing when
- * reading the card: its resolver had been 302-ing to grist.org's homepage
- * rather than the day's piece since 2026-11-25, because the host-pin regex
- * added by that security audit could never match — fixed the same day this
- * went back, so the card serves real reporting from the start.
+ * GRIST IS OUT AGAIN (owner, 2026-12-07: "Take out Grist"), hours after asking
+ * for it back the same day ("Lets put grist back in there"). Nothing is wrong
+ * with it — its resolver was fixed that morning and serves the day's real
+ * reporting — so this is a taste call, and everything behind the card stays
+ * wired for whenever it comes back. Third time in this set: out 2026-09-10,
+ * back and out again 2026-12-07.
  */
 // Forward Day by Day and SSJE since 2026-09-30 (owner: "hide Forward Day by Day
 // and SSJE from practices and the customizer, turning those off"). Unlike Grist
@@ -119,7 +125,7 @@ export const TRACKED_REFLECTION_SOURCES = ["cac", "fdd", "ssje", "nouwen", "sojo
 // …and BACK on 2026-10-01 (owner: "lets bring back forward and SSJE" · "put
 // SSJE and Forward back in"): offered again, at the bottom of the lists, and no
 // longer moved off routines (lib/retiredReflections' map is empty).
-export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["sojo"]);
+export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["grist"]);
 export function isTrackedReflectionSource(s: ReflectionSource): boolean {
   return (TRACKED_REFLECTION_SOURCES as readonly string[]).includes(s);
 }

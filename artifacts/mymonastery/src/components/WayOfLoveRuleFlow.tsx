@@ -99,6 +99,7 @@ import {
   getLectioMode,
   setLectioMode,
   type LectioMode,
+  UNOFFERED_REFLECTION_SOURCES,
 } from "@/lib/officePrefs";
 import { anchorPracticeFor } from "@/lib/anchorPractices";
 import { useBetaStatus } from "@/hooks/useDemo";
@@ -785,18 +786,23 @@ const NEWSLETTERS: { id: ReflectionSource; label: string; sub: string }[] = [
   // Read-only sources (see ReflectionSource): they sit in the rule and open in
   // the reader like the others, but opening one is not scored.
   { id: "nouwen", label: "😊 Nouwen Daily Devotion", sub: "Henri Nouwen Society" },
-  // GRIST IS BACK (owner, 2026-12-07: "Lets put grist back in there"), out
-  // since 2026-09-10. This list is hardcoded, so dropping it from
-  // UNOFFERED_REFLECTION_SOURCES is not enough on its own.
+  // GRIST IS OUT AGAIN (owner, 2026-12-07: "Take out Grist"), hours after
+  // asking for it back the same day — but the ENTRY STAYS HERE. This array is
+  // also the label lookup (see the NEWSLETTERS.find below), so deleting it
+  // would leave anyone who already keeps Grist looking at a raw "grist" in
+  // their own rule. It is filtered out of each offer list instead, by
+  // UNOFFERED_REFLECTION_SOURCES.
+  { id: "grist", label: "🌎 Grist Climate News", sub: "The day's climate reporting" },
+  // SOJOURNERS IS BACK (owner, 2026-12-07: "it looks like daily wisdom from
+  // soujourners is being updated again, can we include it"). It left on
+  // 2026-09-12 looking abandoned; in fact they had changed their permalinks
+  // and the resolver's probe could no longer find them (routes/sojo.ts).
   //
   // It is scored, despite sitting under the "read-only" heading above: that
   // heading stopped being true when Nouwen, Sojourners and Grist each got a
   // per-side daily tracker, and opening one now satisfies the Reflect anchor
   // exactly as CAC or SSJE does (see lib/cacReadState).
-  { id: "grist", label: "🌎 Grist Climate News", sub: "The day's climate reporting" },
-  // Sojourners left the list 2026-09-12 (Verse and Voice silent since August —
-  // back when they post again; see UNOFFERED_REFLECTION_SOURCES). A device
-  // that still has it keeps its card until it changes source.
+  { id: "sojo", label: "🕊️ Sojourners — Verse and Voice", sub: "A verse and a voice for the day" },
   // Forward Day by Day and SSJE, back at the bottom (owner, 2026-10-01), just
   // above VTS, which sits last.
   { id: "fdd", label: "📖 Forward Day by Day", sub: "Forward Movement" },
@@ -6232,6 +6238,11 @@ export default function WayOfLoveRuleFlow({
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 22 }}>
               {NEWSLETTERS
                 .filter((n) => n.id !== "vts" || entitlements.vts || newsletters.includes("vts"))
+                // An UNOFFERED source (lib/officePrefs) is not offered — kept
+                // visible only where it is already the answer, so a choice is
+                // never dropped from under the person holding it.
+                .filter((n) => !UNOFFERED_REFLECTION_SOURCES.has(n.id)
+                  || (anchorReflectionBySide[side] ?? getSideReflectionExplicit(side)) === n.id)
                 // Pray As You Go is a contemplative practice now, not a
                 // reflection — shown only to a side that already keeps it.
                 .filter((n) => n.id !== "payg" || (anchorReflectionBySide[side] ?? getSideReflectionExplicit(side)) === "payg")
@@ -6601,6 +6612,10 @@ export default function WayOfLoveRuleFlow({
             // visible for someone who already follows it, who would otherwise
             // have it silently dropped.
             .filter((n) => n.id !== "payg" || (newsletters.includes("payg") && !contemplative.payg))
+            // An UNOFFERED source (lib/officePrefs) is not offered — kept
+            // visible only for someone who already follows it, who would
+            // otherwise have it silently dropped.
+            .filter((n) => !UNOFFERED_REFLECTION_SOURCES.has(n.id) || newsletters.includes(n.id))
             .map((n) => {
               // FDD chosen as the morning PRAYER (not just a reflection) stays
               // noted here even if unchecked as a reflection below — the two
@@ -6703,6 +6718,8 @@ export default function WayOfLoveRuleFlow({
               // 2026-09-20), so it is not offered as a second practice either
               // — unless this side already keeps it.
               .filter((n) => n.id !== "payg" || extraNewsletterBySide[side] === "payg")
+              // An UNOFFERED source (lib/officePrefs), same rule.
+              .filter((n) => !UNOFFERED_REFLECTION_SOURCES.has(n.id) || extraNewsletterBySide[side] === n.id)
               .map((n) => choiceRow(
                 extraNewsletterBySide[side] === n.id,
                 n.label,

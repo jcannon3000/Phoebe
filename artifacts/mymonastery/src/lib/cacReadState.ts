@@ -981,33 +981,29 @@ export const GRIST_TODAY_URL = "https://withphoebe.app/api/grist/today";
 export function hasReadGristToday(): boolean { return gristTracker.hasReadToday(); }
 export function markGristRead(dwellMs?: number): void { gristTracker.markRead(dwellMs); creditAnchorsFor("grist"); }
 
-/**
- * SOJOURNERS' Verse and Voice — the URL is DERIVED from the date:
- * /daily-wisdom/verse-and-voice-MMDDYY. No feed, no server hop.
- *
- * WEEKDAYS ONLY, verified against the live site: Mon 24, Tue 25, Thu 27 and
- * Fri 28 August all 200; Sat 22, Sun 23 and Sat 29 all 404. So a weekend
- * walks back to Friday rather than opening a 404 — the same fallback shape
- * VTS uses, done arithmetically because the pattern makes it possible.
- */
+/** SOJOURNERS' Verse and Voice — RESOLVED SERVER-SIDE, as Nouwen and VTS are. */
 export function sojournersTodayUrl(): string {
   /**
-   * RESOLVED SERVER-SIDE, as Nouwen / VTS / Grist are.
+   * TWO WRONG ANSWERS CAME BEFORE THIS ONE, and both looked like Phoebe being
+   * broken rather than like a bug.
    *
-   * This used to derive https://sojo.net/daily-wisdom/verse-and-voice-MMDDYY
-   * from today's date (mapping Sat/Sun back to Friday) and open it. The FORMAT
-   * was right; the assumption that the issue exists was not. Sojourners is
-   * sometimes days behind, and the derived URL then 404s — measured 2026-09-02:
-   * 090226 and 090126 both 404, 083126 and 082826 both 200.
-   *
-   * What the reader saw was not a tidy error: on Sojourners' 404 page the
+   * First the client DERIVED the URL — /daily-wisdom/verse-and-voice-MMDDYY
+   * from today's date, mapping Sat/Sun back to Friday. The format was right;
+   * the assumption that the issue exists was not. Sojourners is sometimes days
+   * behind, and the derived URL then 404s (measured 2026-09-02: 090226 and
+   * 090126 both 404, 083126 and 082826 both 200) — and on their 404 page the
    * reader's isolate target is absent, so the stylesheet switches off and their
-   * raw site renders, masthead and subscribe footer and all. It reads as Phoebe
-   * being broken.
+   * raw site renders, masthead and subscribe footer and all.
    *
-   * /api/sojo/today probes back from today and 302s to the newest issue that
-   * actually answers 200. See routes/sojo.ts for why it is a probe rather than
-   * a formula: Verse and Voice has no feed we can read.
+   * Then the server PROBED, walking back up to 14 weekdays for the first day
+   * that answered 200 and reporting `stale` when the newest was three weekdays
+   * old. By 2026-09-12 nothing recent answered and the card came out.
+   *
+   * It turned out they had changed their permalinks, not stopped publishing:
+   * measured 2026-12-07, every December date 404s on the dated pattern while
+   * sojo.net/daily-wisdom/latest answers 200 with a real issue. /api/sojo/today
+   * now 302s to that page, which is canonically theirs — there is nothing left
+   * to derive, probe or guess.
    */
   return "https://withphoebe.app/api/sojo/today";
 }
