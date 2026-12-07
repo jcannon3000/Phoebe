@@ -20,6 +20,13 @@ const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/6
 const TTL_MS = 6 * 60 * 60 * 1000;
 const cache = new Map<string, { at: number; value: SundayTracks }>();
 
+/* Swept, not just TTL-checked on read: an entry nobody asks for again
+   otherwise lives as long as the process does. Unref'd. */
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of cache) if (now - v.at >= TTL_MS) cache.delete(k);
+}, TTL_MS).unref();
+
 function decode(s: string): string {
   return s.replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 }

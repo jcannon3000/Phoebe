@@ -43,8 +43,49 @@ const MAX_INLINE_TOTAL = 1.5 * 1024 * 1024;
 const TIMEOUT_MS = 12_000;
 const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE = 400;
+/**
+ * THE CACHE IS BOUNDED IN BYTES, NOT JUST IN ENTRIES.
+ *
+ * 400 entries sounds modest until you price one: a saved page is a whole
+ * publisher page with its stylesheets and images base64-inlined, up to
+ * MAX_BYTES (3 MB) each, and a JS string is UTF-16 — so resident is twice the
+ * text. 400 x 3 MB is 2.3 GB of RSS for a cache nobody sized.
+ *
+ * It is also swept. The TTL above used to be checked only when an entry was
+ * READ, and the sole eviction was FIFO at 400 entries, so a page saved once
+ * and never asked for again was held for the life of the process. The process
+ * ran 41 days without a restart and Railway billed 1.82 GB of resident memory
+ * for this service — $18.62 of a $23.86 month. (2026-12-06.)
+ *
+ * 64 MB holds roughly a hundred typical readings, which is far more than a day
+ * of them, and costs about 65 cents a month instead of eighteen dollars.
+ */
+const MAX_CACHE_BYTES = 64 * 1024 * 1024;
+/** What an entry costs in RSS: UTF-16, so two bytes per character. */
+const entryBytes = (html: string): number => html.length * 2;
 
-const cache = new Map<string, { at: number; html: string }>();
+const cache = new Map<string, { at: number; html: string; bytes: number }>();
+let cacheBytes = 0;
+
+function dropEntry(key: string): void {
+  const e = cache.get(key);
+  if (!e) return;
+  cacheBytes -= e.bytes;
+  cache.delete(key);
+}
+
+/** Every entry past its TTL, gone — not only the ones someone happened to ask for. */
+function sweepCache(): void {
+  const now = Date.now();
+  for (const [k, e] of cache) if (now - e.at >= TTL_MS) { cacheBytes -= e.bytes; cache.delete(k); }
+}
+
+/**
+ * Hourly, and unref'd so an idle server still parks: the whole point is the
+ * process that sits untouched for weeks, which is exactly when a sweep that
+ * only runs on a request never runs at all.
+ */
+setInterval(sweepCache, 60 * 60 * 1000).unref();
 
 function allowedHost(host: string): boolean {
   const h = host.toLowerCase();
@@ -181,7 +222,8 @@ router.get("/reader/page", async (req: Request, res: Response): Promise<void> =>
   }
   const key = target.toString();
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) {
+  if (hit && Date.now() - hit.at >= TTL_MS) dropEntry(key);
+  else if (hit) {
     res.setHeader("Cache-Control", "public, max-age=86400");
     res.json({ url: key, html: hit.html });
     return;
@@ -203,8 +245,20 @@ router.get("/reader/page", async (req: Request, res: Response): Promise<void> =>
      * reader who is on the network right now can perfectly well read it.
      */
     if (missed === 0) {
-      if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
-      cache.set(key, { at: Date.now(), html });
+      sweepCache();
+      const bytes = entryBytes(html);
+      // One reading must never be able to evict the whole cache for itself.
+      if (bytes <= MAX_CACHE_BYTES) {
+        dropEntry(key);
+        // Oldest first, until this one fits on both counts.
+        while (cache.size >= MAX_CACHE || cacheBytes + bytes > MAX_CACHE_BYTES) {
+          const oldest = cache.keys().next().value as string | undefined;
+          if (oldest === undefined) break;
+          dropEntry(oldest);
+        }
+        cache.set(key, { at: Date.now(), html, bytes });
+        cacheBytes += bytes;
+      }
       res.setHeader("Cache-Control", "public, max-age=86400");
     } else {
       res.setHeader("Cache-Control", "no-store");

@@ -22,6 +22,13 @@ const MAX_POSTS = 10;
 
 const cache = new Map<string, { at: number; value: WeeklyPost[] }>();
 
+/* Swept, not just TTL-checked on read: an entry nobody asks for again
+   otherwise lives as long as the process does. Unref'd. */
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of cache) if (now - v.at >= TTL_MS) cache.delete(k);
+}, TTL_MS).unref();
+
 function tag(item: string, name: string): string {
   const m = new RegExp(`<${name}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`).exec(item);
   return m?.[1]?.trim() ?? "";

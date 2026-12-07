@@ -130,6 +130,26 @@ const FEED_TTL_MS = 30 * 60_000;
 const feedCache = new Map<string, { at: number; items: NewsItem[] }>();
 const IMG_TTL_MS = 12 * 60 * 60_000;
 const imgCache = new Map<string, { at: number; img: string | null }>();
+/**
+ * Both of these had a TTL and no sweep, so an entry was dropped only if
+ * someone asked for that exact key again — and imgCache is keyed by article
+ * URL, which never repeats once a story scrolls off the feed. Over a
+ * long-lived process that is a slow leak, which is the shape of the Railway
+ * bill this came out of (see routes/reader-page.ts). Unref'd so an idle
+ * server still parks.
+ */
+const MAX_IMG_ENTRIES = 500;
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of feedCache) if (now - v.at >= FEED_TTL_MS) feedCache.delete(k);
+  for (const [k, v] of imgCache) if (now - v.at >= IMG_TTL_MS) imgCache.delete(k);
+  // A backstop for the unbounded key space: oldest first.
+  while (imgCache.size > MAX_IMG_ENTRIES) {
+    const oldest = imgCache.keys().next().value as string | undefined;
+    if (oldest === undefined) break;
+    imgCache.delete(oldest);
+  }
+}, 30 * 60_000).unref();
 
 // Resolve a story's hero image from its page's og:image. Timeout-bounded
 // and cached (including misses) so a slow article can't stall the feed.
