@@ -56,6 +56,13 @@ const REFLECTION_CHOICES: { value: ReflectionSource; label: string; sub: string 
   { value: "nouwen", label: "Nouwen Daily Devotion", sub: "From the Henri Nouwen Society" },
   { value: "payg", label: "Pray As You Go Daily", sub: "Guided prayer and reflection on scripture" },
   { value: "taizeprayer", label: "Taizé Daily Prayer", sub: "A short prayer from Brother Matthew of Taizé" },
+  // Grist is back (owner, 2026-12-07: "Lets put grist back in there"). It has
+  // to be listed HERE and not only dropped from UNOFFERED_REFLECTION_SOURCES:
+  // this list is hardcoded, and the label lookup below falls back to "Forward
+  // Day by Day", so while it was missing anyone whose reflection already WAS
+  // Grist saw a screen claiming they had chosen Forward — the exact trap the
+  // VTS note below describes.
+  { value: "grist", label: "Grist Climate News", sub: "The day's climate reporting" },
   // Back, at the bottom (owner, 2026-10-01).
   { value: "fdd", label: "Forward Day by Day", sub: "The classic daily meditation" },
   { value: "ssje", label: "Brother, Give Us a Word", sub: "A daily word from the SSJE monks" },

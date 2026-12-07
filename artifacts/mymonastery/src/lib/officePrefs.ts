@@ -99,10 +99,18 @@ export const TRACKED_REFLECTION_SOURCES = ["cac", "fdd", "ssje", "nouwen", "sojo
 /**
  * TRACKED BUT NOT OFFERED. A device that already chose one keeps its card and
  * its read-state; the newsletters hub and both customizers just stop listing
- * it. Grist since 2026-09-10 (owner: "take out the grist newsletter").
+ * it.
+ *
  * Sojourners since 2026-09-12: Verse and Voice has not posted since August
  * (owner: "we want Sojourners hid until they do another verse and voice") —
  * take it out of this set when they resume.
+ *
+ * GRIST IS BACK (owner, 2026-12-07: "Lets put grist back in there"). It was
+ * out from 2026-09-10 ("take out the grist newsletter"). Worth knowing when
+ * reading the card: its resolver had been 302-ing to grist.org's homepage
+ * rather than the day's piece since 2026-11-25, because the host-pin regex
+ * added by that security audit could never match — fixed the same day this
+ * went back, so the card serves real reporting from the start.
  */
 // Forward Day by Day and SSJE since 2026-09-30 (owner: "hide Forward Day by Day
 // and SSJE from practices and the customizer, turning those off"). Unlike Grist
@@ -111,7 +119,7 @@ export const TRACKED_REFLECTION_SOURCES = ["cac", "fdd", "ssje", "nouwen", "sojo
 // …and BACK on 2026-10-01 (owner: "lets bring back forward and SSJE" · "put
 // SSJE and Forward back in"): offered again, at the bottom of the lists, and no
 // longer moved off routines (lib/retiredReflections' map is empty).
-export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["grist", "sojo"]);
+export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["sojo"]);
 export function isTrackedReflectionSource(s: ReflectionSource): boolean {
   return (TRACKED_REFLECTION_SOURCES as readonly string[]).includes(s);
 }

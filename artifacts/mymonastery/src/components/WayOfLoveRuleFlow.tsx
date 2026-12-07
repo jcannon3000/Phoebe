@@ -785,10 +785,18 @@ const NEWSLETTERS: { id: ReflectionSource; label: string; sub: string }[] = [
   // Read-only sources (see ReflectionSource): they sit in the rule and open in
   // the reader like the others, but opening one is not scored.
   { id: "nouwen", label: "😊 Nouwen Daily Devotion", sub: "Henri Nouwen Society" },
-  // Grist left the list 2026-09-10 (owner: "take out the grist newsletter");
-  // Sojourners 2026-09-12 (Verse and Voice silent since August — back when
-  // they post again; see UNOFFERED_REFLECTION_SOURCES). A device that still
-  // has one keeps its card until it changes source.
+  // GRIST IS BACK (owner, 2026-12-07: "Lets put grist back in there"), out
+  // since 2026-09-10. This list is hardcoded, so dropping it from
+  // UNOFFERED_REFLECTION_SOURCES is not enough on its own.
+  //
+  // It is scored, despite sitting under the "read-only" heading above: that
+  // heading stopped being true when Nouwen, Sojourners and Grist each got a
+  // per-side daily tracker, and opening one now satisfies the Reflect anchor
+  // exactly as CAC or SSJE does (see lib/cacReadState).
+  { id: "grist", label: "🌎 Grist Climate News", sub: "The day's climate reporting" },
+  // Sojourners left the list 2026-09-12 (Verse and Voice silent since August —
+  // back when they post again; see UNOFFERED_REFLECTION_SOURCES). A device
+  // that still has it keeps its card until it changes source.
   // Forward Day by Day and SSJE, back at the bottom (owner, 2026-10-01), just
   // above VTS, which sits last.
   { id: "fdd", label: "📖 Forward Day by Day", sub: "Forward Movement" },
@@ -1085,11 +1093,10 @@ export default function WayOfLoveRuleFlow({
    * SHAPE YOUR RHYTHM OPENS ON THREE QUESTIONS (owner, 2026-10-01: "Lets have it
    * start with three questions"). Someone with no rhythm yet used to land on the
    * preset picker; they are sent to the finder first, which asks three questions
-   * and two follow-ups and writes the rhythm those add up to. Its "Edit my
-   * routine" comes back here with the recommendation already saved, so this
-   * opens on THEIR rhythm (hasRule above) and never redirects; the note in
-   * lib/finderEntry is belt and braces for a save that left no side set. Only the
-   * opening: a person who already has a rhythm, and guests and pilots, never see it.
+   * and two follow-ups and writes the rhythm those add up to. Its "I'll adjust it
+   * myself" comes back here with a note (lib/finderEntry) so this does not send
+   * them straight back. Only the opening: a person who already has a rhythm, and
+   * guests and pilots, never see it.
    */
   useEffect(() => {
     if (FINDER_FOR_EVERYONE && step === "starter" && !finderSkipped()) setLocation("/find-your-rhythm");
@@ -1117,17 +1124,18 @@ export default function WayOfLoveRuleFlow({
    * Evning, and just have an option on the first Morning and Evening page that
    * says None at the bottom").
    *
-   * It used to be its own state with its own slide at the head of the flow —
-   * and a side saved as off is written as the level "ask", which that seed read
-   * back as off. So a morning that slipped off could only come back by noticing
-   * a toggle on a slide that was mostly about something else, and every save
-   * re-confirmed it. The owner: "For some reason it keeps turning off my
-   * morning practice" · "when I edit my routine, it is turned off on the first
-   * slide".
+   * It used to be its own state, seeded from the stored level, with its own
+   * slide at the head of the flow — and a side saved as off is written as the
+   * level "ask", which that seed read back as off. So a morning that slipped
+   * off could only come back by noticing a toggle on a slide that was mostly
+   * about something else, and every save re-confirmed it. The owner's report:
+   * "For some reason it keeps turning off my morning practice" · "when I edit
+   * my routine, it is turned off on the first slide".
    *
    * A side is now ON when it HAS a practice, and that is the only question
-   * asked. Nothing can disagree with the picker, because it IS the picker.
-   * (Declared below, with contemplativeOnSide, which it reads.)
+   * asked. Nothing to disagree with the picker, because it IS the picker.
+   * (Declared below choosePrayBySide and contemplativeOnSide — see the note
+   * where it is.)
    */
   // Preload from the user's current settings so Customize reflects what they
   // already chose, not the first-run defaults. localStorage per-side levels +
@@ -1811,7 +1819,10 @@ export default function WayOfLoveRuleFlow({
   /** Is this side set to a contemplative practice at all? */
   const contemplativeOnSide = (s: OfficeSide) => contemplativeForm[s] !== null;
   /** A side is on when it keeps something: a prayer, or a contemplative
-   *  practice. "None" on its own slide turns it off by clearing both. */
+   *  practice. "None" on its own slide is what turns it off, by clearing both.
+   *  Declared here because it reads contemplativeForm; every use of it is
+   *  inside a callback or the render, so the order is only a declaration
+   *  order, not a timing one. */
   const sides: { morning: boolean; evening: boolean } = {
     morning: prayBySide.morning !== "none" || contemplativeOnSide("morning"),
     evening: prayBySide.evening !== "none" || contemplativeOnSide("evening"),
@@ -3075,8 +3086,8 @@ export default function WayOfLoveRuleFlow({
     lastAdoptedPresetRef.current = preset.id;
     /* A side the rule leaves out gets NO practice, which is now the whole of
        what "off" means. Without this the evening fell back to `preset.pray`
-       and a rule with no evening would have read as one praying the morning's
-       practice twice. */
+       and a rule with no evening would have read as one that prays the
+       morning's practice twice. */
     setPrayBySide({
       morning: preset.sides.morning ? preset.pray : "none",
       evening: preset.sides.evening ? (preset.evening ?? preset.pray) : "none",
@@ -3609,8 +3620,8 @@ export default function WayOfLoveRuleFlow({
       ]
     : [
     // NO "sides" STEP (owner, 2026-10-01). The flow opens on the morning's own
-    // picker; "None" at the foot of each side's slide turns a side off, and
-    // having a practice is what turns it on.
+    // picker; "None" at the foot of each side's slide is how a side is turned
+    // off, and having a practice is how it is turned on.
     "morning-way",
     ...(sidesArg.morning ? ([...(prayBySide.morning === "ownPractice" ? ["morning-custom"] : []), ...(bcpOnSide("morning") ? ["morning-bcp"] : []), ...(contemplativeOnSide("morning") ? ["morning-contemplative"] : []), "morning-config", ...(extraWantedBySide.morning ? ["morning-extra"] : []), ...(extraGroupNeedsPick("morning") ? ["morning-extra-pick"] : []), ...(extraNeedsConfig("morning") ? ["morning-extra-config"] : [])] as Step[]) : []),
     "evening-way",
@@ -5422,10 +5433,10 @@ export default function WayOfLoveRuleFlow({
         <p style={{ color: SAGE, fontSize: 15, fontFamily: FONT, lineHeight: 1.6, margin: "14px 0 22px" }}>
           {/* Owner: "have the question be, how would you like to pray in the
               evening? Select one — select your method, or leave blank if you
-              would like to not have a practice in the evening." The second
-              sentence is doing real work now that the None row is gone: with
-              the None row at the foot says the same thing as a CHOICE rather
-              than as an absence, which is the point of it (2026-10-01). */}
+              would like to not have a practice in the evening." The None row
+              at the foot says the same thing as a choice rather than as an
+              absence, which is the point of it (2026-10-01), so the sentence
+              names it instead of asking anyone to infer it from blankness. */}
           {t("wol_rule.side_way_body", {
             side: cap.toLowerCase(),
             defaultValue: `How would you like to pray in the ${cap.toLowerCase()}? Select one — or None, if you'd rather not have a practice in the ${cap.toLowerCase()}.`,
@@ -5671,17 +5682,18 @@ export default function WayOfLoveRuleFlow({
           )}
           {/* NONE, at the bottom (owner, 2026-10-01: "just have an option on
               the first Morning and Evening page that says None at the
-              bottom"). The only way to turn a side off, and it says so out
-              loud — the old way was an on/off slide at the head of the flow
-              that a person could pass without reading, and a side it turned
-              off could not be turned back on from here.
+              bottom"). This is now the ONLY way to turn a side off, and it
+              says so out loud — the old way was an on/off slide at the head of
+              the flow that a person could pass without reading, and a side it
+              turned off could not be turned back on from here.
               It clears BOTH halves of "has a practice": the prayer and any
-              contemplative practice riding this side. Clearing one would leave
-              the row looking chosen while the side stayed on. */}
+              contemplative practice riding this side. Clearing only one would
+              leave the row looking chosen while the side stayed on. */}
           {choiceRow(
             !sides[side],
             `\u{1F311} ${t("wol_rule.cp_none", { defaultValue: "None" })}`,
             t("wol_rule.cp_none_sub", {
+              side: side === "morning" ? "morning" : "evening",
               defaultValue: `No practice in the ${side === "morning" ? "morning" : "evening"}.`,
             }),
             () => {

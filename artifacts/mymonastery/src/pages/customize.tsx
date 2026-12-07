@@ -918,6 +918,11 @@ clearSideDaySwap("morning"); clearSideDaySwap("evening");
             // reassign their reflection.
             ...(newsletter === "payg" ? [{ value: "payg", label: "Pray As You Go Daily" }] : []),
             { value: "taizeprayer", label: "Taizé Daily Prayer" },
+            // Grist is offered again (owner, 2026-12-07: "Lets put grist back
+            // in there"), out since 2026-09-10. Listed unconditionally, unlike
+            // the Sojourners row above — that one is conditional only because
+            // Verse and Voice is still paused.
+            { value: "grist", label: "Grist Climate News" },
             { value: "nouwen", label: "Nouwen Daily Devotion" },
             // Forward Day by Day and SSJE, back at the bottom (owner, 2026-10-01).
             { value: "fdd", label: "Forward Day by Day" },
