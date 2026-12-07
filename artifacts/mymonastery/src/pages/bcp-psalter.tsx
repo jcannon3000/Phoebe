@@ -194,8 +194,14 @@ export default function BcpPsalterPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("psalter.search_placeholder")}
-            className="w-full text-sm px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-[#8FAF96]/30 focus:border-[#8FAF96]/60 transition-all"
+            // SIXTEEN PIXELS, NOT text-sm. Below 16px iOS Safari zooms the
+            // page the moment this field takes focus and never zooms back —
+            // the reader is left scrolled into a corner of the psalter. All
+            // three BCP pages carried `text-sm` here until 2026-12-07.
+            className="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-[#8FAF96]/30 focus:border-[#8FAF96]/60 transition-all"
             style={{
+              fontSize: 16,
+              lineHeight: "24px",
               backgroundColor: "#091A10",
               borderColor: "rgba(46,107,64,0.3)",
               color: "#F0EDE6",

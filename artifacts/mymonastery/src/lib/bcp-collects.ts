@@ -16,13 +16,20 @@
 //     the General Thanksgiving, and the Prayer of St. Chrysostom — the
 //     collects people search for by name even outside the offices.
 //
-// What's intentionally NOT included:
-//   The Collects of the Christian Year (Advent → Christ the King, ~150
-//   entries) live next to the liturgical calendar in
-//   lib/liturgical/*.ts because they're date-keyed. A static index
-//   would duplicate them; users discover today's collect through the
-//   day's office or the liturgical-date header. If we ever want a flat
-//   "every Sunday's collect" browser, that's a separate data source.
+// What's NOT here, and where it actually lives:
+//   The Collects of the Christian Year (Advent 1 → Proper 29, plus the
+//   holy days) are NOT in lib/liturgical/*.ts, which an earlier version
+//   of this comment claimed — those files carry only a `collectSource`
+//   page reference, and fixed-feasts.ts says so in its own header. The
+//   text is SERVER-side, 88 rows seeded into bcp_texts from the
+//   api-server's seeds/bcpCollects.ts.
+//
+//   This file used to end "if we ever want a flat 'every Sunday's
+//   collect' browser, that's a separate data source." It is now that
+//   browser: GET /api/bcp/collects lists them, and pages/bcp-collects
+//   shows both — the church year from the server, these 21 from here.
+//   They stay bundled because they are what someone offline reaches for
+//   and the only ones carrying the Libro de Oración Común Spanish.
 
 export type BcpCollect = {
   category: string;

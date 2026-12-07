@@ -4389,7 +4389,7 @@ export const en = {
   bcp_collects: {
     back_dashboard: "← Dashboard",
     title: "Collects",
-    subtitle: "Collects from the Book of Common Prayer — Morning and Evening Prayer, Daily Devotions, and other loved prayers",
+    subtitle: "The collects of the church year, the daily office, and other loved prayers — from the Book of Common Prayer",
     search_placeholder: "Search collects…",
     no_results: 'No collects found for "{{query}}"',
     collects_count_one: "{{count}} collect",

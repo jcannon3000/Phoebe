@@ -122,6 +122,7 @@ export function MenuHub({
   subtitle,
   backLabel,
   backHref,
+  onBack,
   groups,
   headerSlot,
   titleAction,
@@ -131,6 +132,10 @@ export function MenuHub({
   subtitle?: string;
   backLabel?: string;
   backHref?: string;
+  /** Back WITHOUT navigating — for a hub whose second level is a state of the
+   *  same page (Collects: the season list, then that season's prayers). Takes
+   *  precedence over backHref; give one or the other. */
+  onBack?: () => void;
   groups: MenuHubGroup[];
   /** Optional content rendered between the subtitle and the card groups
    *  (e.g. El Jardín's "Today's reading" card). */
@@ -146,10 +151,10 @@ export function MenuHub({
     <Layout bgPhoto={bgPhoto}>
       <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)" }}>
       <div style={{ maxWidth: 640, width: "100%", margin: "0 auto", color: WARM, fontFamily: FONT, paddingBottom: 48 }}>
-        {backHref && (
+        {(backHref || onBack) && (
           <button
             type="button"
-            onClick={() => setLocation(backHref)}
+            onClick={() => (onBack ? onBack() : setLocation(backHref!))}
             // A block-level box with a 20px line: inline, it sat in a line box
             // sized by the page's own 24px strut and its baseline.
             style={{ background: "none", border: "none", color: SAGE, fontFamily: FONT, fontSize: 13, lineHeight: "20px", cursor: "pointer", padding: 0, marginBottom: 14, display: "flex", width: "fit-content", alignItems: "center", gap: 6 }}

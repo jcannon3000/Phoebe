@@ -652,6 +652,98 @@ router.get("/office/collect", async (req, res) => {
   }
 });
 
+/**
+ * GET /bcp/collects — public. EVERY Collect of the Church Year, grouped.
+ *
+ * The 89 collects of the seasons and holy days have been seeded in bcp_texts
+ * all along (seeds/bcpCollects.ts, category "collect") and the office has
+ * prayed from them every day — but nothing ever listed them, because the only
+ * read was /office/collect's single-key lookup. The Collects PAGE meanwhile
+ * read a hand-curated file of 21 office collects, so the whole church year
+ * was invisible to the one screen named after it (owner, 2026-12-07: "this
+ * does not have all the collects from the BCP").
+ *
+ * THE SEASON COMES OUT OF THE KEY, not a column, so a re-scrape that adds
+ * rows groups itself. `todayKey` lets the page pin today's collect at the top
+ * without a second request — and it is the SAME key /office/collect resolves,
+ * so the page and the office can never name different collects for one day.
+ *
+ * 1979 BCP text, the same footing as the Psalter and the 86 prayers this app
+ * already ships. NOT Lesser Feasts and Fasts — those collects are Forward
+ * Movement's under permission that is theirs, not ours (see the client's
+ * lib/commemorations.ts), which is why /saints links out instead.
+ */
+const COLLECT_SEASONS: Array<{ season: string; match: (k: string) => boolean }> = [
+  { season: "Advent", match: (k) => k.startsWith("advent_") },
+  { season: "Christmas", match: (k) => k.startsWith("christmas_") || k === "holy_name" },
+  { season: "Epiphany", match: (k) => k === "epiphany" || k.startsWith("epiphany_") || k === "last_epiphany" },
+  { season: "Lent", match: (k) => k === "ash_wednesday" || k.startsWith("lent_") },
+  { season: "Holy Week", match: (k) => k === "palm_sunday" || k.endsWith("_holy_week") || k === "maundy_thursday" || k === "good_friday" || k === "holy_saturday" },
+  { season: "Easter", match: (k) => k === "easter_day" || k.startsWith("easter_") || k === "ascension" || k === "pentecost" },
+  { season: "The Season after Pentecost", match: (k) => k === "trinity_sunday" || k.startsWith("proper_") },
+];
+
+/** Where a key sits inside its season. A plain string sort puts Proper 10
+ *  before Proper 2 and reads as a bug to anyone looking for next Sunday. */
+function collectRank(key: string): number {
+  if (key === "easter_day") return 0;          // Easter Day leads its own season
+  if (key === "epiphany") return 0;
+  if (key === "trinity_sunday") return 0;      // …and Trinity leads the propers
+  if (key === "ash_wednesday") return 0;
+  if (key === "palm_sunday") return 0;
+  const n = /_(\d+)$/.exec(key);
+  return n ? parseInt(n[1]!, 10) : 50;         // named days after the numbered run
+}
+
+router.get("/bcp/collects", async (req, res) => {
+  try {
+    const rows = await db.select().from(bcpTextsTable).where(eq(bcpTextsTable.category, "collect"));
+
+    const bare = (k: string) => k.replace(/^collect_/, "");
+    const buckets = new Map<string, typeof rows>();
+    const holyDays: typeof rows = [];
+    for (const r of rows) {
+      // THE OFFICE COLLECTS ARE NOT PART OF THE CHURCH YEAR and must not fall
+      // into the Holy Days bucket. bcpTexts.ts seeds a few of them under the
+      // same "collect" category for the office to pray (collect_for_grace is
+      // the one in the table today), and the page already carries all of them
+      // bundled, in Spanish as well — so without this they would show up
+      // twice, once correctly under Morning Prayer and once as a feast day.
+      if (r.textKey.startsWith("collect_for_")) continue;
+      const k = bare(r.textKey);
+      const hit = COLLECT_SEASONS.find((s) => s.match(k));
+      if (!hit) { holyDays.push(r); continue; }
+      const list = buckets.get(hit.season) ?? [];
+      list.push(r);
+      buckets.set(hit.season, list);
+    }
+
+    const shape = (list: typeof rows, byName: boolean) =>
+      [...list]
+        .sort((a, b) => byName
+          ? (a.title ?? "").localeCompare(b.title ?? "")
+          : (collectRank(bare(a.textKey)) - collectRank(bare(b.textKey))) || (a.title ?? "").localeCompare(b.title ?? ""))
+        .map((r) => ({ key: r.textKey, title: r.title, text: r.content, bcpReference: r.bcpReference }));
+
+    const sections = COLLECT_SEASONS
+      .filter((s) => (buckets.get(s.season)?.length ?? 0) > 0)
+      .map((s) => ({ season: s.season, collects: shape(buckets.get(s.season)!, false) }));
+    // Holy Days last and alphabetical — they have no running order to keep.
+    if (holyDays.length > 0) sections.push({ season: "Holy Days", collects: shape(holyDays, true) });
+
+    let todayKey: string | null = null;
+    try { todayKey = getOfficeDay(parseOfficeDate(req.query.date)).collectKey ?? null; } catch { /* a bad date just unpins */ }
+
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.json({ sections, todayKey, total: sections.reduce((n, s) => n + s.collects.length, 0) });
+  } catch (err) {
+    console.error("bcp collects list failed:", err);
+    // Same posture as /office/collect — the page falls back to its bundled
+    // office collects rather than showing an error where a prayer should be.
+    return res.json({ sections: [], todayKey: null, total: 0 });
+  }
+});
+
 // GET /office/ordo-week — public. The per-day ordo (order of service + the
 // day's appointments) for Morning + Evening Prayer across a span of days, built
 // from the SAME selectors/pickers the office assemblers use — so the printable
