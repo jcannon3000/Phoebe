@@ -186,17 +186,18 @@ import type { RoutineSpec } from "@/components/WayOfLoveRuleFlow";
 /** The default that ships in the app (guestSeed's seed v7), as data — what the
  *  editor opens on before an admin has ever saved one. */
 export const SEED_DEFAULT_FALLBACK: DefaultSeed = {
-  // v12 (owner, 2026-09-30): "Simple Guided · Breathing Together · Henri Nouwen
-  // · Examen". Breathing Together rides its own default slot (the morning);
-  // Visio Divina, the feast-day hagiographies and Express Gratitude are out
-  // (the last of those on the owner's own answer: "Take out gratitude").
+  // v16 (owner, 2026-12-07: "Lets take Cobreathe out of the default routine"):
+  // Simple Guided · Henri Nouwen · Examen, plus the feast-day life on the days
+  // there is one. Visio Divina, Express Gratitude (owner's own answer, "Take
+  // out gratitude") and now Breathing Together are all out.
   morning: "guided-prayer", evening: "examen", reflection: "nouwen",
-  // v13 (owner, 2026-10-01): contemplation takes Breathing Together's place —
-  // ONE SESSION, not the minutes quota, so silenceMin stays 0 and the per-side
-  // card is what carries it. NOTE that DefaultSeed has no field for a per-side
-  // contemplation, so this shape cannot express it: the code seed writes it
-  // directly (guestSeed's seedContemplation). Worth knowing before anyone reads
-  // this as the whole of the default.
+  // THIS SHAPE CANNOT EXPRESS THE WHOLE DEFAULT, which is worth knowing before
+  // reading `cards` as the answer. DefaultSeed has no field for a per-side
+  // contemplation or for the feast-day card, so guestSeed writes those itself
+  // (seedHagiography; seedContemplation when a version calls for it). `cards`
+  // has correctly been just ["nouwen"] through v12-v15 even while Breathing
+  // Together was in the default, because the breath arrived via seedCobreathe
+  // and never through here.
   cards: ["nouwen"], relational: [], silenceMin: 0,
   slots: {}, version: 0,
 };

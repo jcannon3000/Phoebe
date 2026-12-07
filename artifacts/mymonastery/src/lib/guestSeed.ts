@@ -99,7 +99,14 @@ export function predatesSeedStamp(): boolean {
 // untouched seed is moved: it gains the breath, and loses the morning sit ONLY
 // if that sit arrived with v13 or v14 (see migrateStaleSeed). A device older
 // than v13 never had it to lose.
-const SEED_VERSION = "15";
+//
+// v16 (owner, 2026-12-07): "Lets take Cobreathe out of the default routine."
+// So the default is Simple Guided · Henri Nouwen · Examen, with the feast-day
+// life on the days there is one — Breathing Together goes back to being
+// something a person adds from Practices. An untouched device that is carrying
+// the breath BECAUSE WE SEEDED IT loses it (see migrateStaleSeed); one that
+// added it itself keeps it, as far as that can be told apart.
+const SEED_VERSION = "16";
 // Every (morning, evening) pair this seed has written historically. A device
 // sitting on one of these has an untouched seed. Add to this list, never
 // remove: the whole point is recognizing rules we ourselves wrote.
@@ -538,10 +545,35 @@ function migrateStaleSeed(): void {
        * turned a side's sit OFF. (This is v13's note; v15 reverses its premise —
        * Breathing Together is seeded again, just above.)
        */
-      // v15: CONTEMPLATION GIVES THE PLACE BACK TO BREATHING TOGETHER (owner,
-      // 2026-10-02). The breath is added unless the person took it off
-      // (respectRemoval — the same promise the lines below keep).
-      seedCobreathe({ respectRemoval: true });
+      /**
+       * v16: BREATHING TOGETHER GOES BACK OUT (owner, 2026-12-07: "Lets take
+       * Cobreathe out of the default routine"). v15 added it here; this takes
+       * it off the devices that took it from us.
+       *
+       * Gated on the stamp, exactly as the morning sit is just below. Stamps 12
+       * and 15 are the versions whose own seed wrote the breath; 13 and 14 gave
+       * its place to Contemplation but never removed it, so a device seeded on
+       * v12 and migrated through them is still carrying ours. Below 12 we never
+       * wrote it, so there is nothing of ours to undo — and a device stamped 16
+       * is not in this function at all.
+       *
+       * What this cannot tell is an untouched device whose person added the
+       * breath from Practices themselves: our write and theirs look the same in
+       * the layout. That is the same window v15 accepted in the other
+       * direction, and the card is one tap to put back.
+       */
+      const seedStamp = localStorage.getItem(SEED_VERSION_KEY);
+      if (seedStamp === "12" || seedStamp === "13" || seedStamp === "14" || seedStamp === "15") {
+        const breathed = readCachedHomeLayout();
+        if (breathed) {
+          // removeHomeCard, not unseedCard (that one is newsletters only) and
+          // not `hidden`: dropping the key from `order` leaves the home as if
+          // the card had never been seeded, where hiding it would record a
+          // removal the person never made (reference_home_layout_hidden_governs).
+          const r = removeHomeCard(breathed, "cobreathe");
+          if (r.changed) cacheHomeLayoutLocalOnly(r.layout);
+        }
+      }
       /**
        * …AND THE MORNING SIT GOES, but only where WE put it. v13 and v14 wrote
        * it onto every untouched device, so a device stamped 13 or 14 whose
@@ -724,13 +756,12 @@ export function seedGuestRule(): void {
     // four and nothing else.
     setRelationalPractices([]);
     seedCard("nouwen");
-    // v15: Breathing Together is back in the default, in the place v13 gave to
-    // Contemplation (owner, 2026-10-02: "Replace Contemplation with Breathing
-    // Together in the default"). Its own default slot is the morning.
-    seedCobreathe();
+    // v16: NOT seedCobreathe. Breathing Together was the default's from v12 and
+    // again from v15; the owner took it out on 2026-12-07. It is still a
+    // practice people can add — it is simply not seeded.
     // v14: the day's life, on the days there is one.
     seedHagiography();
-    // NOT seedContemplation / seedVisio: neither is in the default.
+    // NOT seedContemplation / seedVisio / seedCobreathe: none is in the default.
     localStorage.setItem(SEED_KEY, todayYmd());
     // Freshly seeded devices are already current — stamp so migrateStaleSeed
     // never has anything to do for them.
