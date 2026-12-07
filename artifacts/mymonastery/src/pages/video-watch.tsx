@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { YouTubePlayer } from "@/components/YouTubePlayer";
 import { isInReaderWatch, videoPath, YOUTUBE_ID } from "@/lib/videoEmbed";
@@ -83,12 +83,26 @@ import { pickWideBackground } from "@/lib/wideBackgrounds";
 // the document has had that gesture, YouTube lets loadVideoById start on its
 // own. Nothing here can start playing without one.
 //
-// A LOG PER SONG THAT FINISHES, and only then — onEnded means it was heard to
-// the end. logListenNow is once-per-title-per-day, so a catalogue left running
-// writes one entry per track rather than one per replay. In the iOS reader the
-// app logs the first track before the reader opens and the reader itself has
-// no session, so a continuous run there logs only where it started; the
-// listening is still kept, the later titles simply are not named.
+// THIRTY SECONDS COUNTS IT (owner, 2026-12-07: "The first song should count
+// after 30 secontds"). The first version logged a song only when it ENDED,
+// which is a harder test than listening: three minutes of a four-minute chant
+// and then setting the phone down counted as nothing at all, and the song you
+// actually chose — the first one — was the likeliest to be left unfinished.
+//
+// Thirty seconds of real play is the bar the courses already use (owner,
+// 2026-09-19: "once I've started 30 seconds, act as if I've started the
+// course"), and YouTubePlayer's onPlayedSeconds counts only while the player
+// says PLAYING, so a paused or stalled video adds nothing and no time is
+// credited that nobody heard. onEnded still logs, as the backstop for anything
+// shorter than thirty seconds.
+//
+// ONE LOG PER SONG: a ref holds the id already logged in this sitting, or the
+// once-a-second tick would call the logger thirty times over. logListenNow is
+// also once-per-title-per-day, so a catalogue left running writes one entry
+// per track rather than one per replay. In the iOS reader the app logs the
+// first track before the reader opens and the reader itself has no session, so
+// a continuous run there logs only where it started; the listening is still
+// kept, the later titles simply are not named.
 //
 // It STOPS AT THE END of a catalogue — no wrap-around, so a phone does not
 // sing all night to someone who fell asleep to it.
@@ -101,6 +115,9 @@ const FONT = "'Space Grotesk', system-ui, sans-serif";
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
 const FAINT = "rgba(143,175,150,0.6)";
+
+/** Seconds of real play that make a song count. The courses' own bar. */
+const COUNTS_AFTER_SECONDS = 30;
 
 export default function VideoWatchPage() {
   const [, setLocation] = useLocation();
@@ -140,26 +157,54 @@ export default function VideoWatchPage() {
   /** The video itself refused to play (taken down, private, embedding off). */
   const [failed, setFailed] = useState(false);
   /**
-   * A SONG FINISHED. Log the one that just played — it was heard to the end,
-   * which is the whole of the claim — and move to the next in the catalogue.
+   * THE SONG THIS SITTING HAS ALREADY LOGGED. Keyed by video id, so moving on
+   * to the next track arms the next log, and the per-second tick below cannot
+   * call the logger thirty times over for one song.
+   */
+  const loggedIdRef = useRef<string | null>(null);
+  /** Count it — once per song. */
+  const countIt = useCallback(() => {
+    if (!id || !logAs) return;
+    if (loggedIdRef.current === id) return;
+    loggedIdRef.current = id;
+    logListenNow(logAs, queued?.art);
+  }, [id, logAs, queued?.art]);
+
+  /**
+   * HEARD ENOUGH. Thirty seconds of the song actually PLAYING — the player
+   * counts nothing while paused or buffering, and resets per video, so this is
+   * thirty seconds of this song rather than thirty seconds on the page.
+   */
+  const played = useCallback((secondsPlayed: number) => {
+    if (secondsPlayed >= COUNTS_AFTER_SECONDS) countIt();
+  }, [countIt]);
+
+  /**
+   * A SONG FINISHED. Count it if the thirty seconds never came round (a chant
+   * shorter than that still counts, in full), then move to the next in the
+   * catalogue.
    *
-   * With no queue this is what it has always been: nothing. The video sits on
-   * its last frame and Back or Done decides what happens, so a single hymn
-   * opened from a Lately row behaves exactly as before.
+   * With no queue the moving-on is what it has always been: nothing. The video
+   * sits on its last frame and Back or Done decides what happens, so a single
+   * hymn opened from a Lately row behaves exactly as before — except that now
+   * it has been counted, which is the point.
    */
   const ended = useCallback(() => {
-    if (logAs) logListenNow(logAs, queued?.art);
+    countIt();
     if (!upNext || !queuePath) return;
     // Query-only: the route does not remount, so the player keeps its iframe
     // and simply loads the next id (reference_query_only_navigation).
     setLocation(videoPath(upNext.videoId, { queue: queuePath, queueN: upNext.n, from: fromRaw }));
-  }, [logAs, queued?.art, upNext, queuePath, fromRaw, setLocation]);
+  }, [countIt, upNext, queuePath, fromRaw, setLocation]);
 
   /** Done: log it (once), then the deck's closing prompt. */
   const done = () => {
     if (leaving) return;
     setLeaving(true);
-    if (logAs) logListenNow(logAs);
+    // Through countIt, not logListenNow directly: Done after a song has
+    // already passed thirty seconds must not try to log it a second time, and
+    // Done on one barely started should still count — they came to listen.
+    countIt();
     setLocation("/listening?lift=1");
   };
 
@@ -248,7 +293,7 @@ export default function VideoWatchPage() {
                 cropped with the bars — and with autoplay blocked until a
                 gesture, a cropped control bar is a video that will not
                 start. */}
-            <YouTubePlayer videoId={id} autoplay frame="bleed" onEnded={ended} onError={() => setFailed(true)} />
+            <YouTubePlayer videoId={id} autoplay frame="bleed" onEnded={ended} onPlayedSeconds={played} onError={() => setFailed(true)} />
           </div>
         ) : (
           /* A recording that has gone: the catalogues are a hand-made list of
