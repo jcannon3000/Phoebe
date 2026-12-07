@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { AnimatedBackground, lightenable } from "@/components/AnimatedBackground";
 import { openExternal } from "@/lib/openExternal";
 import { canEmbedVideoHere, openVideoInReader, videoPath, youtubeIdFrom } from "@/lib/videoEmbed";
+import { queueNForVideo } from "@/lib/videoQueue";
 import { setAfterReader } from "@/lib/afterReader";
 import { HYMNS, hymnNumberLabel, hymnVideoSleeve, type Hymn } from "@/lib/hymnsCatalogue";
 
@@ -95,8 +96,13 @@ export default function HymnsPage() {
     // The log line lives in lib/hymnsCatalogue (hymnLoggedAs), so Audio
     // Divina's Lately rows can read a hymn back and play it again.
     const sleeve = hymnVideoSleeve(h);
+    // AND THEN THE NEXT ONE. Tapping a hymn starts the hymnal here and plays
+    // on through it (owner, 2026-12-07: "like create a contiuous player of
+    // songs"); /video resolves the running order from the path alone, which is
+    // what lets the queue survive the trip into the iOS reader below.
+    const queue = { queue: "/hymns", queueN: queueNForVideo("/hymns", vid) };
     if (canEmbedVideoHere()) {
-      setLocation(videoPath(vid, { ...sleeve, from: "/hymns" }));
+      setLocation(videoPath(vid, { ...sleeve, ...queue, from: "/hymns" }));
       return;
     }
     // iOS: the reader can't log (no sign-in, its own storage), so the APP
@@ -105,7 +111,7 @@ export default function HymnsPage() {
     // with the hand-off note (lib/afterReader) and is written by whichever
     // close follows. Logging on the way IN meant a glance at the wrong
     // recording still counted the practice for the day (2026-09-19).
-    if (openVideoInReader(videoPath(vid, sleeve))) {
+    if (openVideoInReader(videoPath(vid, { ...sleeve, ...queue }))) {
       setAfterReader("/listening?lift=1", sleeve.logAs);
       return;
     }

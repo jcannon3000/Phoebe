@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { YouTubePlayer } from "@/components/YouTubePlayer";
-import { isInReaderWatch, YOUTUBE_ID } from "@/lib/videoEmbed";
+import { isInReaderWatch, videoPath, YOUTUBE_ID } from "@/lib/videoEmbed";
+import { queueAt } from "@/lib/videoQueue";
 import { logListenNow } from "@/lib/logListenNow";
 import { openExternal } from "@/lib/openExternal";
 import { hymnTextFor } from "@/lib/hymnTexts";
@@ -62,8 +63,39 @@ import { pickWideBackground } from "@/lib/wideBackgrounds";
 // slab), so this is not a third copy of that backdrop. It works inside the
 // reader, which is where it is most needed.
 //
+// IT PLAYS ON (owner, 2026-12-07: "the youtube player only brings up one
+// video at a time, is there a way it could tell a video was done and play
+// another video" · "like create a contiuous player of songs"). It always could
+// tell — YouTubePlayer has had an onEnded since it left CoursePage, and this
+// page passed `onEnded={() => {}}`. What it lacked was the QUEUE: handed one
+// id and a sleeve, it had no idea a catalogue stood behind them.
+//
+// Now `?queue=<catalogue path>&qn=<track>` names one (lib/videoQueue resolves
+// the running order), and when a song ends the page moves to the next: it logs
+// the one that finished, then rewrites its own query. THAT IS A QUERY-ONLY
+// NAVIGATION, which does not remount the route (reference_query_only_navigation)
+// — which is exactly right here, because YouTubePlayer swaps videos with
+// loadVideoById rather than rebuilding the iframe, so the music does not stop
+// to reload a player between songs. Everything this page reads comes from
+// useSearch(), so the new sleeve, words and Up next paint with it.
+//
+// Autoplay survives the swap because the FIRST song needed a real tap: once
+// the document has had that gesture, YouTube lets loadVideoById start on its
+// own. Nothing here can start playing without one.
+//
+// A LOG PER SONG THAT FINISHES, and only then — onEnded means it was heard to
+// the end. logListenNow is once-per-title-per-day, so a catalogue left running
+// writes one entry per track rather than one per replay. In the iOS reader the
+// app logs the first track before the reader opens and the reader itself has
+// no session, so a continuous run there logs only where it started; the
+// listening is still kept, the later titles simply are not named.
+//
+// It STOPS AT THE END of a catalogue — no wrap-around, so a phone does not
+// sing all night to someone who fell asleep to it.
+//
 // `v` must be a bare YouTube id (11 characters of [A-Za-z0-9_-]), so this page
-// can never be handed an arbitrary embed; `from` accepts in-app paths only.
+// can never be handed an arbitrary embed; `from` and `queue` accept in-app
+// paths only.
 
 const FONT = "'Space Grotesk', system-ui, sans-serif";
 const WARM = "#F0EDE6";
@@ -75,14 +107,27 @@ export default function VideoWatchPage() {
   const params = new URLSearchParams(useSearch());
   const raw = params.get("v") ?? "";
   const id = YOUTUBE_ID.test(raw) ? raw : null;
-  const title = params.get("title");
-  const eyebrow = params.get("eyebrow");
-  const sub = params.get("sub");
-  const logAs = params.get("logAs");
+  /**
+   * THE QUEUE, when there is one. Its entry WINS over the loose title/eyebrow/
+   * sub/logAs params, because after the first advance those params still
+   * describe the song that has already finished — the page rewrites only `v`
+   * and `qn`, so carrying the old sleeve forward would caption the new song
+   * with the old one's name.
+   */
+  const queuePathRaw = params.get("queue");
+  const queuePath = queuePathRaw && queuePathRaw.startsWith("/") && !queuePathRaw.startsWith("//") ? queuePathRaw : null;
+  const qnRaw = params.get("qn");
+  const qn = qnRaw !== null && /^\d+$/.test(qnRaw) ? Number(qnRaw) : null;
+  const { current: queued, next: upNext } = queueAt(queuePath, qn);
+
+  const title = queued?.title ?? params.get("title");
+  const eyebrow = queued?.eyebrow ?? params.get("eyebrow");
+  const sub = queued?.sub ?? params.get("sub");
+  const logAs = queued?.logAs ?? params.get("logAs");
   const fromRaw = params.get("from");
   const from = fromRaw && fromRaw.startsWith("/") && !fromRaw.startsWith("//") ? fromRaw : "/listening";
   const inReader = isInReaderWatch();
-  const words = hymnTextFor(params.get("hymn"));
+  const words = hymnTextFor(queued?.hymn ?? params.get("hymn"));
   const leafBg = useMemo(
     () => pickWideBackground() ?? (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null),
     [],
@@ -94,6 +139,22 @@ export default function VideoWatchPage() {
   const [leaving, setLeaving] = useState(false);
   /** The video itself refused to play (taken down, private, embedding off). */
   const [failed, setFailed] = useState(false);
+  /**
+   * A SONG FINISHED. Log the one that just played — it was heard to the end,
+   * which is the whole of the claim — and move to the next in the catalogue.
+   *
+   * With no queue this is what it has always been: nothing. The video sits on
+   * its last frame and Back or Done decides what happens, so a single hymn
+   * opened from a Lately row behaves exactly as before.
+   */
+  const ended = useCallback(() => {
+    if (logAs) logListenNow(logAs, queued?.art);
+    if (!upNext || !queuePath) return;
+    // Query-only: the route does not remount, so the player keeps its iframe
+    // and simply loads the next id (reference_query_only_navigation).
+    setLocation(videoPath(upNext.videoId, { queue: queuePath, queueN: upNext.n, from: fromRaw }));
+  }, [logAs, queued?.art, upNext, queuePath, fromRaw, setLocation]);
+
   /** Done: log it (once), then the deck's closing prompt. */
   const done = () => {
     if (leaving) return;
@@ -187,7 +248,7 @@ export default function VideoWatchPage() {
                 cropped with the bars — and with autoplay blocked until a
                 gesture, a cropped control bar is a video that will not
                 start. */}
-            <YouTubePlayer videoId={id} autoplay frame="bleed" onEnded={() => {}} onError={() => setFailed(true)} />
+            <YouTubePlayer videoId={id} autoplay frame="bleed" onEnded={ended} onError={() => setFailed(true)} />
           </div>
         ) : (
           /* A recording that has gone: the catalogues are a hand-made list of
@@ -211,6 +272,32 @@ export default function VideoWatchPage() {
               </button>
             )}
           </div>
+        )}
+
+        {/* WHAT FOLLOWS, said before it happens. A player that moves on by
+            itself has to tell you it is going to, or the next song arrives as
+            a surprise in a prayer app. Tapping it skips ahead. */}
+        {upNext && queuePath && !failed && (
+          <button
+            type="button"
+            onClick={() => setLocation(videoPath(upNext.videoId, { queue: queuePath, queueN: upNext.n, from: fromRaw }))}
+            style={{
+              width: "100%", maxWidth: 560, alignSelf: "center", boxSizing: "border-box",
+              display: "flex", alignItems: "center", gap: 10, textAlign: "left",
+              padding: "10px 14px", borderRadius: 12, cursor: "pointer",
+              background: "rgba(240,237,230,0.05)", border: "1px solid rgba(46,107,64,0.35)",
+            }}
+          >
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", color: FAINT, fontFamily: FONT, fontSize: 10.5, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase" }}>
+                Up next
+              </span>
+              <span style={{ display: "block", color: WARM, fontFamily: FONT, fontSize: 14, lineHeight: 1.35, marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {upNext.title}
+              </span>
+            </span>
+            <span aria-hidden style={{ flex: "0 0 auto", color: SAGE, fontFamily: FONT, fontSize: 18, lineHeight: 1 }}>⏭</span>
+          </button>
         )}
 
         <p

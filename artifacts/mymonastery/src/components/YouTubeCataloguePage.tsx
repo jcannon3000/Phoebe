@@ -7,6 +7,7 @@ import { setAfterReader } from "@/lib/afterReader";
 import { trackArtwork } from "@/lib/trackArtwork";
 import type { YouTubeCatalogue, YouTubeTrack } from "@/lib/youtubeCatalogues";
 import { trackLoggedAs } from "@/lib/youtubeCatalogues";
+import { queueNForVideo } from "@/lib/videoQueue";
 
 // ── A catalogue whose tracks play on YouTube, inside Phoebe ─────────────────
 //
@@ -70,14 +71,20 @@ export function YouTubeCataloguePage({ cat }: { cat: YouTubeCatalogue }) {
     // match — a wrong sleeve is worse than none.
     const art = trackArtwork(cat.path, t.n);
     const sleeve = { title: t.title, eyebrow: cat.videoEyebrow, sub: t.artist, logAs, art };
+    // AND THEN THE NEXT ONE. Tapping a track starts this catalogue and plays
+    // on through it (owner, 2026-12-07: "like create a contiuous player of
+    // songs"). Only the PATH travels — /video resolves the running order from
+    // lib/videoQueue — which is what lets the queue survive the trip into the
+    // iOS reader below, where the app's own storage is not visible.
+    const queue = { queue: cat.path, queueN: queueNForVideo(cat.path, t.youtubeId) };
     if (canEmbedVideoHere()) {
-      setLocation(videoPath(t.youtubeId, { ...sleeve, from: cat.path }));
+      setLocation(videoPath(t.youtubeId, { ...sleeve, ...queue, from: cat.path }));
       return;
     }
     // The reader can't move the app behind it, so its own Done is the way on:
     // the app lands on the deck's closing prompt when it closes, and logs the
     // track THERE — its Back logs nothing (lib/afterReader).
-    if (openVideoInReader(videoPath(t.youtubeId, sleeve))) {
+    if (openVideoInReader(videoPath(t.youtubeId, { ...sleeve, ...queue }))) {
       setAfterReader("/listening?lift=1", logAs, art);
       return;
     }

@@ -115,9 +115,26 @@ export function youtubeIdFrom(url: string | null | undefined): string | null {
  *   - hymn: lib/hymnTexts key, for the public-domain words beneath. */
 export function videoPath(
   id: string,
-  opts: { title?: string | null; eyebrow?: string | null; sub?: string | null; from?: string | null; logAs?: string | null; logged?: boolean; art?: string | null; hymn?: string | null } = {},
+  opts: {
+    title?: string | null; eyebrow?: string | null; sub?: string | null; from?: string | null;
+    logAs?: string | null; logged?: boolean; art?: string | null; hymn?: string | null;
+    /**
+     * PLAY ON THROUGH THIS CATALOGUE (owner, 2026-12-07: "like create a
+     * contiuous player of songs"). The catalogue's PATH, not its tracks — the
+     * /video page resolves the running order from lib/videoQueue, which is
+     * what lets a queue survive the trip into the iOS reader, where the app's
+     * own storage is not visible. `queueN` is the track to start on.
+     *
+     * Omit both and the page plays exactly one video, as it always has.
+     */
+    queue?: string | null; queueN?: number | null;
+  } = {},
 ): string {
   const q = new URLSearchParams({ v: id });
+  if (opts.queue && opts.queue.startsWith("/")) {
+    q.set("queue", opts.queue);
+    if (typeof opts.queueN === "number") q.set("qn", String(opts.queueN));
+  }
   if (opts.title) q.set("title", opts.title);
   if (opts.eyebrow) q.set("eyebrow", opts.eyebrow);
   if (opts.sub) q.set("sub", opts.sub);
