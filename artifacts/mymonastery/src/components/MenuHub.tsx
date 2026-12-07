@@ -47,7 +47,10 @@ export interface MenuHubAction {
   onClick: () => void;
 }
 export interface MenuHubItem {
-  emoji: string;
+  /** Normally one emoji. A ReactNode so a hub whose rows ARE numbered can put
+   *  the number in the gutter instead (the Psalter: "Psalm 119" needs the 119
+   *  where every other page has its glyph) — MenuRow already took a node. */
+  emoji: ReactNode;
   label: string;
   sub?: string;
   badge?: string;
