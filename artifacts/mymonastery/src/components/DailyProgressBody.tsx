@@ -73,7 +73,7 @@ export const PUBLICATION_NAME: Record<Exclude<ReflectionSource, "none">, string>
   // pickers where you CHOOSE a newsletter still say "Nouwen Daily Devotion", so
   // you can tell whose it is before you take it.
   nouwen: "Daily Devotion",
-  sojo: "Sojourners Daily Devotion",
+  sojo: "Sojourners — Verse and Voice",
   grist: "Grist Climate News",
   avgepis: "The Average Episcopalian",
   payg: "Pray As You Go Daily",

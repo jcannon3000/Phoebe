@@ -35,10 +35,24 @@ export const REFLECTION_PUBLISHER: Record<TrackedReflection, string> = {
   taizeprayer: "Brother Matthew · Taizé",
   // Monthly, and the only one here that is — the Reflections page names the
   // rhythm it actually keeps rather than implying a daily word.
-  avgepis: "A parish voice · monthly",
+  avgepis: "A parish voice from an Episcopalian in the pew",
 };
 
-export type DailyReflection = { source: TrackedReflection; emoji: string; title: string; publisher: string };
+export type DailyReflection = {
+  source: TrackedReflection;
+  emoji: string;
+  title: string;
+  publisher: string;
+  /**
+   * How often it actually publishes, when that is not daily. Every source
+   * on this list was daily until The Average Episcopalian (monthly, owner
+   * 2026-12-07), and the Reflections page printed a hardcoded "Daily ·"
+   * before each publisher — which would have told the reader a monthly
+   * essay was the day's word, the very claim this source must not make.
+   * Omitted means daily.
+   */
+  cadence?: string;
+};
 
 /**
  * THE ORDER THEY ARE SHOWN IN (owner, 2026-10-01: "Put Daily Devotion first" ·
@@ -66,7 +80,13 @@ export const DAILY_REFLECTIONS: readonly DailyReflection[] = TRACKED_REFLECTION_
   .map((source, i) => ({ source, i }))
   // Array.sort is stable, but the index makes "the rest keep their order" explicit.
   .sort((a, b) => shownRank(a.source) - shownRank(b.source) || a.i - b.i)
-  .map(({ source }) => ({ source, emoji: REFLECTION_EMOJI[source], title: PUBLICATION_NAME[source], publisher: REFLECTION_PUBLISHER[source] }));
+  .map(({ source }) => ({
+    source,
+    emoji: REFLECTION_EMOJI[source],
+    title: PUBLICATION_NAME[source],
+    publisher: REFLECTION_PUBLISHER[source],
+    ...(source === "avgepis" ? { cadence: "Monthly" } : {}),
+  }));
 
 export const MARK_REFLECTION_READ: Record<TrackedReflection, (dwellMs?: number) => void> = {
   cac: markCacRead, fdd: markFddRead, ssje: markSsjeRead, vts: markVtsRead,

@@ -76,6 +76,11 @@ type Entry = {
   /** A pasted-in weekly follows through the subscription API, not the layout. */
   subscribe?: (on: boolean) => void;
   cadence: "daily" | "weekly";
+  /** The word shown before the publisher, when the GROUP's word would be a
+   *  lie. The Average Episcopalian is monthly but belongs among the daily
+   *  reflections — it is a thing you keep in your rhythm — so it is grouped
+   *  as daily and SAYS "Monthly". Omitted means the group's own word. */
+  cadenceLabel?: string;
   followed: boolean;
   done: boolean;
   /** The newest issue's title, for the weekly rows. */
@@ -201,6 +206,7 @@ export default function MenuNewslettersPage() {
       const r = rs.reflections.find((x) => x.source === d.source);
       return {
         key: d.source, emoji: d.emoji, title: d.title, publisher: d.publisher, cadence: "daily",
+        cadenceLabel: d.cadence,
         followed: on(d.source), done: !!r?.done,
         // Read-gated like the home card (owner, 2026-09-04: a long piece counts
         // only once scrolled through) — it used to mark read BEFORE opening.
@@ -305,7 +311,7 @@ export default function MenuNewslettersPage() {
     c === "daily" ? t("newsletters.daily_reflections", { defaultValue: "Daily Reflections" }) : t("newsletters.publications", { defaultValue: "Publications" });
   const blurbFor = (e: Entry) => {
     const lead = e.latestTitle ? e.latestTitle : (e.about ?? e.publisher);
-    return `${cadenceWord(e.cadence)} · ${lead}`;
+    return `${e.cadenceLabel ?? cadenceWord(e.cadence)} · ${lead}`;
   };
 
   // The home's own section heading (DailyProgressBody.sectionHeader), copied
