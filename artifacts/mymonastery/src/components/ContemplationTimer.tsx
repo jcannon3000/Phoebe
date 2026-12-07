@@ -22,6 +22,9 @@ import { EARTH_PHOTOS } from "@/lib/earthPhotos";
 import { pickWideBackground } from "@/lib/wideBackgrounds";
 import { CtaArrow } from "@/components/CtaArrow";
 import { SitMusicControls } from "@/components/SitMusicControls";
+import { YouTubePlayer } from "@/components/YouTubePlayer";
+import { queueAt } from "@/lib/videoQueue";
+import { canEmbedVideoHere } from "@/lib/videoEmbed";
 
 // ALL CONTEMPLATION IS PRIVATE NOW (owner direction, 2026-07-02): a silent sit
 // neither broadcasts the sitter's live presence nor displays anyone else's —
@@ -150,6 +153,7 @@ export function ContemplationTimer({
   whatsNext,
   musicLabel,
   onMusicStop,
+  videoQueuePath,
 }: {
   open: boolean;
   // `completed` is true when the user actually sat (reached the closing
@@ -166,6 +170,25 @@ export function ContemplationTimer({
    *  label becomes SitMusicControls: back · play-pause · next · shuffle ·
    *  stop. */
   onMusicStop?: () => void;
+  /**
+   * SIT WITH THE MUSIC PLAYING (owner, 2026-12-07: "a meditation timer that
+   * has the timer in the top third and youtube videos in the bottom third").
+   *
+   * The PATH of a music catalogue — /taize-songs, /hildegard, /hymns and the
+   * rest. The running sit then lays itself out in bands: the countdown in the
+   * top third, End and Discard in the middle, the player in the bottom third.
+   * Without it the sit is exactly what it was, centred and silent.
+   *
+   * It is a catalogue and not one video because a chant is three minutes and a
+   * sit is twenty: lib/videoQueue plays the catalogue THROUGH, so the silence
+   * is not broken by the music stopping (the queue, 2026-12-07).
+   *
+   * AT THE BELL THE MUSIC GOES. The sit itself does not stop at the bell — it
+   * counts on in overtime until Done — so the last stretch of a sit with music
+   * is the stretch after the music, which is the right shape for the practice
+   * rather than a limitation.
+   */
+  videoQueuePath?: string | null;
   audioUrl?: string | null;
   audioTitle?: string | null;
   eyebrowLabel?: string;
@@ -221,6 +244,30 @@ export function ContemplationTimer({
   // Once the set time is reached, the countdown freezes at the goal and
   // `overtime` counts up the extra seconds the user keeps sitting.
   const [reachedGoal, setReachedGoal] = useState(false);
+  /**
+   * THE MUSIC UNDER THE SIT. `videoN` walks the catalogue as each track ends;
+   * `musicOver` is set by the bell and never unset, so the band fades once and
+   * does not come back if the person sits on past it.
+   */
+  const [videoN, setVideoN] = useState<number | null>(null);
+  const [musicOver, setMusicOver] = useState(false);
+  // Only where YouTube will embed at all (lib/videoEmbed: the page needs a real
+  // http(s) origin). Everywhere else the sit is simply the sit — a timer that
+  // silently dropped its music would be worse than one that never offered it.
+  const sitVideo = !!videoQueuePath && canEmbedVideoHere();
+  const { current: sitTrack, next: sitNext } = queueAt(sitVideo ? videoQueuePath : null, videoN);
+  /** Playing right now: a track, the sit running, and the bell not yet rung. */
+  const musicPlaying = sitVideo && !!sitTrack && phase === "running" && !musicOver;
+  /**
+   * THE BELL ENDS THE MUSIC. An effect rather than a line beside each
+   * setReachedGoal, because the goal is reached from more than one path (the
+   * tick, and a bell the native shell laid down ahead of time) and a sit that
+   * kept singing past its own bell would be the one bug nobody would report —
+   * they would just stop using it.
+   */
+  useEffect(() => { if (reachedGoal) setMusicOver(true); }, [reachedGoal]);
+  // A fresh sit starts at the top of the catalogue with the music on again.
+  useEffect(() => { if (open) { setVideoN(null); setMusicOver(false); } }, [open]);
   const [overtime, setOvertime] = useState(0);
   // What the closing screen reports — the seconds actually sat, and
   // whether the user ended before the bell (changes the closing copy).
@@ -1060,8 +1107,16 @@ export function ContemplationTimer({
         )}
 
         <div
-          className="flex-1 flex flex-col items-center justify-center text-center px-6 w-full"
-          style={{ maxWidth: 440, position: "relative", zIndex: 1 }}
+          // THE BANDS (owner, 2026-12-07: "the timer in the top third and
+          // youtube videos in the bottom third"). With music the countdown
+          // stops being centred and rises into the top third, leaving the
+          // lower screen to the player. Without it, nothing moves: this is the
+          // same centred column every other sit has had.
+          className={`flex-1 flex flex-col items-center text-center px-6 w-full ${musicPlaying ? "justify-start" : "justify-center"}`}
+          style={{
+            maxWidth: 440, position: "relative", zIndex: 1,
+            ...(musicPlaying ? { paddingTop: "calc(var(--safe-top) + 7vh)" } : {}),
+          }}
         >
           {/**
             * THE ANTIPHON — Breathing Together's closing-collect slide, exactly
@@ -1773,6 +1828,55 @@ export function ContemplationTimer({
                 <span aria-hidden style={{ marginRight: 6 }}>♪</span>{musicLabel}
               </p>
             )}
+          </div>
+        )}
+
+        {/* ── THE BOTTOM THIRD: the music you are sitting with ──────────────
+            Mounted only while it is really playing, so the bell removing it is
+            the player being torn down — the video cannot keep singing from
+            behind a closed overlay, which a paused iframe would.
+
+            The track is NAMED above the picture. A sit is not a place to
+            wonder what you are hearing, and the name is also how you know the
+            catalogue has moved on without having to watch for it. */}
+        {musicPlaying && sitTrack && (
+          <div
+            style={{
+              position: "relative", zIndex: 1, width: "100%", maxWidth: 440,
+              padding: "0 18px",
+              marginBottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
+              // Fades in with the sit rather than rising into it — nothing in
+              // this app may rise (reference_page_rise_end_snap).
+              animation: "sit-music-in 420ms ease-out both",
+            }}
+          >
+            <style>{`@keyframes sit-music-in { from { opacity: 0 } to { opacity: 1 } }`}</style>
+            <p
+              style={{
+                margin: "0 0 8px", textAlign: "center",
+                color: "rgba(255,255,255,0.82)", fontFamily: SPACE_GROTESK,
+                fontSize: 12.5, fontWeight: 600, letterSpacing: "0.02em",
+                textShadow: "0 2px 14px rgba(0,0,0,0.7)",
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+              }}
+            >
+              <span aria-hidden style={{ marginRight: 6 }}>♪</span>{sitTrack.title}
+            </p>
+            <YouTubePlayer
+              videoId={sitTrack.videoId}
+              autoplay
+              frame="card"
+              /* ON TO THE NEXT CHANT. A catalogue track is minutes and a sit is
+                 twenty, so without this the silence would be broken by the
+                 music simply stopping. At the end of the catalogue it stops
+                 for real — `sitNext` is null and the band unmounts. */
+              onEnded={() => { if (sitNext) setVideoN(sitNext.n); else setMusicOver(true); }}
+              /* A recording that has gone (the catalogues are a hand-made list
+                 of ids): step over it rather than leaving a black box under a
+                 sit. Nothing is said — this is not a moment to be told about a
+                 dead YouTube upload. */
+              onError={() => { if (sitNext) setVideoN(sitNext.n); else setMusicOver(true); }}
+            />
           </div>
         )}
       </motion.div>

@@ -29,6 +29,8 @@ import {
   PRACTICE_MUSIC_EVENT, type MusicPlaylist,
 } from "@/lib/practiceMusic";
 import { appleMusicPlaylistsReady, APPLE_MUSIC_EVENT } from "@/lib/appleMusicFeatures";
+import { MUSIC_CATALOGUES } from "@/lib/youtubeCatalogues";
+import { canEmbedVideoHere } from "@/lib/videoEmbed";
 import { playAppleMusicCollectionNative, stopAppleMusicNative } from "@/lib/appleMusicNative";
 
 // Curated "Learn" resources — talks, videos, and guides on contemplative /
@@ -80,6 +82,8 @@ const SPACE_GROTESK = "'Space Grotesk', system-ui, sans-serif";
 // Remembers the last sit length chosen in the Begin dropdown so it
 // defaults back to it on the next visit.
 const LAST_MIN_KEY = "phoebe:contemplation-last-min";
+/** The catalogue last sat with, so the choice is still there tomorrow. */
+const LAST_SIT_MUSIC_KEY = "phoebe:contemplation-sit-music";
 
 type Stats = {
   todaySeconds: number; todayCount: number; todayDays: number;
@@ -535,6 +539,30 @@ export default function ContemplationPage() {
   };
   // The length chosen in the Begin dropdown (5-minute increments), seeded
   // from the last length the user chose so it persists across visits.
+  /**
+   * SIT WITH THE MUSIC PLAYING (owner, 2026-12-07: "a meditation timer that
+   * has the timer in the top third and youtube videos in the bottom third").
+   *
+   * One of the five music catalogues, by PATH, or "" for silence — which stays
+   * the default, because a prayer app whose timer started playing music
+   * unasked would have changed the practice rather than offered something.
+   * Remembered, so someone who sits to Taizé does not re-choose it every day.
+   */
+  const [sitMusicPath, setSitMusicPath] = useState<string>(() => {
+    try {
+      const v = localStorage.getItem(LAST_SIT_MUSIC_KEY) ?? "";
+      return MUSIC_CATALOGUES.some((c) => c.path === v) ? v : "";
+    } catch { return ""; }
+  });
+  const chooseSitMusic = (path: string) => {
+    setSitMusicPath(path);
+    try { localStorage.setItem(LAST_SIT_MUSIC_KEY, path); } catch { /* private mode */ }
+  };
+  // Offered only where YouTube will really embed (lib/videoEmbed: the page
+  // needs a real http(s) origin). A row that chose music the sit then could
+  // not play would be worse than no row.
+  const sitMusicOffered = canEmbedVideoHere();
+
   const [chosenMin, setChosenMin] = useState<number>(() => {
     try {
       const v = parseInt(localStorage.getItem(LAST_MIN_KEY) ?? "", 10);
@@ -851,6 +879,42 @@ export default function ContemplationPage() {
             ))}
           </select>
         </div>
+
+        {/* MUSIC pill — the Length pill's own shape, a transparent native
+            <select> over it so a tap opens the iOS picker. Silence is the
+            first row and the default; choosing a catalogue plays it THROUGH
+            the sit (lib/videoQueue), in the bottom third, and the bell ends
+            it. Distinct from the Apple Music row further down, which plays
+            the person's OWN library natively and only where that is set up —
+            this one needs nothing but the app. */}
+        {sitMusicOffered && (
+          <div className="relative w-full">
+            <div className="w-full rounded-full flex items-center justify-between"
+              style={{ background: "rgba(9,26,16, 0.297)", backdropFilter: "blur(11.34px)", WebkitBackdropFilter: "blur(11.34px)", border: "1px solid rgba(46,107,64,0.4)", padding: "15px 20px", gap: 12, pointerEvents: "none" }}>
+              <span style={{ color: WARM, fontFamily: SPACE_GROTESK, fontSize: 15, fontWeight: 600 }}>
+                {t("contemplation.sit_music_label", { defaultValue: "Music" })}
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                <span style={{ color: SAGE, fontFamily: SPACE_GROTESK, fontSize: 15, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {MUSIC_CATALOGUES.find((c) => c.path === sitMusicPath)?.title
+                    ?? t("contemplation.sit_music_silence", { defaultValue: "Silence" })}
+                </span>
+                <span aria-hidden style={{ color: SAGE, fontSize: 15, lineHeight: 1 }}>›</span>
+              </span>
+            </div>
+            <select
+              value={sitMusicPath}
+              onChange={(e) => chooseSitMusic(e.target.value)}
+              aria-label={t("contemplation.sit_music_label", { defaultValue: "Music" })}
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, appearance: "none", WebkitAppearance: "none", border: "none", background: "transparent", color: "transparent", cursor: "pointer" }}
+            >
+              <option value="">{t("contemplation.sit_music_silence", { defaultValue: "Silence" })}</option>
+              {MUSIC_CATALOGUES.map((c) => (
+                <option key={c.path} value={c.path}>{c.title}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Start contemplation pill */}
         <button
@@ -1176,6 +1240,7 @@ export default function ContemplationPage() {
           startMinutes={startMinutes}
           musicLabel={musicPlaying && playlist ? playlist.label : null}
           onMusicStop={stopSitMusic}
+          videoQueuePath={sitMusicPath || null}
           onClose={(r) => { setTimerOpen(false); setStartMinutes(undefined); if (r?.completed) { attributeSit(); setLocation("/dashboard"); } }}
         />
       </>
@@ -1475,6 +1540,11 @@ export default function ContemplationPage() {
         startMinutes={startMinutes}
         musicLabel={musicPlaying && playlist ? playlist.label : null}
         onMusicStop={stopSitMusic}
+        // BOTH mount sites take it. This page renders ContemplationTimer
+        // twice — once in the begin-slide branch above, once here — and a prop
+        // added to one of them is the drift that makes a feature work on one
+        // route and not the other.
+        videoQueuePath={sitMusicPath || null}
         onClose={(r) => { setTimerOpen(false); setStartMinutes(undefined); if (r?.completed) attributeSit(); }}
       />
     </Layout>
