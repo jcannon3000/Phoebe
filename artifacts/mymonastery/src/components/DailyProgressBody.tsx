@@ -25,7 +25,7 @@ import { useEffectiveReflectionSource, getSideLevel, getSideMinutes, getSideCust
 import { useOnline, cardAvailableOffline } from "@/lib/offline";
 import { daySwapNote } from "@/components/PracticeSwitcher";
 import { rowIdToCardKeys } from "@/lib/routineOrder";
-import { recordPracticeOpen, sortCardsByLearnedOrder, dayGroupFor, isMorningAnchorKey } from "@/lib/practiceOrderLearning";
+import { recordPracticeOpen, sortCardsByLearnedOrder, dayGroupFor, isMorningAnchor } from "@/lib/practiceOrderLearning";
 import { hasReadReflectionToday, reflectionDwellMsToday, reflectionSourceUrl, reflectionInAppRoute, CAC_TODAY_URL, markCacRead, FDD_TODAY_URL, markFddRead, SSJE_TODAY_URL, markSsjeRead, VTS_TODAY_URL, markVtsRead, markNouwenRead, markSojoRead, markGristRead, markPaygRead, markTaizePrayerRead, markReflectionRead, markCustomPrayed, unmarkCustomPrayed, unlogReflectionToday, type TrackedReflection } from "@/lib/cacReadState";
 import { openExternal, openExternalThenMarkRead } from "@/lib/openExternal";
 import { markInboxRead, unmarkInboxRead } from "@/lib/taizeInbox";
@@ -2525,10 +2525,12 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
    * owner's earlier "Contemplation and Dean's Commentary show up 2nd and 4th
    * the next day" still governs the cards this doesn't name.
    */
-  const pinRank = (key: string): 0 | 1 | 2 =>
+  const pinRank = (key: string, slot?: string | null): 0 | 1 | 2 =>
     // The morning anchor by any of its keys — a no-office rhythm is led by its
-    // contemplation, and the newsletter must not outrank it (audit).
-    isMorningAnchorKey(key) ? 0
+    // contemplation, and the newsletter must not outrank it (audit). A plan in
+    // replace-mode wears the bare key here and names its side in the slot, so
+    // the slot has to come with it.
+    isMorningAnchor(key, slot) ? 0
       : (key.startsWith("reflect-") || key.startsWith("w:") || key === "taize" || key === "andrews") ? 1
       : 2;
   const sortedCards = rawCards
@@ -2536,7 +2538,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     .sort((a, b) => {
       const ga = cardGroup(a.c), gb = cardGroup(b.c);
       if (ga !== gb) return ga - gb;
-      const pa = pinRank(a.c.key), pb = pinRank(b.c.key);
+      const pa = pinRank(a.c.key, a.c.slot), pb = pinRank(b.c.key, b.c.slot);
       if (pa !== pb) return pa - pb;
       const ra = yesterdayOrderRank.has(a.c.key) ? yesterdayOrderRank.get(a.c.key)! : Infinity;
       const rb = yesterdayOrderRank.has(b.c.key) ? yesterdayOrderRank.get(b.c.key)! : Infinity;

@@ -8,6 +8,7 @@ import { AnimatedBackground, lightenable } from "@/components/AnimatedBackground
 import { pickWideBackground } from "@/lib/wideBackgrounds";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { triggerSubmitFeedback } from "@/lib/amenFeedback";
+import { enqueueWrite } from "@/lib/writeOutbox";
 import { WeeklyPlanDeck } from "@/components/WeeklyPlanDeck";
 import { PlanPsalmBlock, parsePlanBody } from "@/components/PlanPsalm";
 import { READING_PLANS_ENABLED } from "@/lib/readingPlanFlag";
@@ -75,6 +76,21 @@ export default function ReadingPlanPage() {
     mutationFn: () => apiRequest("POST", `/api/me/plans/${planId}/complete`, { localDate: planLocalDay() }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/me/plans"] });
+      try { triggerSubmitFeedback(); } catch { /* non-fatal */ }
+      setLocation("/dashboard");
+    },
+    // A COMPLETED DAY IS NEVER DROPPED ON THE FLOOR.
+    //
+    // This is the one write in the app whose position cannot be recomputed:
+    // the plan's day advances on completion and nothing else, so a POST that
+    // fails is a day of reading that silently never happened. It waits in the
+    // write outbox instead and goes out with the connection, deduped on the
+    // plan and the date so a second tap queues nothing new. Same contract as
+    // every other activity write (reference_offline_sync_outboxes); the novena
+    // path it was copied from never had it, and never shipped on.
+    onError: () => {
+      const day = planLocalDay();
+      enqueueWrite(`plan:${planId}:${day}`, "POST", `/api/me/plans/${planId}/complete`, { localDate: day });
       try { triggerSubmitFeedback(); } catch { /* non-fatal */ }
       setLocation("/dashboard");
     },

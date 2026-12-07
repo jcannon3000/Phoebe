@@ -132,7 +132,24 @@ export const isPublicationKey = (key: string): boolean =>
  */
 /** The morning anchor, by any of the keys it can wear. */
 export const isMorningAnchorKey = (key: string): boolean =>
-  key === "morning" || key === "contemplation-morning" || key === "novena-morning";
+  key === "morning" || key === "contemplation-morning"
+  || key === "novena-morning" || key === "reading-plan-morning";
+
+/**
+ * A PLAN IN REPLACE-MODE CARRIES ITS SIDE IN THE SLOT, NOT THE KEY.
+ *
+ * The header dots name the side (`novena-morning`), but the home card and the
+ * widget item use the bare key for all three placements and let `slot` say
+ * which — so the key alone cannot answer "is this the anchor?" there, and the
+ * key-only check above silently said no. That is the 2026-09-06 bug (the
+ * newsletter led the whole list) in its other half: it was fixed for the dot
+ * key and never for the card key, so a novena in replace-mode has been
+ * mis-tiered on the home this whole time. Every anchor test goes through here.
+ */
+const PLAN_ANCHOR_KEYS = new Set(["novena", "reading-plan"]);
+
+export const isMorningAnchor = (key: string, slot?: string | null): boolean =>
+  isMorningAnchorKey(key) || (slot === "morning" && PLAN_ANCHOR_KEYS.has(key));
 
 /**
  * WHICH THIRD OF THE DAY A CARD BELONGS TO — the one definition, so the home,
@@ -159,7 +176,7 @@ export function dayGroupForKey(key: string): number {
   return 1;
 }
 
-export function sortCardsByLearnedOrder<T extends { key: string }>(
+export function sortCardsByLearnedOrder<T extends { key: string; slot?: string | null }>(
   cards: T[],
   groupOf?: (c: T) => number,
 ): T[] {
@@ -170,7 +187,7 @@ export function sortCardsByLearnedOrder<T extends { key: string }>(
   // novena in replace-mode takes the anchor's place — neither was named here,
   // so on those days the newsletter led the whole list (audit, 2026-09-06).
   const tier = (c: T): number =>
-    isMorningAnchorKey(c.key) ? -2 : isPublicationKey(c.key) ? -1 : ranks.has(c.key) ? 0 : 1;
+    isMorningAnchor(c.key, c.slot) ? -2 : isPublicationKey(c.key) ? -1 : ranks.has(c.key) ? 0 : 1;
   return cards
     .map((c, i) => ({ c, i, g: groupOf ? groupOf(c) : 0, t: tier(c), r: ranks.get(c.key) ?? 0 }))
     .sort((a, b) => (a.g - b.g) || (a.t - b.t) || (a.t === 0 ? a.r - b.r : 0) || (a.i - b.i))

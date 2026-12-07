@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { apiRequest, ApiError } from "@/lib/queryClient";
@@ -91,13 +91,35 @@ export default function AdminPlansPage() {
   // overlay, so this doubles as "is the overlay open".
   const [editingDay, setEditingDay] = useState<number | null>(null);
 
+  /**
+   * EVERY FIELD HERE SAVES ON BLUR, AND PUT SENDS THE WHOLE PLAN.
+   *
+   * So two saves in flight lose an edit: tab from title to summary quickly and
+   * both handlers spread the same pre-save `detail`, and the second write
+   * reverts the first. Two things fix it together — the saves run one at a
+   * time through this chain, and each reads the plan from the ref below rather
+   * than from the render it was created in, so the second one sees what the
+   * first wrote back.
+   */
+  const detailRef = useRef<PlanDetail | null>(null);
+  detailRef.current = detail;
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const serialize = (job: () => Promise<void>): Promise<void> => {
+    const next = chain.current.then(job, job);
+    chain.current = next.catch(() => {});
+    return next;
+  };
+
   async function loadList() {
     try {
       const r = await apiRequest<{ plans: PlanRow[] }>("GET", "/api/admin/plans");
       setPlans(r.plans);
     } catch (err) {
-      const { code } = errCode(err);
-      setMsg(code === null && err instanceof ApiError && err.status === 403
+      // Read the STATUS, not the absence of a code: a 403 here carries
+      // `{error: "Admin access required"}`, so the old `code === null` guard
+      // meant this branch never fired and a non-admin was told the plans
+      // failed to load (reference_401_vocabulary).
+      setMsg(err instanceof ApiError && err.status === 403
         ? "Super-admin only."
         : "Couldn't load the plans.");
       setPlans([]);
@@ -105,7 +127,11 @@ export default function AdminPlansPage() {
   }
   async function loadDetail(id: number) {
     try {
-      setDetail(await apiRequest<PlanDetail>("GET", `/api/admin/plans/${id}`));
+      const d = await apiRequest<PlanDetail>("GET", `/api/admin/plans/${id}`);
+      // The ref is set here as well as on render, because a queued save runs
+      // before React has re-rendered with the row the one before it wrote.
+      detailRef.current = d;
+      setDetail(d);
     } catch { setMsg("Couldn't load that plan."); }
   }
 
@@ -134,30 +160,44 @@ export default function AdminPlansPage() {
   }
 
   // ── Save the plan's own fields ─────────────────────────────────────────────
-  async function savePlan(patch: Partial<PlanDetail["plan"]>) {
-    if (!detail) return;
-    const p = { ...detail.plan, ...patch };
-    setBusy(true);
-    try {
-      await apiRequest("PUT", `/api/admin/plans/${p.id}`, {
-        title: p.title, kind: p.kind, presentation: p.presentation,
-        saint: p.saint, author: p.author, summary: p.summary,
-        sourceNote: p.sourceNote, history: p.history, intention: p.intention,
-        dayCount: p.dayCount, sortOrder: p.sortOrder,
-      });
-      setMsg("Saved.");
-      await loadDetail(p.id);
-      await loadList();
-    } catch (err) {
-      const { code, body } = errCode(err);
-      setMsg(code === "days_beyond_count"
-        ? `Days ${(body.days as number[] | undefined)?.join(", ")} are already written past that count — delete them first, or keep the count.`
-        : "Couldn't save.");
-    } finally { setBusy(false); }
+  function savePlan(patch: Partial<PlanDetail["plan"]>): Promise<void> {
+    return serialize(async () => {
+      const current = detailRef.current;
+      if (!current) return;
+      const p = { ...current.plan, ...patch };
+      setBusy(true);
+      try {
+        await apiRequest("PUT", `/api/admin/plans/${p.id}`, {
+          title: p.title, kind: p.kind, presentation: p.presentation,
+          saint: p.saint, author: p.author, summary: p.summary,
+          sourceNote: p.sourceNote, history: p.history, intention: p.intention,
+          dayCount: p.dayCount, sortOrder: p.sortOrder,
+        });
+        setMsg("Saved.");
+        await loadDetail(p.id);
+        await loadList();
+      } catch (err) {
+        const { code, body } = errCode(err);
+        const list = (k: string) => (body[k] as number[] | undefined)?.join(", ");
+        setMsg(
+          code === "days_beyond_count"
+            ? `Days ${list("days")} are already written past that count — delete them first, or keep the count.`
+          : code === "kind_locked"
+            ? `${body.readers as number} ${(body.readers as number) === 1 ? "person has" : "people have"} started this, so its kind is fixed now. Make a new plan instead.`
+          : code === "incomplete"
+            ? `This plan is live, so it can't be left with a gap — day(s) ${list("missing")} would be empty. Write them first, or withdraw the plan.`
+          : "Couldn't save.",
+        );
+      } finally { setBusy(false); }
+    });
   }
 
   // ── Save one day ───────────────────────────────────────────────────────────
-  async function saveDay(dayNumber: number, patch: Partial<DayRow>) {
+  function saveDay(dayNumber: number, patch: Partial<DayRow>): Promise<void> {
+    return serialize(() => saveDayNow(dayNumber, patch));
+  }
+  async function saveDayNow(dayNumber: number, patch: Partial<DayRow>) {
+    const detail = detailRef.current;
     if (!detail) return;
     const existing = detail.days.find((d) => d.dayNumber === dayNumber);
     const d = { ...(existing ?? { dayNumber, title: null, body: null, slides: null, psalmNumber: null, psalmVerseRange: null }), ...patch };
@@ -182,6 +222,7 @@ export default function AdminPlansPage() {
   }
 
   async function deleteDay(dayNumber: number) {
+    const detail = detailRef.current;
     if (!detail) return;
     if (!window.confirm(`Delete day ${dayNumber}? Its text is not recoverable.`)) return;
     setBusy(true);
@@ -189,7 +230,12 @@ export default function AdminPlansPage() {
       await apiRequest("DELETE", `/api/admin/plans/${detail.plan.id}/days/${dayNumber}`);
       await loadDetail(detail.plan.id);
       await loadList();
-    } catch { setMsg("Couldn't delete that day."); } finally { setBusy(false); }
+    } catch (err) {
+      const { code } = errCode(err);
+      setMsg(code === "published_day_required"
+        ? "This plan is live, so deleting a day would leave a reader on an empty screen. Withdraw it first — people part-way through can still finish."
+        : "Couldn't delete that day.");
+    } finally { setBusy(false); }
   }
 
   async function publish() {

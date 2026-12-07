@@ -93,6 +93,53 @@ function planFields(b: Record<string, unknown>) {
   };
 }
 
+/**
+ * THE DAYS A PLAN IS STILL MISSING, under a GIVEN dayCount and presentation.
+ *
+ * This was publish's own inline check, and keeping it there was a hole: the
+ * publish guard only runs at publish. Raising dayCount on a LIVE plan, or
+ * flipping it to a deck, or deleting one of its days, each walked straight
+ * past it and left a reader standing on a titled, bodyless day with a working
+ * Amen button — a real day of their plan spent on nothing. Every route that
+ * can open such a hole now asks this same question first, with the values it
+ * is about to write rather than the ones already stored.
+ */
+async function missingDays(
+  planId: number,
+  dayCount: number,
+  presentation: string,
+): Promise<number[]> {
+  const days = await db
+    .select({
+      dayNumber: novenaDaysTable.dayNumber,
+      body: novenaDaysTable.body,
+      slides: novenaDaysTable.slides,
+      psalmNumber: novenaDaysTable.psalmNumber,
+    })
+    .from(novenaDaysTable)
+    .where(eq(novenaDaysTable.novenaId, planId));
+
+  const written = new Set(
+    days
+      .filter((d) => (d.body && d.body.trim()) || (d.slides && d.slides.length > 0) || d.psalmNumber !== null)
+      .filter((d) => presentation !== "deck" || (d.slides && d.slides.length > 0))
+      .map((d) => d.dayNumber),
+  );
+  const missing: number[] = [];
+  for (let n = 1; n <= dayCount; n++) if (!written.has(n)) missing.push(n);
+  return missing;
+}
+
+/** Progress rows pointing at a plan — live or finished. A plan with any of
+ *  these has readers whose rows carry a denormalised copy of its `kind`. */
+async function progressCount(planId: number): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`COUNT(*)::int` })
+    .from(novenaProgressTable)
+    .where(eq(novenaProgressTable.novenaId, planId));
+  return row?.n ?? 0;
+}
+
 // ── GET /admin/plans ─────────────────────────────────────────────────────────
 router.get("/admin/plans", async (req: Request, res: Response): Promise<void> => {
   if (await gate(req, res) === null) return;
@@ -111,10 +158,20 @@ router.get("/admin/plans", async (req: Request, res: Response): Promise<void> =>
       archivedAt: novenasTable.archivedAt,
       // How many days are actually written — the difference between this and
       // dayCount is what the list shows as "3 of 14 written".
+      // The DECK RULE has to be here too. Counting prose alone let the list
+      // read "3 of 3 written" over a deck plan whose every day the editor
+      // showed as empty — and publish then refused, with the list insisting
+      // it had no reason to. Days past dayCount do not count either.
       daysWritten: sql<number>`(
         SELECT COUNT(*)::int FROM novena_days d
         WHERE d.novena_id = ${novenasTable.id}
-          AND (COALESCE(TRIM(d.body), '') <> '' OR d.slides IS NOT NULL OR d.psalm_number IS NOT NULL)
+          AND d.day_number BETWEEN 1 AND ${novenasTable.dayCount}
+          AND (CASE WHEN ${novenasTable.presentation} = 'deck'
+                 THEN COALESCE(jsonb_array_length(d.slides), 0) > 0
+                 ELSE (COALESCE(TRIM(d.body), '') <> ''
+                       OR COALESCE(jsonb_array_length(d.slides), 0) > 0
+                       OR d.psalm_number IS NOT NULL)
+               END)
       )`,
       // Live starts, so an admin can see before withdrawing a plan that
       // people are part-way through it.
@@ -211,12 +268,46 @@ router.put("/admin/plans/:id", async (req: Request, res: Response): Promise<void
     return;
   }
 
+  const kind = f.kind ?? plan.kind;
+  const presentation = f.presentation ?? plan.presentation;
+
+  // A PLAN'S KIND IS FROZEN ONCE ANYONE HAS STARTED IT.
+  //
+  // novena_progress carries its own copy of `kind` — it has to, because the
+  // "one active plan per kind" rule is a partial unique index and an index
+  // cannot join. Change the plan's kind underneath those rows and every copy
+  // is a lie: GET /me/plans dedups by the row's kind and reports the plan's,
+  // and uniq_novena_progress_active_per_kind stops guarding anything, so two
+  // reading plans can run at once with one of them permanently invisible.
+  // Backfilling the rows instead would silently move somebody's novena into
+  // their reading-plan slot, which is not a thing to do without being asked.
+  if (kind !== plan.kind) {
+    const readers = await progressCount(id);
+    if (readers > 0) {
+      res.status(409).json({ error: "kind_locked", kind: plan.kind, readers });
+      return;
+    }
+  }
+
+  // A LIVE plan may not be edited into an incomplete one. dayCount up, or the
+  // presentation flipped to a deck whose days have no slides, would each put a
+  // hole in a plan people are already walking through; publish's guard never
+  // sees it because the plan is published already. Drafts are free to be
+  // incomplete — that is what a draft is.
+  if (plan.archivedAt === null) {
+    const missing = await missingDays(id, f.dayCount, presentation);
+    if (missing.length > 0) {
+      res.status(409).json({ error: "incomplete", missing });
+      return;
+    }
+  }
+
   // `code` is deliberately NOT updatable: it is the one identifier that never
   // changes, which is the whole reason it exists.
   const [row] = await db.update(novenasTable).set({
     title: f.title,
-    kind: f.kind ?? plan.kind,
-    presentation: f.presentation ?? plan.presentation,
+    kind,
+    presentation,
     saint: f.saint,
     author: f.author,
     summary: f.summary,
@@ -288,6 +379,19 @@ router.delete("/admin/plans/:id/days/:dayNumber", async (req: Request, res: Resp
   const id = Number(req.params.id);
   const dayNumber = Number(req.params.dayNumber);
   if (!Number.isInteger(id) || !Number.isInteger(dayNumber)) { res.status(400).json({ error: "bad_request" }); return; }
+
+  const [plan] = await db.select().from(novenasTable).where(eq(novenasTable.id, id)).limit(1);
+  if (!plan) { res.status(404).json({ error: "not_found" }); return; }
+
+  // Deleting a day INSIDE the range of a published plan is the same hole
+  // raising dayCount opens, from the other side: the reader reaches the day,
+  // finds nothing, and Amen spends it anyway. Withdraw the plan first — that
+  // is what archive is for, and it leaves current readers able to finish.
+  if (plan.archivedAt === null && dayNumber >= 1 && dayNumber <= plan.dayCount) {
+    res.status(409).json({ error: "published_day_required", dayNumber });
+    return;
+  }
+
   await db.delete(novenaDaysTable)
     .where(and(eq(novenaDaysTable.novenaId, id), eq(novenaDaysTable.dayNumber, dayNumber)));
   res.json({ ok: true });
@@ -304,24 +408,7 @@ router.post("/admin/plans/:id/publish", async (req: Request, res: Response): Pro
   // Every day from 1 to dayCount has to exist AND carry content. Someone who
   // starts a plan has committed to it; walking into a blank day 4 is not a
   // thing to find out in production.
-  const days = await db
-    .select({
-      dayNumber: novenaDaysTable.dayNumber,
-      body: novenaDaysTable.body,
-      slides: novenaDaysTable.slides,
-      psalmNumber: novenaDaysTable.psalmNumber,
-    })
-    .from(novenaDaysTable)
-    .where(eq(novenaDaysTable.novenaId, id));
-
-  const written = new Set(
-    days
-      .filter((d) => (d.body && d.body.trim()) || (d.slides && d.slides.length > 0) || d.psalmNumber !== null)
-      .filter((d) => plan.presentation !== "deck" || (d.slides && d.slides.length > 0))
-      .map((d) => d.dayNumber),
-  );
-  const missing: number[] = [];
-  for (let n = 1; n <= plan.dayCount; n++) if (!written.has(n)) missing.push(n);
+  const missing = await missingDays(id, plan.dayCount, plan.presentation);
   if (missing.length > 0) { res.status(409).json({ error: "incomplete", missing }); return; }
 
   await db.update(novenasTable).set({ archivedAt: null }).where(eq(novenasTable.id, id));

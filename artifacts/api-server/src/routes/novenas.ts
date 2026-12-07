@@ -221,11 +221,17 @@ router.post("/novenas/:id/start", async (req: Request, res: Response): Promise<v
       await tx.insert(novenaProgressTable).values({ userId, novenaId, currentDay: 1, replacesSlot });
     });
   } catch (err: unknown) {
-    // The partial unique index (one active row per user) rejecting a
-    // genuine race is the one case worth a clear response instead of a
-    // bare 500 — the client can just retry.
+    // The partial unique index rejecting a genuine race is the one case worth
+    // a clear response instead of a bare 500 — the client can just retry.
+    //
+    // The index is now per (user, KIND) — one novena and one reading plan may
+    // run at once. Both names are matched because the string is the only
+    // contract here: a rename that leaves this literal behind turns a clean
+    // 409 into a 500, which is exactly what it did between the plans commit
+    // and this one.
     const msg = err instanceof Error ? err.message : String(err);
-    if (msg.includes("uniq_novena_progress_active_per_user")) {
+    if (msg.includes("uniq_novena_progress_active_per_kind")
+        || msg.includes("uniq_novena_progress_active_per_user")) {
       res.status(409).json({ error: "active_exists" });
       return;
     }
