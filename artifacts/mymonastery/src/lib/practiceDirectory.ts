@@ -1,4 +1,5 @@
 import { CREATION_PRAYER_ENABLED } from "@/lib/creationFlag";
+import { READING_PLANS_ENABLED } from "@/lib/readingPlanFlag";
 import { useGuestMode } from "@/hooks/useGuestMode";
 
 // ── The practices, as one list ───────────────────────────────────────────────
@@ -73,6 +74,14 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // Novenas hidden for all users — see lib/novenaFlag.ts. The row that
     // stood here on 2026-09-23 came out again the same day ("take out
     // novenas"); it opened /novena-library.
+    // Reading plans — behind READING_PLANS_ENABLED, which stays off until a
+    // plan has been written and published in /admin/plans. The library is
+    // empty by design on day one, and a row that opens onto nothing is worse
+    // than no row. Opens the LIBRARY, not a plan: from the catalogue someone
+    // is coming to choose one.
+    ...(READING_PLANS_ENABLED ? [
+      { offlineKey: "reading-plan", emoji: "📖", label: "Reading plans", sub: "A few days of reading, one day at a time", href: "/reading-plans" },
+    ] : []),
     // PACT — Praise · Ask · Confess · Thanks. Side-less from here (no
     // ?side=), so it logs as a standalone practice rather than closing
     // out a morning/evening anchor.

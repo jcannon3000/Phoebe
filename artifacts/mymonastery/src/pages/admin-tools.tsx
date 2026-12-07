@@ -375,6 +375,12 @@ export default function AdminToolsPage() {
                   onClick={() => setLocation("/admin/audio-library")}
                 />
                 <LinkRow
+                  emoji="📖"
+                  label="Plans"
+                  description="Write a daily reading plan — days, slides, publish. A plan is a draft until you publish it"
+                  onClick={() => setLocation("/admin/plans")}
+                />
+                <LinkRow
                   emoji="🗓️"
                   label="Visio Calendar"
                   description="The year by week — which work each week gets, and whether it's on the reading"

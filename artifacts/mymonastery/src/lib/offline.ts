@@ -233,7 +233,11 @@ export const OFFLINE_PRACTICES: OfflinePractice[] = [
  * "prayer-list-card", and Audio Divina — which is a LOG, not a stream —
  * was simply missing.
  */
-const EXTRA_OFFLINE_KEYS = ["silence", "prayer-list", "contemplation", "psalms", "guided-prayer", "novena"];
+// "reading-plan" is here for the same reason "novena" is: /api/me/plans is
+// in App.tsx's PERSISTED_QUERY_KEYS, so the day you are ON survives a cold
+// boot and reads fine with no connection. (The LIBRARY still needs the
+// network — browsing plans is not the practice.)
+const EXTRA_OFFLINE_KEYS = ["silence", "prayer-list", "contemplation", "psalms", "guided-prayer", "novena", "reading-plan"];
 const OFFLINE_KEYS = new Set([...OFFLINE_PRACTICES.map((p) => p.key), ...EXTRA_OFFLINE_KEYS]);
 
 /**
@@ -252,6 +256,9 @@ const OFFLINE_KEYS = new Set([...OFFLINE_PRACTICES.map((p) => p.key), ...EXTRA_O
 const OFFLINE_ROUTES = [
   ...OFFLINE_PRACTICES.map((p) => p.href.split("?")[0] ?? p.href),
   "/bcp/daily-office", "/offline", "/dashboard", "/daily-progress",
+  // The day you are on is persisted (see above), so a background query
+  // failing here is not news to someone reading it.
+  "/reading-plan",
 ];
 
 /**

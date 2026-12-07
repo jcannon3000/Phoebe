@@ -258,7 +258,7 @@ export function useWidgetSync(): void {
     // slot rank then reproduces the home's time-of-day ordering; within a slot
     // the base order below is preserved.
     const items: NextItem[] = [
-      { active: r.morningActive && !r.novenaReplacesMorning, done: r.morningDone, slot: "morning", key: "morning", emoji: officeEmoji("morning"), title: officeTitle("Morning"), eyebrow: officeEyebrow("Morning"), subtitle: officeSubtitle(true), cta: getSideLevel("morning") === "custom" ? "Log" : "Begin", kind: "office", isPrimary: true },
+      { active: r.morningActive && !r.novenaReplacesMorning && !r.readingPlanReplacesMorning, done: r.morningDone, slot: "morning", key: "morning", emoji: officeEmoji("morning"), title: officeTitle("Morning"), eyebrow: officeEyebrow("Morning"), subtitle: officeSubtitle(true), cta: getSideLevel("morning") === "custom" ? "Log" : "Begin", kind: "office", isPrimary: true },
       /**
        * A side's SECOND practice. It has a card on the home and a dot in the
        * pill, so leaving it out here made the widget count fewer anchors than
@@ -270,6 +270,9 @@ export function useWidgetSync(): void {
       // A novena in "replace" mode takes over its slot's item entirely — same
       // gate as the rawCards/dotDefs replace-mode entries — so it's primary too.
       { active: !!(r.novenaReplacesMorning && r.novenaActive), done: r.novenaDone, slot: "morning", key: "novena", emoji: "🕊️", title: r.novena?.title ?? "Novena", eyebrow: "Novena", subtitle: r.novena ? `Day ${r.novena.currentDay} of ${r.novena.dayCount}` : "", cta: "Begin", kind: "office", isPrimary: true },
+      // A reading plan replacing the morning, same gate. Novena first, so
+      // the card, the dot and this widget item agree on which one shows.
+      { active: !!(r.readingPlanReplacesMorning && r.readingPlanActive && !r.novenaReplacesMorning), done: r.readingPlanDone, slot: "morning", key: "reading-plan", emoji: "📖", title: r.readingPlan?.title ?? "Reading plan", eyebrow: "Reading plan", subtitle: r.readingPlan ? `Day ${r.readingPlan.currentDay} of ${r.readingPlan.dayCount}` : "", cta: "Begin", kind: "office", isPrimary: true },
       /**
        * ONE ITEM — and so one dot — for every newsletter together (owner),
        * matching useRhythmState's coreFlags and the header pill. Per source
@@ -370,10 +373,12 @@ export function useWidgetSync(): void {
       // The active novena — same novenaActive/Done DailyProgressBody's card
       // and the header pill's dot use, so the widget can't drift from either.
       { active: !!(r.novenaActive && !r.novenaReplacesMorning && !r.novenaReplacesEvening), done: r.novenaDone, slot: "anytime", key: "novena", emoji: "🕊️", title: r.novena?.title ?? "Novena", eyebrow: "Novena", subtitle: r.novena ? `Day ${r.novena.currentDay} of ${r.novena.dayCount}` : "", cta: "Begin", kind: "office" },
+      { active: !!(r.readingPlanActive && !r.readingPlanReplacesMorning && !r.readingPlanReplacesEvening), done: r.readingPlanDone, slot: "anytime", key: "reading-plan", emoji: "📖", title: r.readingPlan?.title ?? "Reading plan", eyebrow: "Reading plan", subtitle: r.readingPlan ? `Day ${r.readingPlan.currentDay} of ${r.readingPlan.dayCount}` : "", cta: "Begin", kind: "office" },
       { active: r.eveningContemplationActive, done: r.eveningContemplationDone, slot: "evening", key: "contemplation-evening", ...contemplationSideFace("Evening", r.eveningContemplationKind), cta: "Begin", kind: "office" },
-      { active: r.eveningActive && !r.novenaReplacesEvening, done: r.eveningDone, slot: "evening", key: "evening", emoji: officeEmoji("evening"), title: officeTitle("Evening"), eyebrow: officeEyebrow("Evening"), subtitle: officeSubtitle(false), cta: getSideLevel("evening") === "custom" ? "Log" : "Begin", kind: "office", isPrimary: true },
+      { active: r.eveningActive && !r.novenaReplacesEvening && !r.readingPlanReplacesEvening, done: r.eveningDone, slot: "evening", key: "evening", emoji: officeEmoji("evening"), title: officeTitle("Evening"), eyebrow: officeEyebrow("Evening"), subtitle: officeSubtitle(false), cta: getSideLevel("evening") === "custom" ? "Log" : "Begin", kind: "office", isPrimary: true },
       { active: !!r.eveningExtraLevel, done: r.eveningExtraDone, slot: "evening", key: "extra-evening", emoji: (r.eveningExtraLevel && EXTRA_EMOJI[r.eveningExtraLevel]) || "🌿", title: r.eveningExtraLevel ? extraPracticeTitle("Evening", r.eveningExtraLevel, tPass) : "", eyebrow: "Also this evening", subtitle: "Alongside your main practice", cta: "Begin", kind: "office" },
       { active: !!(r.novenaReplacesEvening && r.novenaActive), done: r.novenaDone, slot: "evening", key: "novena", emoji: "🕊️", title: r.novena?.title ?? "Novena", eyebrow: "Novena", subtitle: r.novena ? `Day ${r.novena.currentDay} of ${r.novena.dayCount}` : "", cta: "Begin", kind: "office", isPrimary: true },
+      { active: !!(r.readingPlanReplacesEvening && r.readingPlanActive && !r.novenaReplacesEvening), done: r.readingPlanDone, slot: "evening", key: "reading-plan", emoji: "📖", title: r.readingPlan?.title ?? "Reading plan", eyebrow: "Reading plan", subtitle: r.readingPlan ? `Day ${r.readingPlan.currentDay} of ${r.readingPlan.dayCount}` : "", cta: "Begin", kind: "office", isPrimary: true },
       // `anchorOnDay` as well as `!skipped` — the filter both other consumers
       // use (DailyProgressBody and useRhythmState). Without it the widget
       // counted day-scoped practices on the days they don't apply: a VTS
@@ -472,6 +477,7 @@ export function useWidgetSync(): void {
       lectio: "/lectio",
       examen: "/examen",
       novena: "/novena",
+      "reading-plan": "/reading-plan",
       compline: "/bcp/daily-office?mode=compline",
       "reflect-vts": "/vts-reading",
       icons: "/icon-prayer",
@@ -608,6 +614,9 @@ export function useWidgetSync(): void {
     // next-up) until an unrelated refetch happened to push a new state.
     r.morningExtraLevel, r.morningExtraDone, r.eveningExtraLevel, r.eveningExtraDone,
     r.novenaActive, r.novenaDone, r.novena?.currentDay, r.novena?.title, r.novenaReplacesMorning, r.novenaReplacesEvening,
+    // Same for the reading plan — read at the items above, so a day advancing
+    // has to wake this effect or the widget wears yesterday's day number.
+    r.readingPlanActive, r.readingPlanDone, r.readingPlan?.currentDay, r.readingPlan?.title, r.readingPlanReplacesMorning, r.readingPlanReplacesEvening,
     // Read at the rows above — flipping a side's KIND (or the derived
     // standalone/goal-card gates) must wake the push, or the widget wears the
     // old face until an unrelated refetch.

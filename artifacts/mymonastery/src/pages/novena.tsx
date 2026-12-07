@@ -8,7 +8,7 @@ import { AnimatedBackground, lightenable } from "@/components/AnimatedBackground
 import { pickWideBackground } from "@/lib/wideBackgrounds";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { triggerSubmitFeedback } from "@/lib/amenFeedback";
-import { PointedLine } from "@/components/PointedLine";
+import { PlanPsalmBlock, parsePlanBody } from "@/components/PlanPsalm";
 
 // ── Novena — today's day, on ONE PAGE ───────────────────────────────────────
 //
@@ -50,64 +50,10 @@ function localDay(): string {
   return new Date().toLocaleDateString("en-CA");
 }
 
-// A minimal port of bcp-daily-office.tsx's parsePsalmContent — same source
-// format (bcp_texts), same verse/hemistich/Gloria parsing, so a psalm reads
-// identically wherever it's shown in the app.
-type PsalmLine = { text: string; indented: boolean };
-type PsalmEntry = { kind: "verse"; number: string; lines: PsalmLine[] } | { kind: "doxology"; text: string };
-function parsePsalmContent(content: string): PsalmEntry[] {
-  const result: PsalmEntry[] = [];
-  const gloriaMatch = content.match(/\n\s*\n?\s*(Glory to the Father[\s\S]+)$/);
-  const psalmBody = gloriaMatch ? content.slice(0, content.length - gloriaMatch[1].length).trimEnd() : content;
-  const gloria = gloriaMatch ? gloriaMatch[1].trim() : null;
-  const rawLines = psalmBody.split("\n");
-  let current: { number: string; lines: PsalmLine[] } | null = null;
-  for (const raw of rawLines) {
-    const line = raw.replace(/\s+$/, "");
-    if (line === "") continue;
-    const verseMatch = line.match(/^(\d+)\s+(.*)$/);
-    if (verseMatch) {
-      if (current) result.push({ kind: "verse", ...current });
-      current = { number: verseMatch[1], lines: [{ text: verseMatch[2], indented: false }] };
-    } else if (current) {
-      const indented = /^\s/.test(raw);
-      current.lines.push({ text: line.trim(), indented });
-    }
-  }
-  if (current) result.push({ kind: "verse", ...current });
-  if (gloria) result.push({ kind: "doxology", text: gloria });
-  return result;
-}
-
-function PsalmBlock({ psalmNumber, content }: { psalmNumber: string; content: string }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14, textAlign: "left", width: "100%" }}>
-      <p style={{ color: FAINT_GREEN, fontFamily: FONT, fontSize: 12, fontWeight: 600, letterSpacing: "0.22em", textTransform: "uppercase", margin: "0 0 4px" }}>
-        Psalm {psalmNumber}
-      </p>
-      {parsePsalmContent(content).map((v, i) => (
-        v.kind === "verse" ? (
-          <div key={i} style={{ display: "flex", gap: 7 }}>
-            <span style={{ flex: "0 0 auto", minWidth: 16, color: FAINT_GREEN, fontSize: 13, fontFamily: FONT, lineHeight: 1.6, paddingTop: 2 }}>
-              {v.number}
-            </span>
-            <div style={{ flex: 1 }}>
-              {v.lines.map((ln, li) => (
-                <PointedLine
-                  key={li}
-                  text={ln.text}
-                  style={{ fontSize: 17, lineHeight: 1.6, color: WARM_TEXT, margin: 0, paddingLeft: ln.indented ? 16 : 0, fontFamily: FONT, whiteSpace: "pre-wrap" }}
-                />
-              ))}
-            </div>
-          </div>
-        ) : (
-          <p key={i} style={{ fontSize: 17, lineHeight: 1.6, color: WARM_TEXT, margin: 0, fontFamily: FONT, whiteSpace: "pre-wrap" }}>{v.text}</p>
-        )
-      ))}
-    </div>
-  );
-}
+// The psalm block and the body parser moved to components/PlanPsalm — one
+// copy, shared with the reading-plan page, so a psalm reads the same wherever
+// a plan shows one. See that file for the format, and for why
+// bcp-daily-office.tsx still keeps a parser of its own.
 
 export default function NovenaPage() {
   const [, setLocation] = useLocation();
@@ -118,21 +64,7 @@ export default function NovenaPage() {
   // The day's body, in order. A "Psalm <n>" paragraph immediately followed by
   // the psalm's own text (see GET /me/novena's splice) becomes ONE psalm
   // block; every other paragraph is a paragraph.
-  type Block = { kind: "psalm"; number: string; content: string } | { kind: "text"; text: string };
-  const blocks = useMemo<Block[]>(() => {
-    const raw = (novena?.day?.body ?? "").split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
-    const out: Block[] = [];
-    for (let i = 0; i < raw.length; i++) {
-      const m = raw[i]!.match(/^Psalm (\d+)$/);
-      if (m && raw[i + 1]) {
-        out.push({ kind: "psalm", number: m[1]!, content: raw[i + 1]! });
-        i++;
-      } else {
-        out.push({ kind: "text", text: raw[i]! });
-      }
-    }
-    return out;
-  }, [novena?.day?.body]);
+  const blocks = useMemo(() => parsePlanBody(novena?.day?.body ?? ""), [novena?.day?.body]);
 
   const complete = useMutation({
     mutationFn: () => apiRequest("POST", "/api/me/novena/complete", { localDate: localDay() }),
@@ -219,7 +151,7 @@ export default function NovenaPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             {blocks.map((b, i) => (
               b.kind === "psalm" ? (
-                <PsalmBlock key={i} psalmNumber={b.number} content={b.content} />
+                <PlanPsalmBlock key={i} psalmNumber={b.number} content={b.content} eyebrowColor={FAINT_GREEN} textColor={WARM_TEXT} />
               ) : (
                 <p key={i} style={{ color: WARM_TEXT, margin: 0, fontFamily: FONT, fontSize: "clamp(16px, 4.4vw, 18px)", lineHeight: 1.65, whiteSpace: "pre-line" }}>
                   {b.text}

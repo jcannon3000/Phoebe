@@ -403,6 +403,9 @@ const RosaryPage = lazy(() => import("./pages/rosary"));
 const NovenaPage = lazy(() => import("./pages/novena"));
 const NovenaDetailPage = lazy(() => import("./pages/novena-detail"));
 const NovenaLibraryPage = lazy(() => import("./pages/novena-library"));
+const ReadingPlanPage = lazy(() => import("./pages/reading-plan"));
+const ReadingPlanDetailPage = lazy(() => import("./pages/reading-plan-detail"));
+const ReadingPlansPage = lazy(() => import("./pages/reading-plans"));
 const AddWidgetPage = lazy(() => import("./pages/add-widget"));
 const ContemplationPage = lazy(() => import("./pages/contemplation"));
 const ContemplationLogPage = lazy(() => import("./pages/contemplation-log"));
@@ -494,6 +497,7 @@ const CustomizePage = lazy(() => import("./pages/customize"));
 const AdminMinistriesPage = lazy(() => import("./pages/admin-ministries"));
 const AdminBreathPlacesPage = lazy(() => import("./pages/admin-breath-places"));
 const AdminPresetsPage = lazy(() => import("@/pages/admin-presets"));
+const AdminPlansPage = lazy(() => import("@/pages/admin-plans"));
 const AdminLeadersPage = lazy(() => import("@/pages/admin-leaders"));
 const AdminLeaderIntakePage = lazy(() => import("@/pages/admin-leader-intake"));
 const LeaderPage = lazy(() => import("@/pages/leader-page"));
@@ -733,6 +737,7 @@ const PERSISTED_QUERY_KEYS = [
   "/api/me/group-reflection/latest",
   "/api/me/contemplation-sides-today",
   "/api/me/novena",
+  "/api/me/plans",
   "/api/vts/today-meta",
 ];
 /**
@@ -1063,6 +1068,16 @@ const GUEST_ALLOWED_EXACT = new Set<string>([
 ]);
 const GUEST_ALLOWED_PREFIX = [
   "/bcp", "/prayer-mode", "/cobreathe",
+  /**
+   * READING PLANS — a PREFIX, so one entry covers the day (/reading-plan),
+   * the library (/reading-plans) and a plan's about page (/reading-plan/:id).
+   * All three have to be reachable together: the card on the home opens the
+   * day, and the day's "no plan in progress" state sends them to the library.
+   * "/novena" above is an EXACT entry and so covers only the day — which is
+   * the shape that made every library tap bounce, and is the bug this avoids
+   * repeating (see project_page_level_signin_gates).
+   */
+  "/reading-plan",
   "/rule-of-life", "/settings", "/menu/reflections/", "/menu/newsletters/",
   /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
@@ -1362,6 +1377,11 @@ function Router() {
       <Route path="/admin/breath-places" component={AdminBreathPlacesPage} />
       {/* The starter rhythms + the default one, as data (owner). */}
       <Route path="/admin/presets" component={AdminPresetsPage} />
+      {/* Where a reading plan is actually written. NOT behind
+          READING_PLANS_ENABLED: a plan has to be writable before the feature
+          is visible, the same way /admin/visio-calendar works ahead of the
+          schedule it fills. Super-admin gated on the SERVER. */}
+      <Route path="/admin/plans" component={AdminPlansPage} />
       {/* Leader pages are hidden for now - see lib/leaderFlag. */}
       <Route path="/admin/leaders/:id" component={LEADER_PAGES_ENABLED ? AdminLeaderIntakePage : LeaderPagesHidden} />
       <Route path="/admin/leaders" component={LEADER_PAGES_ENABLED ? AdminLeadersPage : LeaderPagesHidden} />
@@ -1426,6 +1446,14 @@ function Router() {
       <Route path="/novena" component={NovenaPage} />
       <Route path="/novena/:id" component={NovenaDetailPage} />
       <Route path="/novena-library" component={NovenaLibraryPage} />
+      {/* Reading plans — the same advance-on-completion machinery as novenas
+          (one set of server tables, see routes/plans.ts), rendered as an
+          Imprint-style deck instead of one page. Off behind
+          READING_PLANS_ENABLED until a plan is written and published; each
+          page bounces to the dashboard while it is off. */}
+      <Route path="/reading-plan" component={ReadingPlanPage} />
+      <Route path="/reading-plan/:id" component={ReadingPlanDetailPage} />
+      <Route path="/reading-plans" component={ReadingPlansPage} />
       <Route path="/add-widget" component={AddWidgetPage} />
       <Route path="/contemplation" component={ContemplationPage} />
       <Route path="/contemplation-log" component={ContemplationLogPage} />

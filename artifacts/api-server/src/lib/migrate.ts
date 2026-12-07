@@ -4602,9 +4602,51 @@ export async function migrate() {
     // existing databases.
     await run(client, `ALTER TABLE novena_progress ADD COLUMN IF NOT EXISTS replaces_slot TEXT`);
     await run(client, `CREATE INDEX IF NOT EXISTS idx_novena_progress_user ON novena_progress (user_id)`);
+
+    // ── PLANS: these three tables generalised beyond novenas ───────────────
+    //
+    // A plan is anything worked through one day at a time, advancing on
+    // COMPLETION rather than by the calendar: `kind` says which. The table
+    // names stay `novena*` ON PURPOSE — this file is append-only and every
+    // create is CREATE TABLE IF NOT EXISTS, so a RENAME would be undone on
+    // the next boot: the IF NOT EXISTS would quietly recreate an EMPTY
+    // `novenas` for the seeder to fill while the renamed table sat orphaned
+    // with everybody's real progress attached to it. See the schema file
+    // (lib/db/src/schema/novenas.ts) for what each column means.
+    await run(client, `ALTER TABLE novenas ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'novena'`);
+    await run(client, `ALTER TABLE novenas ADD COLUMN IF NOT EXISTS presentation TEXT NOT NULL DEFAULT 'page'`);
+    await run(client, `ALTER TABLE novenas ADD COLUMN IF NOT EXISTS author TEXT`);
+    await run(client, `ALTER TABLE novenas ADD COLUMN IF NOT EXISTS summary TEXT`);
+    // A "deck" day's ordered, typed slides — the same shape as a leader's
+    // weekly-plan deck slide, so one authoring overlay and one player serve
+    // both features instead of two of each.
+    await run(client, `ALTER TABLE novena_days ADD COLUMN IF NOT EXISTS slides JSONB`);
+    // A deck day carries its content in `slides`, not prose, so `body` can no
+    // longer be NOT NULL — the ROUTE requires one or the other instead. This
+    // has to happen in the DB too, not just in the Drizzle schema: leaving
+    // the constraint on would reject every deck-day insert.
+    await run(client, `ALTER TABLE novena_days ALTER COLUMN body DROP NOT NULL`);
+    // Denormalised from novenas.kind at start time, because the "one active
+    // per kind" rule below is a PARTIAL UNIQUE INDEX, and an index cannot
+    // reach across a join to read the plan's kind.
+    await run(client, `ALTER TABLE novena_progress ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'novena'`);
+    // Every progress row predating `kind` belongs to the plan it points at.
+    // ONE-TIME: every insert from here on sets kind explicitly, so re-running
+    // this on each boot would be a policy, not a backfill (see runOnce).
+    await runOnce(client, "novena_progress_kind_backfill", `
+      UPDATE novena_progress p SET kind = n.kind
+      FROM novenas n WHERE n.id = p.novena_id AND p.kind <> n.kind
+    `);
+    // AT MOST ONE ACTIVE PLAN PER KIND — not per user. Only one novena can
+    // ride the routine at a time and only one reading plan can, but somebody
+    // may reasonably be praying a novena AND working through a reading plan
+    // in the same season. The old (user_id)-only index is DROPPED rather than
+    // left alongside: it would still forbid the second kind, and two indexes
+    // disagreeing about the same rule is how this gets debugged at 1am.
+    await run(client, `DROP INDEX IF EXISTS uniq_novena_progress_active_per_user`);
     await run(client, `
-      CREATE UNIQUE INDEX IF NOT EXISTS uniq_novena_progress_active_per_user
-      ON novena_progress (user_id) WHERE status = 'active'
+      CREATE UNIQUE INDEX IF NOT EXISTS uniq_novena_progress_active_per_kind
+      ON novena_progress (user_id, kind) WHERE status = 'active'
     `);
 
     // Seed the novena library, matched by the stable `code` (not title —

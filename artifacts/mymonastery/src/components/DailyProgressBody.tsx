@@ -187,6 +187,28 @@ function unlogNovenaToday(): void {
     void qc?.invalidateQueries({ queryKey: ["/api/me/novena"] });
   } catch { /* non-fatal */ }
 }
+/** Takes back TODAY's reading-plan day, stepping currentDay back with it, so
+ *  the card's ✓ unlogs like every other card. The optimistic write clears
+ *  lastCompletedLocalDate on the cached /api/me/plans rows rather than the
+ *  single object the novena query holds — this endpoint returns an ARRAY, and
+ *  spreading a stale object over it would blank the card. */
+function unlogReadingPlanToday(planId: number): void {
+  const localDate = new Date().toLocaleDateString("en-CA");
+  const post = () => apiRequest("POST", `/api/me/plans/${planId}/uncomplete`, { localDate });
+  post().catch(() => { setTimeout(() => { post().catch(() => { /* offline */ }); }, 3000); });
+  try {
+    const qc = getQueryClient();
+    qc?.setQueriesData({ queryKey: ["/api/me/plans"] }, (old: unknown) => {
+      const o = old as { active?: Array<{ planId?: number; lastCompletedLocalDate?: string | null }> } | undefined;
+      if (!o || typeof o !== "object" || !Array.isArray(o.active)) return old;
+      return {
+        ...o,
+        active: o.active.map((p) => (p.planId === planId ? { ...p, lastCompletedLocalDate: null } : p)),
+      };
+    });
+    void qc?.invalidateQueries({ queryKey: ["/api/me/plans"] });
+  } catch { /* non-fatal */ }
+}
 
 export function rhythmGradientRgb(i: number, n: number): string {
   const t = n <= 1 ? 0 : i / (n - 1);
@@ -1044,7 +1066,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     const stop = window.setTimeout(() => setCelebrating(false), 5000);
     return () => { window.clearTimeout(release); window.clearTimeout(stop); };
   }, [celebrateKey]);
-  const { ready, morningDone, reflectDone, eveningDone, eveningActive, morningActive, silenceActive, morningContemplationActive, eveningContemplationActive, morningContemplationDone, eveningContemplationDone, reflectActive, reflections, prayerKind, contemplationMin, contemplationGoalMin, contemplationStyle, morningContemplationKind, eveningContemplationKind, contemplationLogMethod, examenActive, listeningActive, readingActive, podcastsActive, walkActive, cobreatheActive, visioActive, spiritualsActive, spiritualsDone, taizeActive, taizeShown, taizeDone, taizeWaiting, taizeLatest, andrewsActive, andrewsShown, andrewsDone, andrewsWaiting, andrewsLatest, weeklies, groupReflection, examenDone, listeningDone, readingDone, podcastsDone, walkDone, visioDone, iconsActive, iconsDone, rosaryActive, rosaryDone, lectioActive, lectioDone, cobreatheDone, customAnchors, novenaActive, novenaDone, novenaReplacesMorning, novenaReplacesEvening, novena, complineActive, complineDone, noondayActive, noondayDone, prayerListDone, prayerListCardActive, hagiographyShown, hagiographyDone, hagiographyUrl, hagiographyName, intentionsTotalCount, intentionsPrayedCount, morningExtraLevel, eveningExtraLevel, morningExtraDone, eveningExtraDone } = useRhythmState();
+  const { ready, morningDone, reflectDone, eveningDone, eveningActive, morningActive, silenceActive, morningContemplationActive, eveningContemplationActive, morningContemplationDone, eveningContemplationDone, reflectActive, reflections, prayerKind, contemplationMin, contemplationGoalMin, contemplationStyle, morningContemplationKind, eveningContemplationKind, contemplationLogMethod, examenActive, listeningActive, readingActive, podcastsActive, walkActive, cobreatheActive, visioActive, spiritualsActive, spiritualsDone, taizeActive, taizeShown, taizeDone, taizeWaiting, taizeLatest, andrewsActive, andrewsShown, andrewsDone, andrewsWaiting, andrewsLatest, weeklies, groupReflection, examenDone, listeningDone, readingDone, podcastsDone, walkDone, visioDone, iconsActive, iconsDone, rosaryActive, rosaryDone, lectioActive, lectioDone, cobreatheDone, customAnchors, novenaActive, novenaDone, novenaReplacesMorning, novenaReplacesEvening, novena, readingPlanActive, readingPlanDone, readingPlanReplacesMorning, readingPlanReplacesEvening, readingPlan, complineActive, complineDone, noondayActive, noondayDone, prayerListDone, prayerListCardActive, hagiographyShown, hagiographyDone, hagiographyUrl, hagiographyName, intentionsTotalCount, intentionsPrayedCount, morningExtraLevel, eveningExtraLevel, morningExtraDone, eveningExtraDone } = useRhythmState();
   // On the common (fast, cached) path `ready` flips true well under a beat, so
   // we stay silent rather than flash a skeleton nobody needed. But the
   // rhythm queries this waits on carry NO offline/timeout fallback for a
@@ -1846,7 +1868,25 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
       alwaysShowProgress: true,
       cta: t("rhythm.begin", { defaultValue: "Begin" }), later: false,
     }] : []),
-    ...(morningActive && !novenaReplacesMorning ? [{
+    // A reading plan in "replace" mode, same shape. The server refuses to let
+    // two active plans claim the SAME side (slot_taken), so this and the
+    // novena entry above can never both be present — but the && order still
+    // puts the novena first, matching the dot and widget builders, so if that
+    // guarantee ever breaks the three renderers break the SAME way instead of
+    // disagreeing about which one won.
+    ...(readingPlanReplacesMorning && readingPlan && !novenaReplacesMorning ? [{
+      key: "reading-plan", slot: "morning" as CustomSlot, emoji: "📖", rgb: "150,120,90", done: readingPlanDone,
+      onUnlog: () => unlogReadingPlanToday(readingPlan.planId),
+      href: "/reading-plan",
+      title: readingPlan.title,
+      blurb: readingPlanDone
+        ? kept
+        : t("rhythm.plan_day_of", { day: readingPlan.currentDay, count: readingPlan.dayCount, defaultValue: `Day ${readingPlan.currentDay} of ${readingPlan.dayCount}` }),
+      progress: { current: readingPlan.currentDay - 1, goal: readingPlan.dayCount },
+      alwaysShowProgress: true,
+      cta: t("rhythm.begin", { defaultValue: "Begin" }), later: false,
+    }] : []),
+    ...(morningActive && !novenaReplacesMorning && !readingPlanReplacesMorning ? [{
       key: "morning", slot: "morning" as CustomSlot,
       // A contemplative practice serving as the anchor wears its own face —
       // a morning of sacred listening shouldn't be badged with the sunrise
@@ -1933,7 +1973,19 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
       alwaysShowProgress: true,
       cta: t("rhythm.begin", { defaultValue: "Begin" }), later: false,
     }] : []),
-    ...(eveningActive && !novenaReplacesEvening ? [{
+    ...(readingPlanReplacesEvening && readingPlan && !novenaReplacesEvening ? [{
+      key: "reading-plan", slot: "evening" as CustomSlot, emoji: "📖", rgb: "150,120,90", done: readingPlanDone,
+      onUnlog: () => unlogReadingPlanToday(readingPlan.planId),
+      href: "/reading-plan",
+      title: readingPlan.title,
+      blurb: readingPlanDone
+        ? kept
+        : t("rhythm.plan_day_of", { day: readingPlan.currentDay, count: readingPlan.dayCount, defaultValue: `Day ${readingPlan.currentDay} of ${readingPlan.dayCount}` }),
+      progress: { current: readingPlan.currentDay - 1, goal: readingPlan.dayCount },
+      alwaysShowProgress: true,
+      cta: t("rhythm.begin", { defaultValue: "Begin" }), later: false,
+    }] : []),
+    ...(eveningActive && !novenaReplacesEvening && !readingPlanReplacesEvening ? [{
       // Evening leads the evening slot but stays a quiet "later" card until 3 PM,
       // so the morning rhythm leads the day; from 3 PM on it becomes the office
       // hero. Opt-in — off by default (evening pref "none").
@@ -2158,6 +2210,22 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
         ? kept
         : t("rhythm.novena_day_of", { day: novena.currentDay, count: novena.dayCount, defaultValue: `Day ${novena.currentDay} of ${novena.dayCount}` }),
       progress: { current: novena.currentDay - 1, goal: novena.dayCount },
+      alwaysShowProgress: true,
+      cta: t("rhythm.begin", { defaultValue: "Begin" }), later: false,
+    }] : []),
+    // The active reading plan, riding "anytime" alongside the novena above
+    // for the same reason: it is a card the person deliberately started, so
+    // it sits AHEAD of the optional practices below rather than competing
+    // with them for the last of Next's seven places.
+    ...(readingPlanActive && readingPlan && !readingPlanReplacesMorning && !readingPlanReplacesEvening ? [{
+      key: "reading-plan", slot: "anytime" as CustomSlot, emoji: "📖", rgb: "150,120,90", done: readingPlanDone,
+      onUnlog: () => unlogReadingPlanToday(readingPlan.planId),
+      href: "/reading-plan",
+      title: readingPlan.title,
+      blurb: readingPlanDone
+        ? kept
+        : t("rhythm.plan_day_of", { day: readingPlan.currentDay, count: readingPlan.dayCount, defaultValue: `Day ${readingPlan.currentDay} of ${readingPlan.dayCount}` }),
+      progress: { current: readingPlan.currentDay - 1, goal: readingPlan.dayCount },
       alwaysShowProgress: true,
       cta: t("rhythm.begin", { defaultValue: "Begin" }), later: false,
     }] : []),

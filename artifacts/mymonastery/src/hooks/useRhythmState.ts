@@ -68,6 +68,8 @@ import { getGuestSilenceGoalMin } from "@/lib/guestSeed";
 import { getGuestSilenceMinutesToday, guestBreathKeptToday, GUEST_SILENCE_EVENT } from "@/lib/guestSilenceLog";
 import { readCachedHomeLayout } from "@/lib/homeLayoutCache";
 import { NOVENAS_ENABLED } from "@/lib/novenaFlag";
+import { READING_PLANS_ENABLED } from "@/lib/readingPlanFlag";
+import type { ActivePlan } from "@/lib/plans";
 
 // How the user has chosen to pray the daily office — drives whether the
 // Morning/Evening anchor reads "Prayer", "Devotion", or "Pray together".
@@ -393,6 +395,18 @@ export type RhythmState = {
   novenaReplacesMorning: boolean;
   novenaReplacesEvening: boolean;
   novena: { novenaId: number; title: string; saint: string | null; currentDay: number; displayDayNumber: number; dayCount: number; replacesSlot: "morning" | "evening" | null; day: { title: string | null; body: string } | null } | null;
+  /** The user's active daily READING PLAN (server-tracked, one at a time, and
+   *  independent of the novena above — a person may be doing both). Same
+   *  advance-on-completion rule: currentDay moves only when they mark the day
+   *  done, never with the calendar, so two people who start the same plan on
+   *  the same morning are on different days by Thursday. */
+  readingPlanActive: boolean;
+  readingPlanDone: boolean;
+  /** Set only in "replace" mode — the plan stands in for that side's anchor
+   *  card/dot instead of riding alongside as its own. */
+  readingPlanReplacesMorning: boolean;
+  readingPlanReplacesEvening: boolean;
+  readingPlan: ActivePlan | null;
 };
 
 // Is an optional-practice card surfaced on the user's home layout? A card
@@ -839,6 +853,44 @@ export function useRhythmState(): RhythmState {
   // these once activeNovena is null.
   const novenaReplacesMorning = novenaActive && activeNovena!.replacesSlot === "morning";
   const novenaReplacesEvening = novenaActive && activeNovena!.replacesSlot === "evening";
+
+  // The user's active daily READING PLAN. Same tables and the same
+  // advance-on-completion rule as the novena above, but a separate channel:
+  // the server allows one active plan PER KIND, so somebody may be praying a
+  // novena and working through a reading plan in the same season.
+  //
+  // This is a SECOND query rather than folding the novena above onto
+  // /api/me/plans (which returns both kinds in one call) on purpose: novenas
+  // are currently off behind NOVENAS_ENABLED and rewiring a dormant feature
+  // to prove a point about request counts is how a dormant feature comes back
+  // broken. When novenas are next turned on, collapse the two onto
+  // /api/me/plans and derive both channels from its `active` array — the
+  // endpoint is already shaped for it.
+  const { data: plansData } = useQuery<{ active: ActivePlan[] }>({
+    queryKey: ["/api/me/plans", day],
+    queryFn: () => apiRequest("GET", `/api/me/plans?localDate=${encodeURIComponent(day)}`),
+    staleTime: 30_000,
+    // Gate on having ANY account, matching what the server accepts — not on
+    // `guest`. A device-provisioned account that is also a pilot member can
+    // reach the library and start a plan, and gating this on the narrower
+    // flag would leave its card, dot and widget item silently null. Same
+    // mistake the novena query above documents.
+    enabled: !!user && READING_PLANS_ENABLED,
+  });
+  // ONE gate, here, rather than at each call site — the card, the dot and the
+  // widget all read these four values, so forcing them to their
+  // "nothing active" shape hides the feature everywhere at once.
+  // See lib/readingPlanFlag.ts.
+  const readingPlan = READING_PLANS_ENABLED
+    ? (plansData?.active?.find((p) => p.kind === "reading_plan") ?? null)
+    : null;
+  const readingPlanActive = !!readingPlan;
+  const readingPlanDone = readingPlanActive && readingPlan!.lastCompletedLocalDate === day;
+  // "Replace" mode — the plan stands in for that side's anchor entirely
+  // rather than riding alongside as an extra card. Reverts on its own once
+  // the plan is no longer active, since nothing reads these when it is null.
+  const readingPlanReplacesMorning = readingPlanActive && readingPlan!.replacesSlot === "morning";
+  const readingPlanReplacesEvening = readingPlanActive && readingPlan!.replacesSlot === "evening";
 
   // Server-backed completion rows for the optional practices (cross-device).
   // Only fetched/used for the practices the user has actually added.
@@ -2139,5 +2191,10 @@ export function useRhythmState(): RhythmState {
     novena: activeNovena
       ? { novenaId: activeNovena.novenaId, title: activeNovena.title, saint: activeNovena.saint, currentDay: activeNovena.currentDay, displayDayNumber: activeNovena.displayDayNumber, dayCount: activeNovena.dayCount, replacesSlot: activeNovena.replacesSlot, day: activeNovena.day }
       : null,
+    readingPlanActive,
+    readingPlanDone,
+    readingPlanReplacesMorning,
+    readingPlanReplacesEvening,
+    readingPlan,
   };
 }

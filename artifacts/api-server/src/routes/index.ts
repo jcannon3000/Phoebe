@@ -50,6 +50,8 @@ import gatherRouter from "./gather";
 import officeAlignmentRouter from "./office-alignment";
 import practiceCompletionRouter from "./practice-completion";
 import novenasRouter from "./novenas";
+import plansRouter from "./plans";
+import adminPlansRouter from "./admin-plans";
 import breathRouter from "./breath";
 import listeningRouter from "./listening";
 import appleMusicRouter from "./apple-music";
@@ -195,6 +197,11 @@ router.use(gatherRouter);
 router.use(officeAlignmentRouter);
 router.use(practiceCompletionRouter);
 router.use(novenasRouter);
+// Plans — the generalised, kind-aware successor to the novena routes above.
+// Both are mounted: iOS ships a frozen bundle, so an un-rebuilt phone is
+// still calling /api/me/novena and would lose novenas if it went away.
+router.use(plansRouter);
+router.use(adminPlansRouter);
 router.use(breathRouter);
 router.use(listeningRouter);
 router.use(appleMusicRouter);

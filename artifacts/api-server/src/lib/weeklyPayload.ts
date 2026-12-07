@@ -19,7 +19,11 @@ import {
 export const DECK_MAX_SLIDES = 7;
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
-function sanitizeSlide(raw: unknown): WeeklyDeckSlide | null {
+/** EXPORTED because a reading plan's deck day (routes/admin-plans.ts) carries
+ *  the SAME slide shape as a leader's weekly deck. One sanitizer, so the word
+ *  caps can't drift apart between the two features — or from the client's
+ *  SlideDeckEditor, which is the only place they're visible to an author. */
+export function sanitizeSlide(raw: unknown): WeeklyDeckSlide | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const str = (v: unknown, max: number): string | null =>
