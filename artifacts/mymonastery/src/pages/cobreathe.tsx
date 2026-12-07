@@ -1118,7 +1118,6 @@ export default function CobreathePage() {
       >
         <CobreatheBreath
           othersToday={others}
-          todayCount={state?.count ?? 0}
           totalBreaths={lengthBreaths}
           // Tutorial pill on the sync/loading screen → the how-it-works slides;
           // returning to "breathing" re-mounts the breath, so it re-syncs.

@@ -129,7 +129,6 @@ export function CobreatheBreath({
   onReachTarget,
   onEnd,
   totalBreaths = DEFAULT_TOTAL_BREATHS,
-  todayCount,
   backgroundImage,
   photos,
   centerGlyph,
@@ -156,9 +155,6 @@ export function CobreatheBreath({
   // cobreathed with N" count lives on the summary slide now, so the breath
   // itself stays calm and undistracted.
   othersToday?: number;
-  // Everyone who has breathed today (incl. the caller once recorded) — shown
-  // as the participation detail under the title.
-  todayCount?: number;
   // Optional photo behind the breath (e.g. the /cobreathe page). A dark green
   // wash sits over it so the glow, globe, and text stay legible.
   backgroundImage?: string;
@@ -1131,14 +1127,11 @@ export function CobreatheBreath({
             <span className="rounded-full animate-pulse" style={{ width: 7, height: 7, background: "#E5484D", boxShadow: "0 0 6px rgba(229,72,77,0.8)" }} />
           </span>
         )}
-        {/* The social "N breathed today" count is a distraction DURING the
-            breath — keep the practice screen undistracted and let the count
-            live on the idle/summary states only (not while counting). */}
-        {!counting && todayCount != null && todayCount > 0 && (
-          <p className="text-[12px] mt-1" style={{ color: TEXT_FAINT, fontFamily: SPACE_GROTESK }}>
-            {t("cobreathe.breathed_today_count", { count: todayCount, defaultValue: `${todayCount} ${todayCount === 1 ? "person has" : "people have"} breathed today` })}
-          </p>
-        )}
+        {/* NO "N people have breathed today" here (owner, 2026-12-06). It was
+            the one social number on the sync screen — the moment before the
+            breath starts, which is the moment that should be quietest. The
+            count still lives on the summary, where it belongs. Don't re-add it
+            under the title: the prop it read is gone from both call sites. */}
         {/* Tutorial — while it's syncing ("loading"), a frosted pill re-opens the
             how-it-works slideshow. Hands back to the page; returning re-syncs. */}
         {!counting && onTutorial && (
