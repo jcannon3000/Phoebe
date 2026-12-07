@@ -423,14 +423,22 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                 Practices and Resources group their members; Letters shows
                 when the viewer has access. */}
             <div className="px-5 py-4 space-y-1" style={{ borderBottom: "1px solid rgba(46,107,64,0.15)" }}>
-              {/* Book of Common Prayer taken OFF the menu (owner, 2026-09-02).
-                  The /menu/bcp page and every office route it linked to are
-                  untouched and still reachable — this removed the menu ROW
-                  only, so nothing that deep-links to an office breaks. */}
+              {/* BOOK OF COMMON PRAYER IS BACK, AND LEADS AGAIN (owner,
+                  2026-12-07: "I want the menu tab back from a long time ago
+                  where there was book of common prayer that had prayers and
+                  collects"). It was taken off on 2026-09-02, but only the ROW
+                  ever went: /menu/bcp and all four of its destinations
+                  (Daily Offices · Prayers · Psalter · Collects) have been
+                  routed and rendering the whole time, which is why this is one
+                  line rather than a rebuild. The /menu PAGE never stopped
+                  listing it either — only the slide-out did, so the two
+                  surfaces have disagreed for three months. */}
               {/* Each category is a single row that navigates to its own
                   list page (MenuHub style) rather than expanding inline.
-                  Order (owner, 2026-09-02): Practices · Reflections · Learn,
-                  with Practices leading now that BCP is gone. */}
+                  Order: Book of Common Prayer · Practices · Reflections ·
+                  This Sunday · Learn — the 2026-09-02 order with BCP back at
+                  its head, where it sat before. */}
+              <MenuRow emoji="📖" label={t("menu.bcp")} onClick={() => goCategory("/menu/bcp")} />
               <MenuRow emoji="🕯️" label={t("menu.practices")} onClick={() => goCategory("/menu/practices")} />
               <MenuRow emoji="🌅" label={t("menu.newsletters", { defaultValue: "Reflections" })} onClick={() => goCategory("/menu/newsletters")} />
               {/* Novenas hidden for all users per owner request (2026-08-07)
