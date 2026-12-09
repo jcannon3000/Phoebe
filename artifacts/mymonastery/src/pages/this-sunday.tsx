@@ -144,12 +144,9 @@ export default function ThisSundayPage() {
     },
     ...commentaries.map((c) => ({
       key: c.key, emoji: c.emoji,
-      title: c.key === "commentary"
-        ? t("this_sunday.commentary", { defaultValue: c.title })
-        : t("this_sunday.living_church", { defaultValue: c.title }),
-      blurb: c.key === "commentary"
-        ? t("this_sunday.commentary_sub", { defaultValue: c.blurb })
-        : t("this_sunday.living_church_sub", { defaultValue: c.blurb }),
+      // "this_sunday.commentary", ".living_church", ".salt"
+      title: t(`this_sunday.${c.key.replace("-", "_")}`, { defaultValue: c.title }),
+      blurb: t(`this_sunday.${c.key.replace("-", "_")}_sub`, { defaultValue: c.blurb }),
       cta: t("rhythm.read", { defaultValue: "Read" }),
       open: c.open,
     })),

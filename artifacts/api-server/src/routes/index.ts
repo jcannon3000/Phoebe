@@ -69,6 +69,7 @@ import routineInterviewRouter from "./routine-interview";
 import routinePresetsRouter from "./routine-presets";
 import andrewsRouter from "./andrews";
 import livingChurchRouter from "./living-church";
+import saltRouter from "./salt";
 import weekliesRouter from "./weeklies";
 import appSettingsRouter from "./app-settings";
 import announcementsRouter from "./announcements";
@@ -224,6 +225,8 @@ router.use(andrewsRouter);
 // The Living Church's "Sunday's Readings" on This Sunday — titles and links
 // from its feed; who sees the card is the "livingChurchPublic" switch.
 router.use(livingChurchRouter);
+// SALT Project's weekly lectionary commentary, titles and links. For everyone.
+router.use(saltRouter);
 router.use(appSettingsRouter);
 // A note from the owner on everyone's home, optionally pushed once.
 router.use(announcementsRouter);
