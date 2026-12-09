@@ -4,9 +4,8 @@ import { motion } from "framer-motion";
 import { AnimatedBackground, lightenable } from "@/components/AnimatedBackground";
 import { openExternal } from "@/lib/openExternal";
 import { allCommemorations, searchCommemorations, type Commemoration } from "@/lib/commemorations";
-import { getSaintsRead, markSaintRead } from "@/lib/saintsRead";
-import { markHagiographyRead } from "@/lib/cacReadState";
-import { pictureFor } from "@/lib/commemorationPictures";
+import { getSaintsRead } from "@/lib/saintsRead";
+import { openLife, justOpenedLife } from "@/lib/openLife";
 
 // ── Meditating on the lives of the saints ───────────────────────────────────
 //
@@ -20,23 +19,15 @@ import { pictureFor } from "@/lib/commemorationPictures";
 // heart through the reading of the saint, then have a closing slide that shows
 // them all the saints they've read recently."
 //
-// Four beats, and the middle one is not ours: PROMPT → the life, opened in the
-// in-app reader on Forward Movement's own page → PRAYER → the ones you have
-// read lately. The reader is where the words are, and they stay there under
-// their publisher's permission (lib/commemorations says why nothing is copied
-// and nothing was scraped).
+// TWO BEATS NOW (owner, 2026-12-09: "we want to really simplify … have it just
+// go straight to the life. Then when I hit done, and then hit amen, have it just
+// go to the home screen"). Tap a name → the life opens in the in-app reader, on
+// Forward Movement's own page → Done lands on the prayer → Amen goes home. The
+// prompt before it, the picture after it and the "ones you've read" slide at the
+// end are no longer in the way (the history is still reachable from the picker).
 //
-// The deck advances WHEN THE READER IS OPENED, not when it closes: an external
-// reader gives us no reliable "finished" signal, and a practice that waits for
-// one would strand someone on the prompt. So they come back to the prayer
-// beat, which is exactly where they should be.
-//
-// IT CREDITS NOTHING, yet. This is a practice you can open and keep, but it is
-// not wired into the rhythm — no card, no side, no contemplation minutes —
-// because that plumbing (onKeys, home-layout, the customizer) is a separate
-// decision the owner hasn't made. Reading a life here therefore doesn't mark
-// the day's hagiography either; see the note in pages/commemorations' place
-// in lib/commemorations.
+// The reader gives no reliable "finished" signal, so the page moves to the prayer
+// WHEN THE READER IS OPENED and is waiting there when it closes.
 
 const BG = "#091A10";
 const WARM = "#F0EDE6";
@@ -50,17 +41,7 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-type Beat = "pick" | "prompt" | "picture" | "prayer" | "recent";
-
-/**
- * Is this the life the CALENDAR is keeping today?
- *
- * allCommemorations is one entry per date, so the date is the whole test.
- */
-function isTodays(c: Commemoration): boolean {
-  const now = new Date();
-  return c.month === now.getMonth() + 1 && c.day === now.getDate();
-}
+type Beat = "pick" | "prayer" | "recent";
 
 /** Today's commemoration, or the next one coming — never nothing to open. */
 function suggested(all: Commemoration[]): { c: Commemoration; today: boolean } | null {
@@ -86,14 +67,12 @@ export default function SaintsPage() {
   const pick = useMemo(() => suggested(all), [all]);
 
   /**
-   * ?d=<month>-<day> opens straight at the prompt for that saint — what the
-   * home ticker's pills link to (owner: "if they click a pill, it would take
-   * them to the first prompt, then show the bio, then the last prompt, then
-   * the closing").
+   * ?d=<month>-<day> is what the home's feast-day pills link to: straight to the
+   * life, with the prayer waiting underneath. The pill opens the reader itself
+   * (lib/openLife); a link from anywhere else opens it here.
    *
    * Keyed on useSearch, not [], because a Link that changes only the query
-   * does NOT remount this page: tapping a second pill from the closing beat
-   * has to re-enter the deck rather than sit there (reference_query_only_navigation).
+   * does NOT remount this page (reference_query_only_navigation).
    */
   const search = useSearch();
   useEffect(() => {
@@ -104,7 +83,8 @@ export default function SaintsPage() {
     if (!found) return;
     setChosen(found);
     setBrowsing(false);
-    setBeat("prompt");
+    setBeat("prayer");
+    if (!justOpenedLife(d)) openLife(found);
   }, [search, all]);
   const results = useMemo(() => searchCommemorations(query), [query]);
   // Read once per entry into the closing beat, so the list doesn't shuffle
@@ -121,34 +101,7 @@ export default function SaintsPage() {
     return groups;
   }, [results]);
 
-  const choose = (c: Commemoration) => { setChosen(c); setBeat("prompt"); };
-
-  const readIt = () => {
-    if (!chosen) return;
-    markSaintRead({ id: `${chosen.month}-${chosen.day}`, name: chosen.name, when: chosen.when });
-    /**
-     * …AND THE DAY'S PRACTICE, BUT ONLY FOR THE DAY'S LIFE (owner, 2026-09-29:
-     * "If I have feast day bio as a daily practice, and then i read a
-     * different one, it marks todays as complete … it shouldnt do that").
-     *
-     * markHagiographyRead is what ticks the home's card, its dot and the
-     * metrics, and every other caller passes the calendar's own feast
-     * (hagiographyUrl). This page is the one place you can read ANY of the
-     * 277 lives — browse to Julian in May, read her in September, and the
-     * card for today's commemoration went green over a life nobody read.
-     *
-     * Reading ahead is a good thing to do and still belongs in the page's own
-     * history above, which is what the closing slide gathers. It is simply
-     * not the day's practice.
-     */
-    if (isTodays(chosen)) markHagiographyRead();
-    void openExternal(chosen.url, { reader: true });
-    // A face for the life, where there is one (owner: "if you find a picture
-    // for that person, put it on a slide after the heigriohpy"). Only 216 of
-    // the 277 have a picture we can show freely, so the beat is skipped
-    // entirely rather than showing an empty frame.
-    setBeat(pictureFor(chosen.month, chosen.day) ? "picture" : "prayer");
-  };
+  const choose = (c: Commemoration) => { setChosen(c); setBeat("prayer"); openLife(c); };
 
   // Entrances fade IN PLACE — nothing rises (reference_page_rise_end_snap).
   const fade = {
@@ -320,94 +273,6 @@ export default function SaintsPage() {
     );
   }
 
-  // ── Beat: the prompt, before the life ─────────────────────────────────────
-  if (beat === "prompt" && chosen) {
-    return shell(
-      <motion.div {...fade} style={{ flex: "1 0 auto", display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", paddingBottom: 40 }}>
-        <p style={{ color: SAGE, fontFamily: FONT, fontSize: 10.5, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", margin: "0 0 14px" }}>
-          {chosen.when}
-        </p>
-        <h1 style={{ color: WARM, fontFamily: FONT, fontSize: 24, fontWeight: 600, lineHeight: 1.3, margin: "0 0 26px", textWrap: "balance" }}>
-          {chosen.name}
-        </h1>
-        <p style={{ color: "rgba(240,237,230,0.82)", fontFamily: FONT, fontSize: 16, lineHeight: 1.65, margin: "0 auto 34px", maxWidth: 380 }}>
-          As you read the life of this person, consider what touches your heart.
-        </p>
-        <button
-          type="button"
-          onClick={readIt}
-          style={{
-            width: "100%", maxWidth: 380, margin: "0 auto", borderRadius: 999, padding: "14px 10px", cursor: "pointer",
-            background: "rgba(46,107,64,0.45)", border: "1px solid rgba(143,175,150,0.55)",
-            color: WARM, fontFamily: FONT, fontSize: 15, fontWeight: 600,
-          }}
-        >
-          Read the life
-        </button>
-      </motion.div>,
-      () => setBeat("pick"),
-      "Before you read",
-    );
-  }
-
-  // ── Beat: a face for the life ─────────────────────────────────────────────
-  if (beat === "picture" && chosen) {
-    const pic = pictureFor(chosen.month, chosen.day);
-    if (!pic) { setBeat("prayer"); return null; }
-    return shell(
-      <motion.div {...fade} style={{ flex: "1 0 auto", display: "flex", flexDirection: "column", justifyContent: "center", paddingBottom: 30 }}>
-        {/* NEVER LARGER THAN THE FILE (audit, 2026-09-18). About forty of these
-            originals are under 400px wide (Enmegahbowh's is 150), and width:100%
-            stretched every one to the 420px frame, soft and blocky. The frame
-            now fits the picture: a large one still fills it, a small one is
-            shown at its own size, framed, rather than blown up. */}
-        <div
-          style={{
-            width: "fit-content", maxWidth: "min(420px, 100%)", margin: "0 auto 18px", borderRadius: 16,
-            overflow: "hidden", background: "rgba(9,26,16,0.55)", border: `1px solid ${BORDER}`,
-          }}
-        >
-          <img
-            src={pic.img}
-            alt={chosen.name}
-            loading="lazy"
-            decoding="async"
-            style={{ maxWidth: "100%", width: "auto", height: "auto", display: "block" }}
-          />
-        </div>
-        <p style={{ color: WARM, fontFamily: FONT, fontSize: 17, fontWeight: 600, textAlign: "center", lineHeight: 1.35, margin: "0 auto 6px", maxWidth: 400 }}>
-          {chosen.name}
-        </p>
-        {/* THE CREDIT TRAVELS WITH THE PICTURE. Commons licences ask for
-            attribution, and the file's own page is where the full terms live. */}
-        <button
-          type="button"
-          onClick={() => { void openExternal(pic.page, { reader: false }); }}
-          style={{
-            background: "none", border: "none", cursor: "pointer", padding: 0,
-            color: "rgba(143,175,150,0.5)", fontFamily: FONT, fontSize: 11,
-            lineHeight: 1.5, textAlign: "center", margin: "0 auto 26px", maxWidth: 400,
-          }}
-        >
-          {pic.artist ? `${pic.artist} · ` : ""}{pic.licence} · Wikimedia Commons
-        </button>
-        <button
-          type="button"
-          onClick={() => setBeat("prayer")}
-          style={{
-            width: "100%", maxWidth: 380, margin: "0 auto", borderRadius: 999, padding: "14px 10px", cursor: "pointer",
-            background: "rgba(46,107,64,0.45)", border: "1px solid rgba(143,175,150,0.55)",
-            color: WARM, fontFamily: FONT, fontSize: 15, fontWeight: 600,
-          }}
-        >
-          Continue
-        </button>
-      </motion.div>,
-      () => setBeat("prompt"),
-      chosen.when,
-    );
-  }
-
   // ── Beat: what it put on your heart ───────────────────────────────────────
   if (beat === "prayer" && chosen) {
     return shell(
@@ -422,7 +287,7 @@ export default function SaintsPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 380, margin: "0 auto" }}>
           <button
             type="button"
-            onClick={() => setBeat("recent")}
+            onClick={() => setLocation("/dashboard")}
             style={{
               borderRadius: 999, padding: "14px 10px", cursor: "pointer",
               background: "rgba(46,107,64,0.45)", border: "1px solid rgba(143,175,150,0.55)",
@@ -445,7 +310,7 @@ export default function SaintsPage() {
           </button>
         </div>
       </motion.div>,
-      () => setBeat("prompt"),
+      () => setLocation("/dashboard"),
       "In prayer",
     );
   }

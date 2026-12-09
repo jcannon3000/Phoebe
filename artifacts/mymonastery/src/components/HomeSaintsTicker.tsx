@@ -3,6 +3,7 @@ import { motion, useInView } from "framer-motion";
 import { useLocation } from "wouter";
 import { PillTicker } from "@/components/PillTicker";
 import { allCommemorations, type Commemoration } from "@/lib/commemorations";
+import { openLife } from "@/lib/openLife";
 
 // ── The saints, coming up ───────────────────────────────────────────────────
 //
@@ -55,7 +56,9 @@ export function HomeSaintsTicker({ bare = false }: { bare?: boolean } = {}) {
       // first like 9/27 then the name") — a row of upcoming saints reads as a
       // calendar, and the date is what tells you which one is today's.
       label: `${c.month}/${c.day} ${shortName(c.name)}`,
-      onSelect: () => setLocation(`/saints?d=${c.month}-${c.day}`),
+      // Straight to the life (owner, 2026-12-09), opened from the tap itself;
+      // the page underneath is the closing prayer.
+      onSelect: () => { openLife(c); setLocation(`/saints?d=${c.month}-${c.day}`); },
     }));
   }, [setLocation]);
 
