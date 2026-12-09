@@ -1,6 +1,7 @@
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from "react";
+import { SpeakerCircle } from "@/components/SpeakerCircle";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -1869,8 +1870,12 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
 
           {/* Foreground column */}
           <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-            {/* Top bar: minimize chevron (left) · share (right) */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 18px", flexShrink: 0 }}>
+            {/* Top bar: minimize chevron (left) · who is speaking · share (right) */}
+            <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 18px", flexShrink: 0 }}>
+              {/* Absolutely centred so it neither moves the two buttons nor makes the bar taller. */}
+              <div style={{ position: "absolute", left: "50%", top: 4, transform: "translateX(-50%)", pointerEvents: "none" }}>
+                <SpeakerCircle showSlug={current.showSlug} playing={isPlaying} />
+              </div>
               <button type="button" onClick={() => { endAfterSit(true); setExpanded(false); }} aria-label={t("podcasts.a11y_minimize")}
                 style={{ background: "none", border: "none", color: "#FFFFFF", cursor: "pointer", padding: 6, lineHeight: 0, opacity: 0.95 }}>
                 <IconChevronDown />
