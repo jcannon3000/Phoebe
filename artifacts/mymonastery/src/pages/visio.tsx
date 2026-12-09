@@ -40,6 +40,7 @@ import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
+import { sundayLectionaryQuery } from "@/lib/sundayLectionary";
 import { openExternal, openOfficeReading, preloadExternal, hasNativeBrowser } from "@/lib/openExternal";
 import { openReadingPage } from "@/lib/openExternal";
 import { getSavedPage } from "@/lib/pageCache";
@@ -605,7 +606,41 @@ export default function VisioPage() {
    */
 
 
-  const passageUrl = useMemo(() => (view?.scriptureRef ? readingUrl(view.scriptureRef) : null), [view?.scriptureRef]);
+  /**
+   * THE WEEK'S APPOINTED GOSPEL, from the same RCL table This Sunday reads
+   * (/api/lectionary/sunday → lib/sundayLectionary). The Visio week runs
+   * Monday→Sunday and is named for the Sunday it ENDS on, which is exactly
+   * the Sunday that endpoint resolves, so no second calendar is needed here.
+   */
+  const { data: sundayLect } = useQuery(sundayLectionaryQuery);
+  const appointedGospel = sundayLect?.gospel ?? null;
+  /**
+   * WHAT THE READING BEAT OFFERS (owner, 2026-12-09: "this weeks visio divina
+   * pasage is not working" · "says nothing apointed" · "the passage appointed
+   * for Advent 3 or 2 ... its not about the picture").
+   *
+   * It used to be the PICTURE's passage or nothing, and `followsToday` is
+   * false on 17 weeks of 133 — the picture is then a chapter-level or
+   * stand-in match, and this beat, the hinge between the two looks, read "No
+   * passage is appointed for this work today". But a passage always IS
+   * appointed. This week the parish reads John 1:6-8,19-28 (Advent 3, Year B)
+   * and the picture shows John 1:29-42, the very next verses; the lectionary
+   * was right, the catalogue simply has nothing painted on those verses.
+   *
+   * So the beat is about the LECTIONARY, not the picture: when the work is on
+   * the week's reading that reading is already its own, and when it is not,
+   * the week's appointed gospel is offered instead. The picture's reference
+   * is still the fallback (offline, where the endpoint cannot answer), and
+   * only then is the beat left with nothing to name.
+   *
+   * What may CLAIM to be this week's reading is unchanged — the title slide
+   * and the museum label still read `view.followsToday`, so a picture never
+   * says the lectionary sent you to it.
+   */
+  const readingRef = view?.followsToday
+    ? (view.scriptureRef ?? null)
+    : (appointedGospel ?? view?.scriptureRef ?? null);
+  const passageUrl = useMemo(() => (readingRef ? readingUrl(readingRef) : null), [readingRef]);
   /**
    * A passage to open only when this work really is on the week's reading.
    *
@@ -620,12 +655,32 @@ export default function VisioPage() {
    * When it isn't the week's reading the beat stays — as a held look, the
    * same shape a work with no essay gives the closing slide.
    */
-  const hasReading = !!passageUrl && !!view?.followsToday;
+  const hasReading = !!passageUrl && (!!view?.followsToday || !!appointedGospel);
+  /**
+   * A PASSAGE TO READ, EVEN WHEN IT IS NOT THE WEEK'S (owner, 2026-12-09:
+   * "this weeks visio divina pasage is not working" · "says nothing
+   * apointed").
+   *
+   * `hasReading` above answers "may this beat CLAIM the lectionary?", and
+   * rightly says no on the 17 weeks of 133 whose picture is a chapter-level
+   * or stand-in match. But it was also answering "is there anything to
+   * read?", and that made the middle beat of a five-beat practice -- the
+   * hinge between the two looks -- a screen reading "No passage is appointed
+   * for this work today" on 12% of weeks. This week (Advent 3, Year B) the
+   * parish reads John 1:6-8,19-28 and the picture shows John 1:29-42: the
+   * very next verses. Something IS appointed, and the picture does show
+   * scripture; what we lack is the right to call it the Sunday's.
+   *
+   * So the beat opens the passage the PICTURE shows, named as that and
+   * nothing more. The claim stays gated on hasReading; only the offer is
+   * widened. Four weeks carry no reference at all, and those still say so.
+   */
+  const canOpenReading = !!passageUrl;
   /** ACT files books back to front ("Peter II, 3:8-15a"). Canonical for the
    *  eye; readingUrl already does its own unwrapping for the link. */
   const readingLabel = useMemo(
-    () => (view?.scriptureRef ? canonicalRef(view.scriptureRef) : null),
-    [view?.scriptureRef],
+    () => (readingRef ? canonicalRef(readingRef) : null),
+    [readingRef],
   );
   /** FIRST_LOOK is the picture — with or without a passage to open off it. It
    *  used to be a text slide when there WAS one, which put two slides of
@@ -1038,7 +1093,7 @@ export default function VisioPage() {
      slide, as a pill on today's card, which opens it directly; nothing about
      the deck's forward button touches it any more.) */
   /** The middle beat: the Sunday's own reading, between the two looks. */
-  const readingOpens = step === READING && hasReading && !readPassage;
+  const readingOpens = step === READING && canOpenReading && !readPassage;
   /**
    * The passage itself, in the reader — the same hand-off as the reflection.
    *
@@ -1523,7 +1578,7 @@ export default function VisioPage() {
             <p style={{ color: FAINT, fontFamily: FONT, fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", margin: 0 }}>
               {t("visio.reading_eyebrow", { defaultValue: "The reading" })}
             </p>
-            {hasReading && readingLabel ? (
+            {canOpenReading && readingLabel ? (
               <h2
                 className="prompt-rise"
                 style={{ fontFamily: FONT, fontSize: "clamp(26px, 6.5vw, 34px)", fontWeight: 700, letterSpacing: "-0.02em", color: WARM, margin: 0, lineHeight: 1.12 }}
@@ -1531,10 +1586,15 @@ export default function VisioPage() {
                 {readingLabel}
               </h2>
             ) : null}
+            {/* The passage is named either way; only the SECOND line claims
+                anything. A picture that is not on the week's reading says so
+                in plain words rather than going quiet. */}
             <p style={{ color: "rgba(200,212,192,0.82)", fontFamily: FONT, fontSize: 16.5, lineHeight: 1.6, margin: 0 }}>
               {hasReading
                 ? t("visio.reading_body", { defaultValue: "Consider how you may view the picture differently after reading the passage." })
-                : t("visio.reading_none", { defaultValue: "No passage is appointed for this work today. Stay with it a little longer, then look again." })}
+                : canOpenReading
+                  ? t("visio.reading_pictures_own", { defaultValue: "The passage this picture shows. Consider how you may see the work differently once you have read it." })
+                  : t("visio.reading_none", { defaultValue: "No passage is appointed for this work today. Stay with it a little longer, then look again." })}
             </p>
           </div>
         )}
