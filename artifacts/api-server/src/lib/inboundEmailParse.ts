@@ -34,7 +34,90 @@ export function readMessage(body: Record<string, unknown>) {
     subject: String(body["Subject"] ?? body["subject"] ?? "").trim(),
     text: String(body["TextBody"] ?? body["text"] ?? body["body-plain"] ?? "").trim(),
     html: String(body["HtmlBody"] ?? body["html"] ?? body["body-html"] ?? ""),
+    messageId: messageId(body),
   };
+}
+
+/**
+ * The message's own Message-ID — what makes a stored issue idempotent.
+ *
+ * Every inbound provider RETRIES on anything other than a 200, Mailgun for
+ * hours, so a route that stores what arrives without a stable identity turns
+ * one bulletin into eight. Postmark exposes it as `MessageID`; Mailgun's
+ * parsed form posts `Message-Id`; both also carry the raw header, so that is
+ * read too.
+ *
+ * The fallback is deliberately COARSE — sender, subject and nothing else.
+ * A message with no Message-ID at all is malformed, and the cost of
+ * collapsing two genuinely different such messages (one of them doesn't
+ * appear) is smaller than the cost of a retry storm appearing eight times in
+ * a reader's archive.
+ */
+export function messageId(body: Record<string, unknown>): string {
+  const direct = body["MessageID"] ?? body["MessageId"] ?? body["Message-Id"]
+    ?? body["message-id"] ?? body["message_id"];
+  const fromHeaders = (() => {
+    const headers = body["Headers"];
+    if (!Array.isArray(headers)) return "";
+    for (const h of headers) {
+      const name = String((h as { Name?: string })?.Name ?? "").toLowerCase();
+      if (name === "message-id") return String((h as { Value?: string })?.Value ?? "");
+    }
+    return "";
+  })();
+  const id = String(direct ?? "").trim() || fromHeaders.trim();
+  if (id) return id.replace(/^<|>$/g, "").slice(0, 300);
+  const from = bareAddress(body["From"] ?? body["from"] ?? body["sender"]);
+  const subject = String(body["Subject"] ?? body["subject"] ?? "").trim().toLowerCase();
+  return `no-id:${from}:${subject}`.slice(0, 300);
+}
+
+/**
+ * The TEXT FIELDS of a multipart/form-data POST, without a dependency.
+ *
+ * Mailgun's route forwarding switches from form-urlencoded to multipart the
+ * moment a message carries an attachment — and a parish bulletin with the
+ * week's PDF attached is the normal case, not the edge one. Nothing in this
+ * app parses multipart, so those deliveries were refused with a 415.
+ *
+ * This reads the named fields and SKIPS every part with a `filename`, which
+ * is both all we need and all we want: the attachment is not stored, so
+ * buffering it into a string would be pure cost. Field values are capped
+ * because the body has already been through express.raw's own limit and a
+ * single pathological part shouldn't become an 80MB string.
+ */
+export function multipartFields(buf: Buffer, contentType: string): Record<string, string> {
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
+  const boundary = (m?.[1] ?? m?.[2] ?? "").trim();
+  const out: Record<string, string> = {};
+  if (!boundary) return out;
+  const sep = Buffer.from(`--${boundary}`);
+  const MAX_FIELD = 2_000_000;
+
+  let at = buf.indexOf(sep);
+  while (at !== -1) {
+    const start = at + sep.length;
+    const next = buf.indexOf(sep, start);
+    if (next === -1) break;
+    const part = buf.subarray(start, next);
+    at = next;
+
+    const split = part.indexOf("\r\n\r\n");
+    if (split === -1) continue;
+    const head = part.subarray(0, split).toString("latin1");
+    // A part with a filename is an attachment. Not ours, and not read.
+    if (/filename\s*=/i.test(head)) continue;
+    const nameMatch = /name="([^"]*)"/i.exec(head);
+    const name = nameMatch?.[1];
+    if (!name) continue;
+    let body = part.subarray(split + 4);
+    // Each part's content ends with the CRLF that precedes the next boundary.
+    if (body.length >= 2 && body[body.length - 2] === 0x0d && body[body.length - 1] === 0x0a) {
+      body = body.subarray(0, body.length - 2);
+    }
+    out[name] = body.subarray(0, MAX_FIELD).toString("utf8");
+  }
+  return out;
 }
 
 /**

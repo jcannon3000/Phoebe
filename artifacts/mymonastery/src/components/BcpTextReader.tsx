@@ -26,7 +26,7 @@
  * pages already sized up, and the aA here moves the office too.
  */
 import type { ReactNode } from "react";
-import { MenuHub } from "@/components/MenuHub";
+import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { useOfficeDisplay, fontScaleWrapStyle } from "@/components/OfficeDisplaySheet";
 import { OFFICE_FONT_SCALES, setOfficeFontScale } from "@/lib/officeDisplay";
@@ -86,7 +86,7 @@ export function TextSizeControl() {
 }
 
 export function BcpTextReader({
-  title, subtitle, emoji, eyebrow, backLabel, onBack, text, footnote, children,
+  title, subtitle, emoji, eyebrow, backLabel, onBack, text, footnote, children, groups,
 }: {
   title: string;
   subtitle?: string;
@@ -100,6 +100,15 @@ export function BcpTextReader({
   /** A reference line under the text (the collect's page, the psalm's BCP ref). */
   footnote?: string;
   children?: ReactNode;
+  /**
+   * Rows BELOW the text, in MenuHub's own card groups.
+   *
+   * The BCP pages give none — a prayer is the whole of what you came for. A
+   * publication's issue gives one: the issues before it, which belong under
+   * the text rather than above it ([[project_newsletters_menu]] — "previous",
+   * which would list the last 7).
+   */
+  groups?: MenuHubGroup[];
 }) {
   const { fontScale } = useOfficeDisplay();
   return (
@@ -109,7 +118,7 @@ export function BcpTextReader({
       subtitle={subtitle}
       backLabel={backLabel}
       onBack={onBack}
-      groups={[]}
+      groups={groups ?? []}
       titleAction={<TextSizeControl />}
       headerSlot={
         <div style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "18px 18px 20px" }}>

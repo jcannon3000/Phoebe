@@ -74,6 +74,20 @@ export default function MenuPrayPage() {
             sub: "The day's prayer from Brother Matthew at Taizé",
             onClick: () => openDailyReflection("taizeprayer", setLocation),
           },
+          /**
+           * PRAYERS FOR THE WORLD (owner, 2026-12-09: "look through all these
+           * prayers and consider where we could display them").
+           *
+           * Here, because they are intercessions and this is where someone
+           * comes to pray. Not on the Book of Common Prayer's Prayers page —
+           * these are this week's, about what is happening now, and that page
+           * is the book.
+           */
+          {
+            emoji: "🕯️", label: "Prayers for the world",
+            sub: "This week's prayers for the vulnerable among us — The Episcopal Church",
+            onClick: () => go("/public-witness"),
+          },
           // BREATHING TOGETHER (owner, 2026-09-30: "have breathing together be
           // one of the practices that if someone doesn't have a routine and
           // they click prayer"). The breath with everyone praying it now.

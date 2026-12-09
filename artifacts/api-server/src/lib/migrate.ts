@@ -4813,6 +4813,69 @@ export async function migrate() {
     `);
     await run(client, `CREATE INDEX IF NOT EXISTS idx_curated_audio_tracks_album ON curated_audio_tracks (album_id)`);
 
+    /**
+     * ── PUBLICATIONS THAT ARRIVE BY MAIL ─────────────────────────────────
+     *
+     * Owner, on a parish that sends its bulletin through Constant Contact and
+     * never posts it online: "is there any way we can bring that into
+     * Phoebe?" — and, asked whether it should be its own thing or join the
+     * pasted-in Substacks: "yes we want it to be a publication".
+     *
+     * So a publication now has a KIND. `feed` is every row that existed
+     * before this column: an RSS URL re-read on each request, nothing stored.
+     * `email` has no feed at all — it has an inbound address, and its issues
+     * arrive there (routes/inbound-email.ts) and are KEPT below, because an
+     * arrived issue that isn't stored is simply gone.
+     *
+     * DEFAULT 'feed' matters: every existing row is a feed, and every reading
+     * path branches on this column.
+     */
+    await run(client, `ALTER TABLE weekly_sources ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'feed'`);
+    /**
+     * The local part of the address a publisher adds to their list, stored
+     * WHOLE and matched exactly — `p-<slug>-<token>`.
+     *
+     * Deliberately NOT parsed the way a group's is (everything after the last
+     * hyphen — see routes/inbound-email.ts): a slug may itself contain
+     * hyphens, and guessing where the token begins is how one publication's
+     * mail lands in another's archive. The token half is what keeps a guessed
+     * slug from reaching anything.
+     */
+    await run(client, `ALTER TABLE weekly_sources ADD COLUMN IF NOT EXISTS inbound_local TEXT`);
+    await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS weekly_sources_inbound_local_key ON weekly_sources (inbound_local)`);
+    /**
+     * The one domain allowed to send to that address, and a note recording
+     * who said Phoebe may carry this publication's words.
+     *
+     * The domain is a security control: an inbound address is a public write
+     * endpoint, and what gets written through it is shown to readers. The
+     * note is a COPYRIGHT control — keeping and re-rendering a publisher's
+     * own text is fine when the publisher put us on their list themselves,
+     * and not fine otherwise, so the admin tool makes someone write down
+     * which of the two this is.
+     */
+    await run(client, `ALTER TABLE weekly_sources ADD COLUMN IF NOT EXISTS sender_domain TEXT`);
+    await run(client, `ALTER TABLE weekly_sources ADD COLUMN IF NOT EXISTS authorized_note TEXT`);
+    /**
+     * One received issue. `message_id` is the message's own Message-ID,
+     * unique per source: providers retry on any non-200 — Mailgun for hours —
+     * so without this index one bulletin becomes eight.
+     */
+    await run(client, `
+      CREATE TABLE IF NOT EXISTS newsletter_issues (
+        id SERIAL PRIMARY KEY,
+        slug TEXT NOT NULL REFERENCES weekly_sources(slug) ON DELETE CASCADE,
+        message_id TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        hosted_url TEXT,
+        body_text TEXT NOT NULL DEFAULT '',
+        from_address TEXT,
+        received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS newsletter_issues_slug_message_key ON newsletter_issues (slug, message_id)`);
+    await run(client, `CREATE INDEX IF NOT EXISTS newsletter_issues_slug_idx ON newsletter_issues (slug, received_at DESC)`);
+
     // Verify shared_moments columns exist
     const colCheck = await client.query(`
       SELECT column_name FROM information_schema.columns

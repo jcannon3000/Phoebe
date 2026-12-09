@@ -5,8 +5,7 @@ import { weeklyPosts } from "../routes/andrews";
 import { sendPushToUsers } from "./pushSender";
 import { isSuperAdminUser } from "./superAdmin";
 import { readAppSettings } from "../routes/app-settings";
-import { listWeeklySources, weeklySubscriberIds } from "../routes/weeklies";
-import { feedPosts } from "./weeklyFeed";
+import { listWeeklySources, weeklySubscriberIds, postsForSource } from "../routes/weeklies";
 import { getCurrentTimeInTz } from "./tz";
 import { logger } from "./logger";
 
@@ -149,7 +148,7 @@ async function runDynamicWeeklies(): Promise<void> {
   for (const src of sources) {
     const key = `w:${src.slug}`;
     try {
-      const first = (await feedPosts(src.feedUrl))[0];
+      const first = (await postsForSource(src))[0];
       if (!first) continue;
       const state = await claim(key, first.id);
       if (state !== "new") {

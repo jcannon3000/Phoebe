@@ -22,7 +22,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { localReflectionViewCounts, noteReflectionView, reflectionViewsSince } from "@/lib/reflectionViews";
 import { markInboxRead, type InboxItem, type InboxSource } from "@/lib/taizeInbox";
 import { usePreviousIssues, usePreviousIssuesFor } from "@/hooks/usePreviousIssues";
-import { useWeeklies, useWeeklyLatest, useSetWeeklySubscription, weeklySourceId } from "@/lib/weeklies";
+import { useWeeklies, useWeeklyLatest, useSetWeeklySubscription, weeklySourceId, openWeeklyIssue } from "@/lib/weeklies";
 import { useAndrewsVisible } from "@/lib/appSettings";
 import {
   reflectionSourceUrl,
@@ -271,9 +271,27 @@ export default function MenuNewslettersPage() {
         // Not a layout key: following is a subscription row on the server.
         subscribe: (on: boolean) => { void setWeeklySubscription(w.slug, on); },
         open: () => {
-          const opts = { reader: true, ...(previous.length ? { previous } : {}) };
-          if (!latest?.url) { openExternal(w.siteUrl, opts); return; }
-          openExternalThenMarkRead(latest.url, () => markInboxRead(key, latest.id), opts);
+          /**
+           * ONE DECISION FOR BOTH KINDS — lib/weeklies' openWeeklyIssue sends
+           * a Substack to the publisher's page and a mailed issue to Phoebe's
+           * own reader. The home card calls the same function.
+           *
+           * The siteUrl fallback is for a FEED with nothing in it yet; a
+           * mailed publication has no site to fall back to, so with no issue
+           * held there is simply nothing to open.
+           */
+          if (!latest?.url) {
+            if (w.kind !== "email" && w.siteUrl) {
+              openExternal(w.siteUrl, { reader: true, ...(previous.length ? { previous } : {}) });
+            }
+            return;
+          }
+          openWeeklyIssue({
+            url: latest.url,
+            previous,
+            navigate: setLocation,
+            onRead: () => markInboxRead(key, latest.id),
+          });
         },
       };
     }),

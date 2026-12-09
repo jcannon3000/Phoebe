@@ -28,6 +28,7 @@ import { rowIdToCardKeys } from "@/lib/routineOrder";
 import { recordPracticeOpen, sortCardsByLearnedOrder, dayGroupFor, isMorningAnchor } from "@/lib/practiceOrderLearning";
 import { hasReadReflectionToday, reflectionDwellMsToday, reflectionSourceUrl, reflectionInAppRoute, CAC_TODAY_URL, markCacRead, FDD_TODAY_URL, markFddRead, SSJE_TODAY_URL, markSsjeRead, VTS_TODAY_URL, markVtsRead, markNouwenRead, markSojoRead, markGristRead, markAvgEpisRead, markPaygRead, markTaizePrayerRead, markReflectionRead, markCustomPrayed, unmarkCustomPrayed, unlogReflectionToday, type TrackedReflection } from "@/lib/cacReadState";
 import { openExternal, openExternalThenMarkRead } from "@/lib/openExternal";
+import { openWeeklyIssue } from "@/lib/weeklies";
 import { markInboxRead, unmarkInboxRead } from "@/lib/taizeInbox";
 import { markCustomDoneToday, setCustomNotToday, unmarkCustomDoneToday, markAnchorOfficeIntent, logReadingToday, getReadingToday, getReadingTotal, readingUnitLabel, getCustomAnchors, getCustomDoneDays, anchorOnDay, getPracticeSlot, isSlotOpen, isSlotPast, slotOpensLabel, EVENING_OPEN_HOUR, CUSTOM_ANCHORS_EVENT, CUSTOM_DONE_EVENT, type CustomSlot, type ReadingConfig , curatedPromptFor } from "@/lib/customAnchors";
 import { markPracticeDoneToday, unmarkPracticeDoneToday, setPracticeNotToday, hasPracticeDoneToday, type OptionalPractice } from "@/lib/practiceCompletion";
@@ -1517,14 +1518,24 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     key: w.key, emoji: w.emoji || "📰", rgb: "150,140,180",
     done: w.done,
     href: "",
+    /**
+     * BOTH KINDS OF PUBLICATION, through ONE decision (lib/weeklies'
+     * openWeeklyIssue): a Substack opens the publisher's page in the in-app
+     * browser, a mailed issue opens Phoebe's own reader. This card and the
+     * reflections list have drifted apart before
+     * ([[reference_second_renderer_drift]]), so neither holds the rule.
+     */
     onClick: () => {
-      const post = w.waiting;
-      const opts = { reader: true, previous: weeklyPrevious[w.key] ?? [] };
-      if (post) {
-        openExternalThenMarkRead(post.url, () => { markInboxRead(w.key, post.id); swellHaptic(); }, opts);
-        return;
-      }
-      if (w.latest) openExternalThenMarkRead(w.latest.url, () => {}, opts);
+      const post = w.waiting ?? w.latest;
+      if (!post) return;
+      openWeeklyIssue({
+        url: post.url,
+        previous: weeklyPrevious[w.key] ?? [],
+        navigate,
+        // Only something WAITING is being completed; re-opening the one
+        // already read must not re-stamp the day.
+        onRead: () => { if (w.waiting) { markInboxRead(w.key, post.id); swellHaptic(); } },
+      });
     },
     title: w.title,
     blurb: w.waiting

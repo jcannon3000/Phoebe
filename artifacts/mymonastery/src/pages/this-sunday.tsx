@@ -10,6 +10,7 @@ import { getOfficeCacheEntry } from "@/lib/officeOfflineCache";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useSundayCommentaries } from "@/lib/sundayCommentaries";
 import { sundayLectionaryQuery, type SundayLectionary as Sunday, type SundayTrack as Track } from "@/lib/sundayLectionary";
+import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 
 /**
  * /this-sunday — under Learn (owner, 2026-09-04): "a menu option that says
@@ -106,6 +107,20 @@ export default function ThisSundayPage() {
   // and marks read — live in lib/sundayCommentaries, shared with the home's
   // Explore row. The Sunday this page shows is the one it looks up.
   const commentaries = useSundayCommentaries(sunday?.sundayDate ?? savedSunday?.date ?? null);
+  /**
+   * THE WEEK'S BIBLE STUDY, in its own section below the cards (owner,
+   * 2026-12-09: "have a section that says study, and then three cards, one
+   * that displays each section in a reader").
+   *
+   * Its own section rather than three more cards on the list above: those are
+   * things to DO this week, one each, and these three are one thing in three
+   * movements that a group works through in order. The section stands down
+   * entirely when the coming Sunday's study hasn't been published yet — the
+   * server answers with no parts rather than last week's.
+   */
+  const studyDate = sunday?.sundayDate ?? savedSunday?.date ?? null;
+  const { data: study } = useBibleStudy(studyDate);
+  const studyParts = hasStudy(study) ? (study?.parts ?? []) : [];
   const readingsLine = chosen
     ? [chosen.ot, chosen.psalm, chosen.nt, chosen.gospel].filter(Boolean).join(" · ")
     : (savedSunday?.readings ?? "");
@@ -217,6 +232,38 @@ export default function ThisSundayPage() {
               />
             ))}
           </div>
+
+          {studyParts.length > 0 && (
+            <>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: "30px 0 4px", color: SAGE, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                {t("this_sunday.study", { defaultValue: "Study" })}
+              </h2>
+              <p style={{ fontSize: 13.5, color: SAGE, margin: "0 0 14px", lineHeight: 1.5, opacity: 0.85 }}>
+                {t("this_sunday.study_sub", {
+                  defaultValue: "The week's Bible study, in three sittings · The Episcopal Church",
+                })}
+              </p>
+              {/* Its own compositing layer, as the list above has: three cards
+                  that arrive together after a fetch, laid on the pixel grid
+                  together ([[reference_card_spacing_exact]]). */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+                {studyParts.map((p, i) => (
+                  <PracticeCard
+                    key={p.key}
+                    emoji={p.key === "word" ? "📖" : p.key === "study" ? "🔍" : "🕯️"}
+                    title={p.title}
+                    blurb={[p.blurb, p.minutes ? `${p.minutes} min` : null].filter(Boolean).join(" · ")}
+                    cta={t("rhythm.read", { defaultValue: "Read" })}
+                    done={false}
+                    doneCta={t("rhythm.read", { defaultValue: "Read" })}
+                    rgb={rhythmGradientRgb(i, studyParts.length)}
+                    onClick={() => setLocation(`/bible-study?part=${p.key}${studyDate ? `&date=${studyDate}` : ""}`)}
+                    pulseOnLoad={false}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </Layout>

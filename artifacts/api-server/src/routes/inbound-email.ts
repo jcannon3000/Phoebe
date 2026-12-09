@@ -31,7 +31,9 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db, groupsTable, groupMembersTable, groupPostsTable, vcsDailyTable } from "@workspace/db";
-import { readMessage, viewOnlineUrl, htmlToText, senderPassedAuth } from "../lib/inboundEmailParse";
+import express from "express";
+import { readMessage, viewOnlineUrl, htmlToText, senderPassedAuth, multipartFields } from "../lib/inboundEmailParse";
+import { sourceForInboundLocal, storeIssue, pruneOldIssues } from "../lib/publicationIssues";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
@@ -86,6 +88,17 @@ export function inboundAddressFor(slug: string, token: string | null): string | 
   return token ? `${slug}-${token}@${INBOUND_DOMAIN}` : null;
 }
 
+/**
+ * A PUBLICATION's address, from the local part stored on its source row.
+ *
+ * Kept here rather than in routes/weeklies.ts so the inbound domain has one
+ * definition: the address shown to an admin and the address matched on arrival
+ * must agree, and they are read by different files.
+ */
+export function publicationAddress(local: string | null): string | null {
+  return local ? `${local}@${INBOUND_DOMAIN}` : null;
+}
+
 function secretOk(given: unknown): boolean {
   if (!SECRET) return false;
   const a = Buffer.from(String(given ?? ""));
@@ -102,7 +115,17 @@ function secretOk(given: unknown): boolean {
  * have deliberately refused just fills their queue; the body says what
  * happened for anyone reading the webhook log.
  */
-router.post("/inbound/email", async (req: Request, res: Response): Promise<void> => {
+/**
+ * A multipart body as a Buffer, so this route can read what app.ts can't.
+ *
+ * express.json and express.urlencoded both ignore a content-type they don't
+ * own, which is why the stream is still unread by the time it gets here.
+ * Scoped to this one route deliberately: a global multipart parser is an
+ * invitation to every other endpoint.
+ */
+const rawMultipart = express.raw({ type: "multipart/form-data", limit: "25mb" });
+
+router.post("/inbound/email", rawMultipart, async (req: Request, res: Response): Promise<void> => {
   if (!SECRET) {
     res.status(503).json({ error: "inbound_not_configured", detail: "INBOUND_EMAIL_SECRET is unset" });
     return;
@@ -118,24 +141,34 @@ router.post("/inbound/email", async (req: Request, res: Response): Promise<void>
    * A BODY WE CAN ACTUALLY READ.
    *
    * app.ts mounts express.json and express.urlencoded and nothing else, so a
-   * multipart/form-data POST — which is what SendGrid's Inbound Parse sends by
-   * default — arrives as `{}`. That fell through to "no_sender_or_recipient"
-   * with a 200, which tells the provider the delivery SUCCEEDED: no retry, no
-   * error, no trace, and a parish's newsletter silently going nowhere for as
-   * long as it takes someone to notice. Answering 415 makes the provider
-   * retry and log, and names the actual problem.
+   * multipart/form-data POST used to arrive here as `{}`. That fell through to
+   * "no_sender_or_recipient" with a 200, which tells the provider the delivery
+   * SUCCEEDED: no retry, no error, no trace, and a parish's newsletter
+   * silently going nowhere for as long as it takes someone to notice.
+   *
+   * Multipart is now PARSED rather than refused, because it isn't an edge
+   * case: Mailgun's route forwarding switches to it the moment a message
+   * carries an attachment, and a bulletin with the week's PDF attached is the
+   * ordinary shape of this feature's mail. `multipartFields` reads the named
+   * text fields and skips the attachments.
    */
   const ctype = String(req.headers["content-type"] ?? "");
+  let payload = (req.body ?? {}) as Record<string, unknown>;
   if (/multipart\/form-data/i.test(ctype)) {
-    logger.warn({ ctype }, "inbound email rejected: multipart body, no parser mounted");
-    res.status(415).json({
-      error: "unsupported_content_type",
-      detail: "Send JSON or form-urlencoded. SendGrid: turn OFF 'POST the raw, full MIME message' and use the JSON payload, or switch to Postmark.",
-    });
-    return;
+    if (!Buffer.isBuffer(req.body)) {
+      logger.warn({ ctype }, "inbound email: multipart body did not reach the raw parser");
+      res.status(415).json({ error: "unsupported_content_type", detail: "Multipart body was not buffered." });
+      return;
+    }
+    payload = multipartFields(req.body, ctype);
+    if (Object.keys(payload).length === 0) {
+      logger.warn({ ctype, bytes: req.body.length }, "inbound email: multipart body had no readable fields");
+      res.status(415).json({ error: "unsupported_content_type", detail: "No readable fields in that multipart body." });
+      return;
+    }
   }
 
-  const msg = readMessage((req.body ?? {}) as Record<string, unknown>);
+  const msg = readMessage(payload);
   if (!msg.from || msg.recipients.length === 0) {
     res.json({ ok: false, reason: "no_sender_or_recipient" });
     return;
@@ -161,7 +194,7 @@ router.post("/inbound/email", async (req: Request, res: Response): Promise<void>
       logger.warn({ from: msg.from }, "vcs inbound rejected: wrong sender domain");
       res.json({ ok: false, reason: "vcs_sender_domain" }); return;
     }
-    const verdict = senderPassedAuth(req.body as Record<string, unknown>, msg.from);
+    const verdict = senderPassedAuth(payload, msg.from);
     const allowUnverified = process.env["INBOUND_ALLOW_UNVERIFIED"] === "1";
     if (verdict !== true && !allowUnverified) {
       logger.warn({ from: msg.from, verdict }, "vcs inbound rejected: unverified sender");
@@ -186,6 +219,83 @@ router.post("/inbound/email", async (req: Request, res: Response): Promise<void>
       });
     logger.info({ ymd, link }, "vcs daily commentary stored");
     res.json({ ok: true, kind: "vcs", ymd, url: link });
+    return;
+  }
+
+  /**
+   * ── A PUBLICATION'S ISSUE ────────────────────────────────────────────────
+   *
+   * Owner: "yes we want it to be a publication". A parish or a diocese adds
+   * `p-<slug>-<token>@<domain>` to its mailing list, and each send becomes an
+   * issue readers can follow and read inside Phoebe.
+   *
+   * Matched BEFORE the group branch and on the WHOLE local part. The group
+   * branch takes everything after the last hyphen as a token, which a slug
+   * containing hyphens would confuse; `p-` makes the two kinds of address
+   * tell themselves apart, and the exact match means a publication's mail can
+   * never resolve to a group's archive or the reverse.
+   */
+  const pubLocal = local.find((l) => l.startsWith("p-"));
+  if (pubLocal) {
+    const src = await sourceForInboundLocal(pubLocal);
+    if (!src) { res.json({ ok: false, reason: "unknown_publication" }); return; }
+    if (!src.enabled) { res.json({ ok: false, reason: "publication_disabled" }); return; }
+
+    /**
+     * THE SENDING DOMAIN, THEN THE PROVIDER'S VERDICT — the same two checks
+     * the VCS mailbox makes, and for the same reason.
+     *
+     * An inbound address is a public write endpoint, and what it writes is
+     * displayed to every follower of that publication as the publication's
+     * own words. `From:` is not authenticated by SMTP, so the domain match
+     * alone establishes only that someone CLAIMS to be the parish; the
+     * cryptographic verdict is what makes it true. A source with no sending
+     * domain recorded accepts nothing: see routes/weeklies.ts, where the
+     * admin form requires one.
+     */
+    const fromDomain = msg.from.slice(msg.from.lastIndexOf("@") + 1).toLowerCase();
+    const allowed = (src.senderDomain ?? "").toLowerCase();
+    if (!allowed || (fromDomain !== allowed && !fromDomain.endsWith(`.${allowed}`))) {
+      logger.warn({ slug: src.slug, from: msg.from }, "publication inbound refused: wrong sender domain");
+      res.json({ ok: false, reason: "publication_sender_domain" }); return;
+    }
+    const pubAuthed = senderPassedAuth(payload, msg.from);
+    if (pubAuthed === false || (pubAuthed === null && process.env["INBOUND_ALLOW_UNVERIFIED"] !== "1")) {
+      logger.warn({ slug: src.slug, from: msg.from, pubAuthed }, "publication inbound refused: sender not cryptographically verified");
+      res.json({ ok: false, reason: "publication_sender_unverified" }); return;
+    }
+
+    /**
+     * WHAT GETS KEPT: the text, and the publisher's hosted version when they
+     * offer one.
+     *
+     * Not the HTML. An email's markup is tables, inline styles and remote
+     * images, and a remote image is a read receipt for whoever sent it — so
+     * the reader in the app renders paragraphs, and anyone who wants the
+     * designed version is one tap from the publisher's own page.
+     */
+    const body = msg.text || htmlToText(msg.html);
+    if (!body.trim()) {
+      logger.warn({ slug: src.slug, subject: msg.subject }, "publication inbound: nothing to read");
+      res.json({ ok: false, reason: "publication_empty" }); return;
+    }
+    const id = await storeIssue({
+      slug: src.slug,
+      messageId: msg.messageId,
+      subject: msg.subject || src.title,
+      hostedUrl: viewOnlineUrl(msg.html),
+      bodyText: body,
+      fromAddress: msg.from,
+    });
+    if (id == null) {
+      // The ordinary shape of a provider retry, not a problem.
+      logger.info({ slug: src.slug, messageId: msg.messageId }, "publication inbound: already held");
+      res.json({ ok: true, kind: "publication", slug: src.slug, duplicate: true });
+      return;
+    }
+    await pruneOldIssues(src.slug);
+    logger.info({ slug: src.slug, id, subject: msg.subject }, "publication issue stored");
+    res.json({ ok: true, kind: "publication", slug: src.slug, id });
     return;
   }
 
@@ -232,7 +342,7 @@ router.post("/inbound/email", async (req: Request, res: Response): Promise<void>
    * the webhook produces. A provider that genuinely can't supply one needs
    * INBOUND_ALLOW_UNVERIFIED=1 set deliberately, with the risk understood.
    */
-  const authed = senderPassedAuth(req.body as Record<string, unknown>, msg.from);
+  const authed = senderPassedAuth(payload, msg.from);
   if (authed === false || (authed === null && process.env["INBOUND_ALLOW_UNVERIFIED"] !== "1")) {
     logger.warn({ groupId: group.id, from: msg.from, authed }, "inbound email refused: sender not cryptographically verified");
     res.json({ ok: false, reason: "sender_not_verified" }); return;

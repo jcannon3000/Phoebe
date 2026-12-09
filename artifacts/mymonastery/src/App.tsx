@@ -347,6 +347,9 @@ const MenuBcpPage = lazy(() => import("./pages/menu-bcp"));
 const MenuPracticesPage = lazy(() => import("./pages/menu-practices"));
 const MenuLearnPage = lazy(() => import("./pages/menu-learn"));
 const MenuNewslettersPage = lazy(() => import("./pages/menu-newsletters"));
+const PublicationIssuePage = lazy(() => import("./pages/publication"));
+const BibleStudyPartPage = lazy(() => import("./pages/bible-study"));
+const PublicWitnessPage = lazy(() => import("./pages/public-witness"));
 const ReflectionReadPage = lazy(() => import("./pages/reflection-read"));
 const MenuResourcesPage = lazy(() => import("./pages/menu-resources"));
 const MenuSermonsPage = lazy(() => import("./pages/menu-sermons"));
@@ -1080,6 +1083,19 @@ const GUEST_ALLOWED_PREFIX = [
   "/reading-plan",
   "/rule-of-life", "/settings", "/menu/reflections/", "/menu/newsletters/",
   /**
+   * A MAILED PUBLICATION'S ISSUE. Its text is served without a session (the
+   * parish gave it to us to put in front of Phoebe's readers, and this app has
+   * readers with no account at all), so the page must not bounce them. Only
+   * FOLLOWING one needs an account — that writes a row.
+   */
+  "/publication/",
+  /**
+   * Both are public pages of The Episcopal Church read inside Phoebe, and the
+   * endpoints behind them answer without a session — so a guest who reaches
+   * This Sunday or the Pray menu must not be bounced out of them.
+   */
+  "/bible-study", "/public-witness",
+  /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
    * pilot groups get bounced").
    *
@@ -1291,6 +1307,16 @@ function Router() {
           404s. The per-source read page below is unchanged. */}
       <Route path="/this-sunday" component={ThisSundayPage} />
       <Route path="/offline" component={OfflinePracticesPage} />
+      {/* One issue of a publication that arrives by mail — the only reader
+          Phoebe owns for a newsletter, because an emailed issue has no page
+          anywhere else. The server builds this path itself (see
+          lib/publicationIssues), so the shape is a contract between the two. */}
+      <Route path="/publication/:slug/:id" component={PublicationIssuePage} />
+      {/* The coming Sunday's Bible study, one part at a time (?part=word|study|
+          invitation), and the week's prayers for the world — both are readers
+          over The Episcopal Church's own pages, fetched and parsed server-side. */}
+      <Route path="/bible-study" component={BibleStudyPartPage} />
+      <Route path="/public-witness" component={PublicWitnessPage} />
       <Route path="/menu/newsletters" component={MenuNewslettersPage} />
       <Route path="/menu/newsletters/:group" component={MenuNewslettersPage} />
       <Route path="/menu/newsletters/:group/manage" component={MenuNewslettersPage} />
