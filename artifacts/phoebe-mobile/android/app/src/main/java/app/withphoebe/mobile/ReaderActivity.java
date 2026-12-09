@@ -85,6 +85,31 @@ import java.util.List;
  * CLOSED rather than when it is opened.
  */
 public class ReaderActivity extends Activity {
+    /** Presses "Read Today's Meditation" on CAC's index page, once per reader.
+     *  Mirrors cacTodayScript in iOS's BibleWebViewController (the why is there). */
+    private static final String CAC_TODAY_JS =
+        "(function () {\n" +
+        "  var h = location.hostname, p = location.pathname;\n" +
+        "  if (h !== 'cac.org' && h !== 'www.cac.org') return;\n" +
+        "  if (p !== '/daily-meditations/' && p !== '/daily-meditations') return;\n" +
+        "  var KEY = 'phoebe-cac-today';\n" +
+        "  try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}\n" +
+        "  var tries = 0;\n" +
+        "  function go() {\n" +
+        "    var links = document.querySelectorAll('a[href*=\"/daily-meditations/\"]');\n" +
+        "    for (var i = 0; i < links.length; i++) {\n" +
+        "      var t = (links[i].textContent || '').toLowerCase();\n" +
+        "      if (t.indexOf('read today') !== -1 && t.indexOf('meditation') !== -1) {\n" +
+        "        try { sessionStorage.setItem(KEY, '1'); } catch (e) {}\n" +
+        "        location.replace(links[i].href);\n" +
+        "        return;\n" +
+        "      }\n" +
+        "    }\n" +
+        "    if (++tries < 40) setTimeout(go, 250);\n" +
+        "  }\n" +
+        "  go();\n" +
+        "})();\n";
+
 
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_SAVED_HTML = "savedHtml";
@@ -299,12 +324,14 @@ public class ReaderActivity extends Activity {
                 // on whether it dresses it is available long before the ads
                 // and iframes that hold up onPageFinished — a Living Church
                 // post sat dressed for a minute with no Standard button.
+                v.evaluateJavascript(CAC_TODAY_JS, null);
                 probeReader();
             }
             @Override
             public void onPageFinished(WebView v, String u) {
                 spinner.setVisibility(View.GONE);
                 probeReader();
+                v.evaluateJavascript(CAC_TODAY_JS, null);
             }
         });
         page.addView(web, new FrameLayout.LayoutParams(

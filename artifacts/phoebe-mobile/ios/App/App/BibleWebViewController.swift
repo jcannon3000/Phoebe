@@ -1772,6 +1772,46 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         forMainFrameOnly: true
     )
 
+    /**
+     * CAC'S TODAY'S MEDITATION, ONE TAP (owner, 2026-12-09: "build phoebe to go
+     * to that page and click todays meditation").
+     *
+     * Our server can no longer read CAC's feed (their site answers it with a
+     * bot check), so /api/cac/today lands on their Daily Meditations page. In
+     * the reader that page is open in a real browser, and it carries a "Read
+     * Today's Meditation" button — this presses it. Once per reader, so going
+     * back to that page deliberately stays there; if the button ever changes,
+     * nothing happens and the page is simply shown. Mirrored in Android's
+     * ReaderActivity (CAC_TODAY_JS).
+     */
+    private static let cacTodayScript = WKUserScript(
+        source: """
+        (function () {
+          var h = location.hostname, p = location.pathname;
+          if (h !== 'cac.org' && h !== 'www.cac.org') return;
+          if (p !== '/daily-meditations/' && p !== '/daily-meditations') return;
+          var KEY = 'phoebe-cac-today';
+          try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
+          var tries = 0;
+          function go() {
+            var links = document.querySelectorAll('a[href*="/daily-meditations/"]');
+            for (var i = 0; i < links.length; i++) {
+              var t = (links[i].textContent || '').toLowerCase();
+              if (t.indexOf('read today') !== -1 && t.indexOf('meditation') !== -1) {
+                try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+                location.replace(links[i].href);
+                return;
+              }
+            }
+            if (++tries < 40) setTimeout(go, 250);
+          }
+          go();
+        })();
+        """,
+        injectionTime: .atDocumentEnd,
+        forMainFrameOnly: true
+    )
+
     private static let cookieHideScript = WKUserScript(
         source: cookieHideJS,
         injectionTime: .atDocumentStart,
@@ -1838,6 +1878,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // Register before the first reader paint — see readerFontsRegistered.
         _ = Self.readerFontsRegistered
         content.addUserScript(readerScript)
+        content.addUserScript(cacTodayScript)
         config.userContentController = content
         return config
     }
