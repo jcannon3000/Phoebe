@@ -1,4 +1,5 @@
 import { getQueryClient, apiRequest } from "@/lib/queryClient";
+import { noteReflectionView } from "@/lib/reflectionViews";
 import { enqueueWrite, flushWrites, dropWrite } from "@/lib/writeOutbox";
 import { enqueueSession } from "@/lib/sessionOutbox";
 import { getSideLevel, getSideReflectionExplicit } from "@/lib/officePrefs";
@@ -226,6 +227,8 @@ function makeDailyReadTracker(storageKey: string, eventName: string, syncRead: (
        * and is re-sent on the next app start or reconnect.
        */
       const alreadyConfirmed = readStamp(syncedKey) === ymd;
+      // "phoebe:<source>:last-read-day" → the Reflections page's ordering.
+      noteReflectionView(storageKey.split(":")[1]!);
       try {
         localStorage.setItem(storageKey, ymd);
         window.dispatchEvent(new Event(eventName));

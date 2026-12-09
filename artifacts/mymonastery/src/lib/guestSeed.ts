@@ -885,6 +885,7 @@ export function resetDeviceRuleForLogout(): void {
        * devotional read-state — none of it in any prior list. Grouped by
        * feature, one prefix each.
        */
+      "phoebe:reflection-views",  // which reflections this person opens most
       "phoebe:listening-",        // Audio Divina: goal, log, songs, artists, history
       "phoebe:podcast:pos:",      // per-episode playback position
       "phoebe:podcast-home-shows",// followed podcast shows

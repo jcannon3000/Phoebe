@@ -19,6 +19,7 @@ import { isDeviceLocalGuest } from "@/lib/guestFlag";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { openExternal, openExternalThenMarkRead } from "@/lib/openExternal";
 import { apiRequest } from "@/lib/queryClient";
+import { localReflectionViewCounts, noteReflectionView, reflectionViewsSince } from "@/lib/reflectionViews";
 import { markInboxRead, type InboxItem, type InboxSource } from "@/lib/taizeInbox";
 import { usePreviousIssues, usePreviousIssuesFor } from "@/hooks/usePreviousIssues";
 import { useWeeklies, useWeeklyLatest, useSetWeeklySubscription, weeklySourceId } from "@/lib/weeklies";
@@ -130,6 +131,16 @@ export default function MenuNewslettersPage() {
   const [, bump] = useState(0);
   const online = useOnline();
   const rs = useRhythmState();
+  // How often each has been opened: this device's record, and the account's.
+  const [localViews] = useState(localReflectionViewCounts);
+  const since = reflectionViewsSince();
+  const serverViews = useQuery<{ counts: Record<string, number> }>({
+    queryKey: ["/api/me/reflection-counts", since],
+    queryFn: () => apiRequest("GET", `/api/me/reflection-counts?since=${since}`),
+    staleTime: 30 * 60_000,
+    enabled: !!user && !isDeviceLocalGuest(user),
+  }).data?.counts;
+  const viewsOf = (key: string) => Math.max(localViews[key] ?? 0, serverViews?.[key] ?? 0);
   const bgPhoto = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
 
   // Newest issue of each weekly source, for its card's sub-line. The home
@@ -281,8 +292,10 @@ export default function MenuNewslettersPage() {
    * either"). It stays in the customizers and in Manage, which is itself a way
    * of putting a reflection into the routine; only the reading list drops it.
    */
+  // NOR SOJOURNERS (owner, 2026-12-09: "take out soujourners"). As with Pray
+  // As You Go, Manage keeps its switch for someone who already follows it.
   const shown = entries.filter((e) =>
-    (e.key !== "payg" || (managing && e.followed))
+    ((e.key !== "payg" && e.key !== "sojo") || (managing && e.followed))
     && (e.key !== "vts" || managing));
   const inGroup = group ? shown.filter((e) => e.cadence === group) : shown;
   /**
@@ -349,10 +362,27 @@ export default function MenuNewslettersPage() {
       done={e.done}
       doneCta={readVerb(e.key)}
       rgb={rhythmGradientRgb(i, n)}
-      onClick={e.open}
+      onClick={() => { noteReflectionView(e.key); e.open(); }}
       pulseOnLoad={false}
     />
   );
+  /**
+   * TWO SECTIONS, DAILY AND PERIODICAL (owner, 2026-12-09: "In reflections lets
+   * have two sections, Daily and Periodical"). Periodical is whatever doesn't
+   * come every day: the publications, and a reflection that names its own
+   * slower cadence (The Average Episcopalian, monthly). The green→purple
+   * gradient runs on through both, so the colours don't restart at the second
+   * heading.
+   */
+  const isPeriodical = (e: Entry) => e.cadence === "weekly" || !!e.cadenceLabel;
+  // Most-opened first inside each section; ties keep the list's own order.
+  const byViews = (a: Entry, b: Entry) => viewsOf(b.key) - viewsOf(a.key);
+  const daily = inGroup.filter((e) => !isPeriodical(e)).sort(byViews);
+  const periodical = inGroup.filter(isPeriodical).sort(byViews);
+  const sections = [
+    { label: t("newsletters.daily", { defaultValue: "Daily" }), list: daily, from: 0 },
+    { label: t("newsletters.periodical", { defaultValue: "Periodical" }), list: periodical, from: daily.length },
+  ].filter((s) => s.list.length > 0);
   const manage = () => setLocation(group ? `/menu/newsletters/${group}/manage` : "/menu/newsletters/manage");
 
   /**
@@ -497,7 +527,14 @@ export default function MenuNewslettersPage() {
               every card's frost is its own layer, and a shared origin lands
               them on the pixel grid together. */}
           {noRoutine ? (
-            <div className="flex flex-col gap-2" style={{ willChange: "transform" }}>{inGroup.map((e, i) => card(e, i, inGroup.length))}</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+              {sections.map((s) => (
+                <div key={s.label}>
+                  {sectionHeader(s.label)}
+                  <div className="flex flex-col gap-2" style={{ willChange: "transform" }}>{s.list.map((e, i) => card(e, s.from + i, inGroup.length))}</div>
+                </div>
+              ))}
+            </div>
           ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
             <div>

@@ -106,6 +106,33 @@ router.get("/me/reflections-read", async (req: Request, res: Response): Promise<
 });
 
 /**
+ * GET /me/reflection-counts?since=YYYY-MM-DD → { counts: { source: days } }
+ * How many days since then this reader opened each reflection. The Reflections
+ * page lists them most-read first.
+ */
+router.get("/me/reflection-counts", async (req: Request, res: Response): Promise<void> => {
+  const userId = uid(req);
+  if (userId === null) { res.status(401).json({ error: "not_authenticated" }); return; }
+  const since = String(req.query.since ?? "");
+  if (!isValidYmd(since)) { res.status(400).json({ error: "bad_request" }); return; }
+  try {
+    const rows = await db.execute<{ source: string; days: number }>(sql`
+      SELECT source, COUNT(DISTINCT ymd)::int AS days FROM reflection_reads
+        WHERE user_id = ${userId} AND ymd >= ${since} GROUP BY source
+      UNION ALL
+      SELECT 'cac' AS source, COUNT(DISTINCT ymd)::int AS days FROM cac_reads
+        WHERE user_id = ${userId} AND ymd >= ${since}
+    `);
+    const counts: Record<string, number> = {};
+    for (const r of rows.rows) counts[r.source] = Number(r.days);
+    res.json({ counts });
+  } catch (err) {
+    console.error("[/me/reflection-counts GET] failed:", err);
+    res.status(500).json({ error: "internal_error" });
+  }
+});
+
+/**
  * GET /me/reflection-streak?source=vts&today=YYYY-MM-DD
  *
  * How many PUBLISHING DAYS in a row this reader has opened a reflection, plus
