@@ -1247,34 +1247,77 @@ export default function ListeningPage() {
                       to mind, and a text field answers a different question.
                       The log slide further on is where what you listened to
                       gets written down. */}
-                  {/* ONE PILL FOR THE CATALOGUES (owner, 2026-09-19: "For the
-                      catalogues, let do a browse catalogue pill again that
-                      brings up different options"). A row of them was becoming
-                      a wall; the sheet lists them from
-                      lib/youtubeCatalogues' MUSIC_CATALOGUES, so the next one
-                      needs nothing here. */}
-                  <div style={{ display: "flex", justifyContent: "center" }}>
+                  {/**
+                    * TWO PILLS, SIDE BY SIDE (owner, 2026-12-09: "let's have
+                    * two pills side by side. On the left it says browse
+                    * catalog, on the right it says choose your own. When you
+                    * go to choose your own, have it just go to what did you
+                    * listen to").
+                    *
+                    * The two real answers to "let a song come to mind" stand
+                    * as equals: one hands you a shelf, the other takes the
+                    * song you already have in mind straight to the log. The
+                    * catalogues keep their own pill (owner, 2026-09-19: "let
+                    * do a browse catalogue pill again that brings up different
+                    * options"); the sheet still lists them from
+                    * lib/youtubeCatalogues' MUSIC_CATALOGUES, so the next
+                    * catalogue needs nothing here.
+                    *
+                    * A guest (`noLog`) has no log beat to go to, so they get
+                    * the catalogue pill alone, full width, as before.
+                    */}
+                  <div style={{ display: "flex", justifyContent: "center", gap: 10, width: "100%", maxWidth: 420 }}>
                     <button
                       type="button"
                       onClick={() => setLibraryOpen(true)}
                       className="rounded-full transition-opacity hover:opacity-90 active:scale-[0.99]"
                       style={{
                         ...FROST_CTA, color: WARM, fontFamily: SPACE_GROTESK,
-                        fontSize: 14, fontWeight: 600, padding: "12px 26px", cursor: "pointer",
-                        display: "flex", alignItems: "center", gap: 8, width: "100%", maxWidth: 320,
+                        fontSize: 14, fontWeight: 600, padding: "12px 20px", cursor: "pointer",
+                        display: "flex", alignItems: "center", gap: 8,
+                        flex: 1, minWidth: 0, maxWidth: noLog ? 320 : undefined,
                         justifyContent: "center",
                       }}
                     >
                       <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>♪</span>
                       Browse catalogues
                     </button>
+                    {!noLog && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          /**
+                           * Straight to "What did you listen to?", with the
+                           * field EMPTY: this pill is for a song already in
+                           * mind, so anything a recent tap left behind -- the
+                           * title, its artwork, its confirm question -- would
+                           * be answering for them.
+                           */
+                          setQuery(""); setWhat(""); setArtworkUrl("");
+                          setPicked(false); setLogFromRecent("");
+                          setResults([]);
+                          setDeckStep(LOG);
+                        }}
+                        className="rounded-full transition-opacity hover:opacity-90 active:scale-[0.99]"
+                        style={{
+                          ...FROST_CTA, color: WARM, fontFamily: SPACE_GROTESK,
+                          fontSize: 14, fontWeight: 600, padding: "12px 20px", cursor: "pointer",
+                          display: "flex", alignItems: "center", gap: 8,
+                          flex: 1, minWidth: 0, justifyContent: "center",
+                        }}
+                      >
+                        <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>✎</span>
+                        Choose your own
+                      </button>
+                    )}
                   </div>
-                  {/* What the pill does NOT say on its own (owner, 2026-09-20:
-                      "under the catalouge, have some text under it about 'or
-                      play a new selection and log it in on the following
-                      slides'"). Eyebrow type, so it reads as a note about the
-                      practice rather than a second invitation competing with
-                      the pill. */}
+                  {/* What the ONE pill did not say on its own (owner,
+                      2026-09-20: "under the catalouge, have some text under it
+                      about 'or play a new selection and log it in on the
+                      following slides'"). The Choose-your-own pill now says
+                      it, and in a form you can tap -- so the note stays only
+                      for the guest deck, which has no second pill. */}
+                  {noLog && (
                   <p
                     className="text-center"
                     style={{
@@ -1285,6 +1328,7 @@ export default function ListeningPage() {
                   >
                     Or play a new selection and log it in on the following slides
                   </p>
+                  )}
                 </div>
               )}
 
