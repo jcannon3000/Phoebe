@@ -1773,6 +1773,40 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     )
 
     /**
+     * CLOSE SUBSTACK'S SUBSCRIBE POPUP (owner, 2026-12-09: "once it loads to
+     * close that popup … if a user starts scrolling it then gets dark and comes
+     * up"). It arrives partway down a post, so this watches for it rather than
+     * looking once, and presses its own close button. A popup the reader asked
+     * for by tapping Subscribe is left alone, and a paywall isn't this dialog.
+     * Android's copy is in ReaderActivity (SUBSTACK_POPUP_JS).
+     */
+    private static let substackPopupScript = WKUserScript(
+        source: #"""
+        (function(){
+          if (window.__phoebeNoNag) return;
+          window.__phoebeNoNag = true;
+          var askedAt = 0;
+          document.addEventListener('click', function(e){
+            if (!e.isTrusted) return;
+            var b = e.target && e.target.closest && e.target.closest('button,a');
+            if (b && /subscribe/i.test(b.textContent || '')) askedAt = Date.now();
+          }, true);
+          function close(){
+            var d = document.querySelector('[class*="subscribeDialog"]');
+            if (!d || d.__phoebeSeen) return;
+            if (Date.now() - askedAt < 4000) { d.__phoebeSeen = true; return; }
+            var x = d.querySelector('button[aria-label="close" i]');
+            if (x) { d.__phoebeSeen = true; x.click(); }
+          }
+          new MutationObserver(close).observe(document.documentElement, { childList: true, subtree: true });
+          close();
+        })();
+        """#,
+        injectionTime: .atDocumentEnd,
+        forMainFrameOnly: true
+    )
+
+    /**
      * CAC'S TODAY'S MEDITATION, ONE TAP (owner, 2026-12-09: "build phoebe to go
      * to that page and click todays meditation").
      *
@@ -1879,6 +1913,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         _ = Self.readerFontsRegistered
         content.addUserScript(readerScript)
         content.addUserScript(cacTodayScript)
+        content.addUserScript(substackPopupScript)
         config.userContentController = content
         return config
     }

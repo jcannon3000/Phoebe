@@ -85,6 +85,29 @@ import java.util.List;
  * CLOSED rather than when it is opened.
  */
 public class ReaderActivity extends Activity {
+    /** Closes Substack's subscribe popup, which appears partway down a post.
+     *  Mirrors substackPopupScript in iOS's BibleWebViewController. */
+    private static final String SUBSTACK_POPUP_JS =
+        "(function(){\n" +
+        "  if (window.__phoebeNoNag) return;\n" +
+        "  window.__phoebeNoNag = true;\n" +
+        "  var askedAt = 0;\n" +
+        "  document.addEventListener('click', function(e){\n" +
+        "    if (!e.isTrusted) return;\n" +
+        "    var b = e.target && e.target.closest && e.target.closest('button,a');\n" +
+        "    if (b && /subscribe/i.test(b.textContent || '')) askedAt = Date.now();\n" +
+        "  }, true);\n" +
+        "  function close(){\n" +
+        "    var d = document.querySelector('[class*=\"subscribeDialog\"]');\n" +
+        "    if (!d || d.__phoebeSeen) return;\n" +
+        "    if (Date.now() - askedAt < 4000) { d.__phoebeSeen = true; return; }\n" +
+        "    var x = d.querySelector('button[aria-label=\"close\" i]');\n" +
+        "    if (x) { d.__phoebeSeen = true; x.click(); }\n" +
+        "  }\n" +
+        "  new MutationObserver(close).observe(document.documentElement, { childList: true, subtree: true });\n" +
+        "  close();\n" +
+        "})();\n";
+
     /** Presses "Read Today's Meditation" on CAC's index page, once per reader.
      *  Mirrors cacTodayScript in iOS's BibleWebViewController (the why is there). */
     private static final String CAC_TODAY_JS =
@@ -325,6 +348,7 @@ public class ReaderActivity extends Activity {
                 // and iframes that hold up onPageFinished — a Living Church
                 // post sat dressed for a minute with no Standard button.
                 v.evaluateJavascript(CAC_TODAY_JS, null);
+                v.evaluateJavascript(SUBSTACK_POPUP_JS, null);
                 probeReader();
             }
             @Override
@@ -332,6 +356,7 @@ public class ReaderActivity extends Activity {
                 spinner.setVisibility(View.GONE);
                 probeReader();
                 v.evaluateJavascript(CAC_TODAY_JS, null);
+                v.evaluateJavascript(SUBSTACK_POPUP_JS, null);
             }
         });
         page.addView(web, new FrameLayout.LayoutParams(
