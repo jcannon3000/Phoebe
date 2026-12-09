@@ -259,23 +259,13 @@ router.get("/office/noonday", async (req, res) => {
   }
 });
 
-// GET /office/compline — beta-only. Same shape as /office/morning and
-// /office/evening (assembled slide deck for the night office, BCP
-// pp. 127-135), but gated to beta users while we test the rotation +
-// inline-lesson rendering. Returns 401 for unauthenticated callers
-// and 403 for non-beta users; the client UI already hides every
-// Compline entry point for non-beta users, so this is defense in
-// depth for the direct-URL / API path.
+// GET /office/compline — the night office, BCP pp. 127-135. Same shape as
+// /office/morning and /office/evening, and like them open to everyone,
+// signed in or not (it was beta-only until 2026-12-09, while the home pill
+// and the Daily Offices entry were already showing it to everybody).
 router.get("/office/compline", async (req, res) => {
+  // 0 = signed out; only used to apply a signed-in person's confession setting.
   const userId = (req.user as { id: number } | undefined)?.id ?? 0;
-  if (!userId) {
-    res.status(401).json({ error: "Sign in to pray Compline." });
-    return;
-  }
-  if (!(await isUserBeta(userId))) {
-    res.status(403).json({ error: "Compline is currently in beta." });
-    return;
-  }
 
   let date: Date;
   try {

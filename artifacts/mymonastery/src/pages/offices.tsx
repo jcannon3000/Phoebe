@@ -12,7 +12,6 @@ import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
-import { useBetaStatus } from "@/hooks/useDemo";
 import { MenuHub, type MenuHubGroup, type MenuHubItem, type MenuHubAction } from "@/components/MenuHub";
 import { isOnline } from "@/lib/offline";
 
@@ -30,7 +29,6 @@ type CardSpec = {
 
 export default function OfficesPage() {
   const { user, isLoading } = useAuth();
-  const { rawIsBeta } = useBetaStatus();
   const [, setLocation] = useLocation();
   const { t } = useTranslation();
 
@@ -197,12 +195,10 @@ export default function OfficesPage() {
         item(eveningDevotion),
       ],
     },
-    // Compline — beta-only while the rotation + inline-lesson rendering get
-    // road-tested. Non-beta users see no third "At night" section.
-    ...(rawIsBeta ? [{
+    {
       header: t("offices.at_night", { defaultValue: "At night" }),
       items: [item(compline)],
-    }] : []),
+    },
     {
       // Reminders entry point. The actual pickers live on /settings so we don't
       // fork the source of truth — this is just a discoverable doorway.

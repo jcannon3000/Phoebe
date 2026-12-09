@@ -8,7 +8,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, Settings } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { useBetaStatus } from "@/hooks/useDemo";
 import { usePilotMode } from "@/hooks/usePilotMode";
 import { useGuestMode } from "@/hooks/useGuestMode";
 import { usePrayerRequestsEnabled } from "@/hooks/usePrayerRequests";
@@ -6538,7 +6537,6 @@ function initialOfficeMode(): LiturgyMode | null {
 
 export default function BcpDailyOfficePage() {
   const { user, isLoading } = useAuth();
-  const { rawIsBeta, isLoading: betaLoading } = useBetaStatus();
   const [, setLocation] = useLocation();
   // All five liturgies live behind this one picker now (the Daily
   // Devotions menu entry was folded in). null = show the chooser.
@@ -6604,31 +6602,14 @@ export default function BcpDailyOfficePage() {
   // Auto-resume the viewer when /prayer-mode hands the user back here
   // with ?mode=… — keeps the intercessions handoff seamless instead of
   // dumping them on the picker mid-liturgy. Accepts all five modes.
-  // Compline is beta-gated; a non-beta user hitting ?mode=compline
-  // (shared link, bookmark) gets bounced to the picker rather than
-  // mounted on an endpoint that would 403 them mid-load.
   useEffect(() => {
-    if (betaLoading) return;
     const search = new URLSearchParams(window.location.search);
     const mode = search.get("mode");
     // Came from the chooser → the viewer won't re-ask "how do you want to pray".
     setCameFromPicker(search.get("picked") === "1");
-    if (mode === "compline") {
-      if (rawIsBeta) {
-        setShowMode("compline");
-      } else {
-        // Drop the stale ?mode=compline so a non-beta user landing
-        // on this URL (shared link / bookmark from a beta friend)
-        // doesn't see "?mode=compline" lingering in the URL bar
-        // while the chooser is rendered, and so a later effect
-        // re-read can't accidentally remount the viewer if deps
-        // change.
-        window.history.replaceState(null, "", window.location.pathname);
-      }
-      return;
-    }
+    if (mode === "compline") { setShowMode("compline"); return; }
     // Midday Prayer opens straight into its deck: it has no way-to-pray default
-    // to honour and, unlike Compline, no beta gate.
+    // to honour.
     if (mode === "noonday") { setShowMode("noonday"); return; }
     // The scripture reading opens straight into its deck: it has no "way to
     // pray" to honour (no listen/venite variants) and no beta gate, so none of
@@ -6682,7 +6663,7 @@ export default function BcpDailyOfficePage() {
       }
       setShowMode(mode);
     }
-  }, [betaLoading, rawIsBeta]);
+  }, []);
 
   // ── "Before you begin" builder state (the Daily Office landing now reads as
   // an office's opening slide: Time of day · Practice · How → Begin). ──
@@ -6743,7 +6724,7 @@ export default function BcpDailyOfficePage() {
    * paints the veil rather than nothing, because a blank screen is how this
    * whole class of bug hides.
    */
-  if (isOnline() && (isLoading || betaLoading)) {
+  if (isOnline() && isLoading) {
     return <div style={{ minHeight: "var(--app-dvh)", background: BG }} aria-hidden />;
   }
 
@@ -6781,10 +6762,10 @@ export default function BcpDailyOfficePage() {
   // (read / book / listen / watch) is chosen from a dropdown at the
   // bottom — preset to the user's saved preference — so the four ways
   // collapse into a single card instead of four. Compline closes the
-  // evening as its own (beta) card.
+  // evening as its own card.
   const morningDevotion: OfficeOption = { mode: "morning-devotion", emoji: "🌿", label: "Morning Devotion", sub: "A short devotion · BCP p. 137", now: isMorning };
   const eveningDevotion: OfficeOption = { mode: "early-evening-devotion", emoji: "🌆", label: "Early Evening Devotion", sub: "A short devotion · BCP p. 139", now: isEvening };
-  // Compline — beta-only. Stays in the list anytime so an early-bedder
+  // Compline. Stays in the list anytime so an early-bedder
   // can pray it before 8 PM; "Available now" highlights only after 20:00.
   const compline: OfficeOption = {
     mode: "compline",
@@ -6793,8 +6774,7 @@ export default function BcpDailyOfficePage() {
     sub: "The night office · BCP p. 127",
     now: isNight,
   };
-  // Midday Prayer — the BCP's Order of Service for Noonday. For everyone
-  // (Compline's card is beta-only); "Available now" from 11 AM to 3 PM.
+  // Midday Prayer — the BCP's Order of Service for Noonday. "Available now" from 11 AM to 3 PM.
   const noonday: OfficeOption = {
     mode: "noonday",
     emoji: "☀️",
@@ -6933,9 +6913,7 @@ export default function BcpDailyOfficePage() {
   // St John's stream). methodPick is clamped to a valid one for Begin.
   // Physical BCP leads the list, then On screen · Listen · Watch (morning
   // weekdays only, when the Cathedral streams).
-  // Night is Compline, which is still beta-only (its endpoint is gated); for
-  // anyone else a clock-chosen "night" reads as Evening.
-  const todEff: TimeOfDay = todPick === "night" && !rawIsBeta ? "evening" : todPick;
+  const todEff: TimeOfDay = todPick;
   const todSide: OfficeSide | null = todEff === "morning" || todEff === "evening" ? todEff : null;
   const howOptions: DefaultOfficeEntry[] = todEff === "midday"
     // Midday Prayer (owner: Digital Slideshow · Physical · Venite). Venite's
@@ -7043,7 +7021,7 @@ export default function BcpDailyOfficePage() {
                 <option value="morning">Morning</option>
                 <option value="midday">Midday</option>
                 <option value="evening">Evening</option>
-                {rawIsBeta && <option value="night">Night</option>}
+                <option value="night">Night</option>
               </select>
             </div>
             {todSide ? (

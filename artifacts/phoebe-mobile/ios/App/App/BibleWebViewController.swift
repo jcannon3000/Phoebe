@@ -2668,6 +2668,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // Carries the rest of UIKit with it — bar-button capsules, the menu
         // that drops out of Options, the scroll indicators.
         navigationController?.overrideUserInterfaceStyle = barIsLight ? .light : .dark
+        // …and the clock and battery, which have to be told to look again.
+        navigationController?.setNeedsStatusBarAppearanceUpdate()
         // Per-item as well as on the bar. Owner: "I want it to match the other
         // buttons — white when the others are white, black when the others are
         // black." Setting it on each item is what makes them agree; the bar's
@@ -4032,6 +4034,9 @@ final class BibleBrowser: NSObject {
         // Slide in from the right (next-slide feel), over the app rather than
         // replacing it, so the dismiss can slide back to reveal it.
         nav.modalPresentationStyle = .overFullScreen
+        // An .overFullScreen screen doesn't get a say in the status bar unless
+        // it asks, so the app's white clock sat on CAC's cream page, invisible.
+        nav.modalPresentationCapturesStatusBarAppearance = true
         nav.transitioningDelegate = vc.slideDelegate
 
         presenter.present(nav, animated: true)

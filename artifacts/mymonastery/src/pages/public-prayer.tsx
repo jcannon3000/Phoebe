@@ -23,9 +23,7 @@ const FAINT = "rgba(143,175,150,0.55)";
 const BUTTON_BG = "#2D5E3F";
 const SPACE_GROTESK = "'Space Grotesk', system-ui, sans-serif";
 
-// Compline is beta-only (see /api/office/compline server gate) and the
-// public /pray surface is unauthenticated — so it's not offered here.
-// The two choices remain Office and Devotion.
+// This surface offers two choices, Office and Devotion.
 type Choice = "office" | "devotion";
 
 // Same 14:00 cutoff the Daily Office / Devotion pickers use, so the

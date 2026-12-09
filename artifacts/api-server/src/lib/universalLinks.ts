@@ -79,6 +79,8 @@ export const UNIVERSAL_LINK_PATHS: readonly string[] = [
   "/visio",
   "/examen",
   "/novena",
+  "/reading-plan",
+  "/reading-plan/*",
   "/vts-reading",
   "/contemplation",
   "/contemplation*",
