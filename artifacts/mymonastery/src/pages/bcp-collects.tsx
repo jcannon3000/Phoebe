@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MenuHub } from "@/components/MenuHub";
+import { BcpTextReader } from "@/components/BcpTextReader";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { BCP_COLLECTS, localizeBcpCollect } from "@/lib/bcp-collects";
 import { apiRequest } from "@/lib/queryClient";
@@ -40,12 +41,25 @@ const CARD_BG = "rgba(9,26,16, 0.297)";
 const CARD_BORDER = "rgba(46,107,64,0.38)";
 
 type Row = { key: string; group: string; title: string; text: string; ref: string | null };
+
+/** The collect's opening words, under its title in the list — the same shape
+ *  Prayers uses, so the two BCP lists read alike. */
+function teaser(text: string, max = 90): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const stop = cut.lastIndexOf(" ");
+  return `${(stop > 40 ? cut.slice(0, stop) : cut).trimEnd()}…`;
+}
 type Section = { season: string; collects: Array<{ key: string; title: string; text: string; bcpReference: string | null }> };
 
 export default function BcpCollectsPage() {
   const { i18n, t } = useTranslation();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  /** The collect being read, by row key — the third level (owner, 2026-12-09:
+   *  "And same thing with the collects"). */
+  const [reading, setReading] = useState<string | null>(null);
   const [sections, setSections] = useState<Section[] | null>(null);
   const [todayKey, setTodayKey] = useState<string | null>(null);
 
@@ -152,7 +166,23 @@ export default function BcpCollectsPage() {
     </div>
   );
 
-  // ── A single group, opened ────────────────────────────────────────────────
+  // ── One collect, read on its own ──────────────────────────────────────────
+  const readingRow = reading ? rows.find((r) => r.key === reading) ?? null : null;
+  if (readingRow) {
+    return (
+      <BcpTextReader
+        title={readingRow.title}
+        emoji="📜"
+        eyebrow={readingRow.group}
+        backLabel={open ?? t("bcp_collects.title")}
+        onBack={() => setReading(null)}
+        text={readingRow.text}
+        footnote={readingRow.ref ?? undefined}
+      />
+    );
+  }
+
+  // ── A single group, opened: its collects BY NAME ──────────────────────────
   if (open) {
     const list = byGroup.get(open) ?? [];
     return (
@@ -162,8 +192,14 @@ export default function BcpCollectsPage() {
         subtitle={t("bcp_collects.collects_count", { count: list.length })}
         backLabel={t("bcp_collects.title")}
         onBack={() => setOpen(null)}
-        groups={[]}
-        headerSlot={<div>{list.map((r) => <CollectCard key={r.key} r={r} />)}</div>}
+        groups={[{
+          items: list.map((r) => ({
+            emoji: "📜",
+            label: r.title,
+            sub: teaser(r.text),
+            onClick: () => setReading(r.key),
+          })),
+        }]}
       />
     );
   }
@@ -193,12 +229,41 @@ export default function BcpCollectsPage() {
                   {t("bcp_collects.no_results", { query })}
                 </p>
               ) : (
-                results.map((r) => <CollectCard key={r.key} r={r} eyebrow={r.group} />)
+                results.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    onClick={() => setReading(r.key)}
+                    style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
+                  >
+                    <FrostLayers border={CARD_BORDER} />
+                    <span style={{ position: "relative", display: "block" }}>
+                      <span style={{ display: "block", fontSize: 9.5, fontWeight: 700, color: FAINT, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 6, fontFamily: FONT }}>
+                        {r.group}
+                      </span>
+                      <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: WARM, fontFamily: FONT, lineHeight: "22px" }}>
+                        {r.title}
+                      </span>
+                      <span style={{ display: "block", fontSize: 13, color: "#C8D4C0", fontFamily: FONT, lineHeight: "20px", marginTop: 4 }}>
+                        {teaser(r.text)}
+                      </span>
+                    </span>
+                  </button>
+                ))
               )}
             </div>
           ) : (
+            /* Today's collect stays in full — it is the one you came for. A
+               tap opens it in the reader, so it can be sized like the rest
+               (owner, 2026-12-09). */
             today && (
-              <div style={{ marginTop: 18 }}>
+              <div
+                style={{ marginTop: 18, cursor: "pointer" }}
+                onClick={() => setReading(today.key)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setReading(today.key); } }}
+              >
                 <CollectCard r={today} eyebrow="Today" />
               </div>
             )

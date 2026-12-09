@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { MenuHub } from "@/components/MenuHub";
-import { FrostLayers, frostBox } from "@/components/FrostRing";
+import { BcpTextReader } from "@/components/BcpTextReader";
 import { boundedFetch } from "@/lib/boundedFetch";
 import { isOnline } from "@/lib/offline";
 import { useAuth } from "@/hooks/useAuth";
@@ -32,7 +32,6 @@ const SAGE = "#8FAF96";
 const FAINT = "rgba(143,175,150,0.55)";
 const FONT = "'Space Grotesk', system-ui, sans-serif";
 const SERIF = "Georgia, 'Times New Roman', serif";
-const CARD_BG = "rgba(9,26,16, 0.297)";
 const CARD_BORDER = "rgba(46,107,64,0.38)";
 
 type Psalm = {
@@ -193,54 +192,52 @@ export default function BcpPsalterPage() {
   // ── One psalm, read in full ───────────────────────────────────────────────
   const opened = open === null ? null : psalms.find((p) => p.number === open) ?? null;
   if (opened) {
+    /**
+     * The verses keep their own shape — numbered, with the second half-line
+     * indented, which is what makes a psalm a psalm on the page. Only the
+     * chrome changes: BcpTextReader supplies the frosted card, the aA in the
+     * title corner and the scaled column, so this reads at the size the
+     * office does (owner, 2026-12-09: "And also with the Psalter, even though
+     * the way that they're displayed is okay, but when you click on it, and
+     * make sure the UI is right").
+     */
     return (
-      <MenuHub
+      <BcpTextReader
         title={t("psalter.psalm_n", { n: opened.number })}
+        emoji="📜"
         subtitle={`${opened.title} · ${opened.bcpRef}`}
         backLabel={t("psalter.title")}
         onBack={() => setOpen(null)}
-        groups={[]}
-        headerSlot={
-          <div style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "18px 18px 20px" }}>
-            <FrostLayers border={CARD_BORDER} />
-            <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 14 }}>
-              {parsePsalmContent(opened.content).map((v, i) => (
-                <div key={i} style={{ display: "flex", gap: 10 }}>
-                  <span
+        footnote={t("psalter.modal_footer")}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {parsePsalmContent(opened.content).map((v, i) => (
+            <div key={i} style={{ display: "flex", gap: 10 }}>
+              <span
+                style={{
+                  flex: "0 0 auto", minWidth: 22, color: FAINT, fontSize: 12,
+                  fontFamily: FONT, lineHeight: "26px", fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {v.number}
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {v.lines.map((ln, li) => (
+                  <p
+                    key={li}
                     style={{
-                      flex: "0 0 auto", minWidth: 22, color: FAINT, fontSize: 12,
-                      fontFamily: FONT, lineHeight: "26px", fontVariantNumeric: "tabular-nums",
+                      fontSize: 15, lineHeight: "26px", color: "#C8D4C0", margin: 0,
+                      paddingLeft: ln.indented ? 20 : 0, fontFamily: SERIF,
                     }}
                   >
-                    {v.number}
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    {v.lines.map((ln, li) => (
-                      <p
-                        key={li}
-                        style={{
-                          fontSize: 15, lineHeight: "26px", color: "#C8D4C0", margin: 0,
-                          paddingLeft: ln.indented ? 20 : 0, fontFamily: SERIF,
-                        }}
-                      >
-                        {ln.text}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                    {ln.text}
+                  </p>
+                ))}
+              </div>
             </div>
-            <p
-              style={{
-                position: "relative", fontSize: 11, fontStyle: "italic", color: "rgba(143,175,150,0.4)",
-                margin: "20px 0 0", paddingTop: 14, borderTop: `1px solid rgba(46,107,64,0.12)`,
-              }}
-            >
-              {t("psalter.modal_footer")}
-            </p>
-          </div>
-        }
-      />
+          ))}
+        </div>
+      </BcpTextReader>
     );
   }
 

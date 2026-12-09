@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { MenuHub } from "@/components/MenuHub";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { BCP_PRAYERS, localizeBcpPrayer } from "@/lib/bcp-prayers";
+import { BcpTextReader } from "@/components/BcpTextReader";
 
 /**
  * PRAYERS — the Book of Common Prayer's Prayers and Thanksgivings (pp. 810-841).
@@ -15,10 +16,14 @@ import { BCP_PRAYERS, localizeBcpPrayer } from "@/lib/bcp-prayers";
  * rows, the isolate/--app-dvh backdrop and the whole-pixel type (owner,
  * 2026-12-07: "these are not current").
  *
- * The prayer is the page, so a category opens into its prayers in full rather
- * than a list of titles that each need another tap. That also retires the
- * modal this page used to raise, which animated in on translateY(40px) —
- * nothing here may rise.
+ * THREE LEVELS, not two (owner, 2026-12-09: "instead of just having a thing
+ * where you scroll through all the things, how about you just have a list ...
+ * you click on it, then that goes to a slide"). A category used to open into
+ * every prayer in it, stacked, which meant scrolling past the ones you did
+ * not want to reach the one you did. It opens into their TITLES now, and a
+ * title opens the prayer alone, at a size you choose (components/
+ * BcpTextReader). Both levels are states of this page — the modal this page
+ * once raised animated in on translateY(40px), and nothing here may rise.
  */
 
 // MenuHub's own values, so a card here and a card there are the same card.
@@ -28,6 +33,19 @@ const FAINT = "rgba(143,175,150,0.55)";
 const FONT = "'Space Grotesk', system-ui, sans-serif";
 const CARD_BG = "rgba(9,26,16, 0.297)";
 const CARD_BORDER = "rgba(46,107,64,0.38)";
+
+/**
+ * The prayer's opening words, for the row under its title — enough to tell two
+ * "For the Parish"es apart without turning the list back into the stack of
+ * full texts it replaced.
+ */
+function teaser(text: string, max = 90): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const stop = cut.lastIndexOf(" ");
+  return `${(stop > 40 ? cut.slice(0, stop) : cut).trimEnd()}…`;
+}
 
 const CATEGORY_EMOJI: Record<string, string> = {
   "For the Church": "⛪",
@@ -54,6 +72,8 @@ export default function BcpIntercessionsPage() {
   const { i18n, t } = useTranslation();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  /** The prayer being read, by row key — the third level. */
+  const [reading, setReading] = useState<string | null>(null);
 
   const rows = useMemo<Row[]>(
     () =>
@@ -86,22 +106,6 @@ export default function BcpIntercessionsPage() {
     ? rows.filter((r) => r.title.toLowerCase().includes(q) || r.text.toLowerCase().includes(q))
     : [];
 
-  const PrayerCard = ({ r, eyebrow }: { r: Row; eyebrow?: string }) => (
-    <div style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "16px 18px", marginBottom: 12 }}>
-      <FrostLayers border={CARD_BORDER} />
-      <div style={{ position: "relative" }}>
-        {eyebrow && (
-          <p style={{ fontSize: 9.5, fontWeight: 700, color: FAINT, textTransform: "uppercase", letterSpacing: "0.14em", margin: "0 0 6px" }}>
-            {eyebrow}
-          </p>
-        )}
-        <h2 style={{ fontSize: 17, fontWeight: 700, color: WARM, fontFamily: FONT, margin: "0 0 8px", lineHeight: "24px" }}>
-          {r.title}
-        </h2>
-        <p style={{ fontSize: 15, lineHeight: "26px", color: "#C8D4C0", margin: 0, whiteSpace: "pre-line" }}>{r.text}</p>
-      </div>
-    </div>
-  );
 
   // SIXTEEN PIXELS. Below 16 iOS Safari zooms the page on focus and does not
   // zoom back; this field was 14 (text-sm) until 2026-12-07.
@@ -135,6 +139,26 @@ export default function BcpIntercessionsPage() {
     </div>
   );
 
+  /**
+   * THE PRAYER ITSELF — reachable from the category list and from a search
+   * result, so the row found by searching behaves like the row found by
+   * browsing. Back goes where it came from: a search result returns to the
+   * search, not to a category the reader never opened.
+   */
+  const readingRow = reading ? rows.find((r) => r.key === reading) ?? null : null;
+  if (readingRow) {
+    return (
+      <BcpTextReader
+        title={readingRow.title}
+        emoji={CATEGORY_EMOJI[readingRow.group] ?? "🙏🏽"}
+        eyebrow={readingRow.group}
+        backLabel={open ?? t("bcp_intercessions.title")}
+        onBack={() => setReading(null)}
+        text={readingRow.text}
+      />
+    );
+  }
+
   if (open) {
     const list = byGroup.get(open) ?? [];
     return (
@@ -144,8 +168,16 @@ export default function BcpIntercessionsPage() {
         subtitle={t("bcp_intercessions.prayers_count", { count: list.length })}
         backLabel={t("bcp_intercessions.title")}
         onBack={() => setOpen(null)}
-        groups={[]}
-        headerSlot={<div>{list.map((r) => <PrayerCard key={r.key} r={r} />)}</div>}
+        groups={[{
+          items: list.map((r) => ({
+            emoji: CATEGORY_EMOJI[r.group] ?? "🙏🏽",
+            label: r.title,
+            // The prayer's own first words, so a title like "For the Parish"
+            // is not the only thing to choose by.
+            sub: teaser(r.text),
+            onClick: () => setReading(r.key),
+          })),
+        }]}
       />
     );
   }
@@ -167,7 +199,27 @@ export default function BcpIntercessionsPage() {
                   {t("bcp_intercessions.no_results", { query })}
                 </p>
               ) : (
-                results.map((r) => <PrayerCard key={r.key} r={r} eyebrow={r.group} />)
+                results.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    onClick={() => setReading(r.key)}
+                    style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
+                  >
+                    <FrostLayers border={CARD_BORDER} />
+                    <span style={{ position: "relative", display: "block" }}>
+                      <span style={{ display: "block", fontSize: 9.5, fontWeight: 700, color: FAINT, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 6, fontFamily: FONT }}>
+                        {r.group}
+                      </span>
+                      <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: WARM, fontFamily: FONT, lineHeight: "22px" }}>
+                        {r.title}
+                      </span>
+                      <span style={{ display: "block", fontSize: 13, color: "#C8D4C0", fontFamily: FONT, lineHeight: "20px", marginTop: 4 }}>
+                        {teaser(r.text)}
+                      </span>
+                    </span>
+                  </button>
+                ))
               )}
             </div>
           )}
