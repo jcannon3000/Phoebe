@@ -18,11 +18,6 @@ import { apiRequest, ApiError } from "@/lib/queryClient";
 import { enqueueWrite } from "@/lib/writeOutbox";
 import { searchCatalog, KIND_EMOJI, type SearchResult } from "@/lib/sacredLibrary";
 import { openExternal } from "@/lib/openExternal";
-import { canEmbedVideoHere, openVideoInReader, videoPath, youtubeIdFrom } from "@/lib/videoEmbed";
-import { setAfterReader } from "@/lib/afterReader";
-import { findCatalogueTrack, trackLoggedAs } from "@/lib/youtubeCatalogues";
-import { findHymnByLog, hymnVideoSleeve } from "@/lib/hymnsCatalogue";
-import { trackArtwork } from "@/lib/trackArtwork";
 import { hasAppleMusicNative, playAppleMusicNative, pauseAppleMusicNative, resumeAppleMusicNative, stopAppleMusicNative, hasAppleMusicCollectionNative, playAppleMusicCollectionNative } from "@/lib/appleMusicNative";
 import { appleMusicFeaturesReady, enableAppleMusic, APPLE_MUSIC_EVENT } from "@/lib/appleMusicFeatures";
 import { getMusicService, setMusicService, MUSIC_SERVICES, MUSIC_SERVICE_EVENT, type MusicService } from "@/lib/musicService";
@@ -40,17 +35,23 @@ import { isDeviceLocalGuest } from "@/lib/guestFlag";
 // + how, and mark it done for the day. No timer and no goal; every entry is
 // kept in a local log.
 //
-// IT PLAYS NOW (owner, 2026-09-18: "we want them to be able to playback now",
-// "get rid of the journal ristriction"). Tapping a recent listen, or a song in
-// the search, starts it through the listener's OWN Apple Music subscription —
-// see lib/appleMusicNative and PhoebeMusicPlugin.swift. Everything about that
-// is additive: with no native plugin, no subscription, or no permission, the
-// tap opens the service exactly as it did when this was a log-only practice,
-// and typed free text is still logged as typed.
+// LATELY FILLS THE LOG, IT DOES NOT PLAY (owner, 2026-12-09: "When you click
+// a past song ... don't have it open it in YouTube. Have it go to the log page
+// and then confirm that's what you want to log"). A tap on a recent carries
+// the title to the log slide, which names it back and asks; the deck's "Log
+// it" is the yes. See logRecent.
 //
-// This reverses the older rule that the recents were deliberately inert so the
-// song would "come to you" rather than be picked off a menu. The owner asked
-// for the menu. The invitation on the LISTEN beat still comes first.
+// That has swung twice. The recents were first deliberately inert, so the song
+// would "come to you" rather than be picked off a menu; then the owner asked
+// for the menu (2026-09-18 "if they tap a song in recents it would start
+// playing", 2026-09-28 "have it go to the youtube player not the logger"); now
+// the menu is a log, not a player. The invitation on the LISTEN beat still
+// comes first, and the catalogues are still a pill away for anyone who wants
+// to hear something again.
+//
+// In-app playback is dead code either way: canPlayInApp is a hard false since
+// 2026-09-19 ("take out all the new music features other than the hymn
+// catalogue"), so the Apple Music paths below never run.
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -208,6 +209,14 @@ export default function ListeningPage() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [picked, setPicked] = useState(false);
+  /**
+   * The title carried in from a tap on Lately, so the log slide can ASK
+   * rather than assume (owner, 2026-12-09: "go to the log page and then
+   * confirm that's what you want to log"). Cleared the moment the field is
+   * edited or the log is written -- the question only stands while the answer
+   * is still the song they tapped.
+   */
+  const [logFromRecent, setLogFromRecent] = useState("");
   // Whether the search field is focused — drives the recents list that shows
   // before any catalog search (your own recent listens, one tap to refill).
   const [searchFocused, setSearchFocused] = useState(false);
@@ -363,7 +372,7 @@ export default function ListeningPage() {
      * THE MUSIC OPENED SOMEWHERE ELSE — so this beat is done, and the log is
      * next, already filled in by chooseResult (owner, 2026-09-18: "when i click
      * a piece of music and it opens in another place, its supposed to still
-     * advance to the log with that autofilled"). playRecent always did this;
+     * advance to the log with that autofilled"). The recents path always did this;
      * this path opened the service and simply stayed where it was.
      */
     const openElsewhere = () => {
@@ -389,111 +398,25 @@ export default function ListeningPage() {
   }
 
   /**
-   * Play something listened to before. A logged entry keeps only the TEXT of
-   * what it was ("Morning Has Broken — Cat Stevens"), never a catalog id, so
-   * the id has to be looked up again — which is a round trip, and therefore
-   * only worth taking on a build that can actually play. On the web this fills
-   * the log and stops, exactly as tapping a recent always has.
+   * TAPPING A PAST LISTEN GOES TO THE LOG (owner, 2026-12-09: "When you click
+   * a past song ... don't have it open it in YouTube. Have it go to the log
+   * page and then confirm that's what you want to log").
+   *
+   * This reverses 2026-09-28, when a recent that matched one of our
+   * catalogues opened the YouTube player instead. Lately is a record of what
+   * you have already sat with, and the thing you usually want from it is to
+   * say "that again, today" -- not to be handed four minutes of video before
+   * the practice will let you write one line. Anyone who does want to hear it
+   * again has the catalogues, a pill away on the same slide.
+   *
+   * It fills the log rather than writing it: `logFromRecent` makes the next
+   * slide ask out loud whether this is the thing to keep, and the deck's own
+   * "Log it" is the yes. Nothing is recorded by the tap itself.
    */
-  function playRecent(r: { what: string; artworkUrl?: string; medium: ListeningMedium }) {
-    /**
-     * IT MAY BE ONE OF OURS. A row logged from a catalogue reads back to the
-     * track it came from, and that track can simply be played again (owner,
-     * 2026-09-19: "If one of these is from the catalogue if they hit it it
-     * should open the browser page"). The same door the catalogue page uses:
-     * inline where YouTube will embed, in the reader where it will not, and
-     * the log written by whichever close follows.
-     */
-    const known = findCatalogueTrack(r.what);
-    const knownId = known?.track.youtubeId ?? null;
-    if (known && knownId) {
-      const { catalogue, track } = known;
-      const logAs = trackLoggedAs(track);
-      const sleeve = {
-        title: track.title, eyebrow: catalogue.videoEyebrow, sub: track.artist, logAs,
-        art: trackArtwork(catalogue.path, track.n),
-      };
-      if (canEmbedVideoHere()) { setLocation(videoPath(knownId, { ...sleeve, from: catalogue.path })); return; }
-      if (openVideoInReader(videoPath(knownId, sleeve))) {
-        setAfterReader("/listening?lift=1", logAs, sleeve.art);
-        return;
-      }
-      openExternal(`https://www.youtube.com/watch?v=${knownId}`, { system: true });
-      return;
-    }
-    /**
-     * OR A HYMN (owner, 2026-09-28: "When you click a past song on audio
-     * divina, have it go to the youtube player not the logger"). The hymnal
-     * is its own table, which findCatalogueTrack never reads — so a hymn
-     * logged from /hymns came back here as unknown and dropped to the log.
-     * The same door /hymns plays through, with the same sleeve.
-     */
-    const hymn = findHymnByLog(r.what);
-    const hymnVid = hymn ? youtubeIdFrom(hymn.youtubeUrl) : null;
-    if (hymn && hymnVid) {
-      const sleeve = hymnVideoSleeve(hymn);
-      if (canEmbedVideoHere()) { setLocation(videoPath(hymnVid, { ...sleeve, from: "/hymns" })); return; }
-      if (openVideoInReader(videoPath(hymnVid, sleeve))) {
-        setAfterReader("/listening?lift=1", sleeve.logAs);
-        return;
-      }
-      openExternal(hymn.youtubeUrl!, { system: true });
-      return;
-    }
+  function logRecent(r: { what: string; artworkUrl?: string; medium: ListeningMedium }) {
     chooseRecent(r);
-    /**
-     * NOT ONE OF OURS — typed in, or picked from search — so there is no
-     * recording to play in Phoebe. Still YouTube, not the log (owner,
-     * 2026-09-28): YouTube's own search for what was logged, and the log
-     * behind it already filled in by chooseRecent for when they come back.
-     */
-    if (!canPlayInApp && r.what?.trim()) {
-      openExternal(`https://www.youtube.com/results?search_query=${encodeURIComponent(r.what.trim())}`, { system: true });
-      setDeckStep(logStep);
-      return;
-    }
-    // Owner, 2026-09-18: "if they are listening in app do a player, if they are
-    // not go to the log screen and autofill it". Two outcomes, no third: either
-    // Phoebe is holding the music and this beat becomes the player, or the
-    // music is somewhere else and there is nothing left to do here but write it
-    // down — so it goes straight to the log, already filled in by chooseRecent.
-    const playable = service === "apple" ? playableNow() : false;
-    if (playable === false) { setDeckStep(logStep); return; }
-    void (async () => {
-      if (!(await playable)) { setDeckStep(logStep); return; }
-      const hits = await searchCatalog(r.what).catch(() => [] as SearchResult[]);
-      /**
-       * WHAT WAS LOGGED, not merely the first song (owner, 2026-09-19: "If
-       * they are listening to an album it needs to start with track 1"). A
-       * pick is logged as "Title — Artist"; the hit that reads back the same
-       * is the thing itself — an EP logged from search plays as the EP, from
-       * its first track. Only when nothing matches does the first song stand
-       * in, as before.
-       */
-      const norm = (x: string) => x.trim().toLowerCase();
-      const asLogged = hits.find((h) => h.service === "apple" && h.appleId
-        && norm(h.subtitle ? `${h.title} — ${h.subtitle}` : h.title) === norm(r.what));
-      const song = asLogged ?? hits.find((h) => h.service === "apple" && h.kind === "song" && h.appleId);
-      const collection = song && song.kind !== "song" ? song.kind : null;
-      // Left mid-lookup: don't start anything, and make sure nothing slipped
-      // past the unmount stop.
-      if (!aliveRef.current) { void stopAppleMusicNative(); return; }
-      const played = song?.appleId
-        ? collection
-          ? hasAppleMusicCollectionNative()
-            && await playAppleMusicCollectionNative(collection, song.appleId, { shuffle: false, repeatAll: false })
-          : await playAppleMusicNative(song.appleId)
-        : false;
-      if (song?.appleId && played) {
-        if (!aliveRef.current) { void stopAppleMusicNative(); return; }
-        // The catalogue hit knows the cover even when the logged row didn't.
-        if (song.artworkUrl) setArtworkUrl(song.artworkUrl);
-        setNowPlaying({ id: song.appleId, title: r.what });
-        setPaused(false);
-        return;
-      }
-      setDeckStep(logStep);
-    })();
+    setLogFromRecent(r.what.trim());
+    setDeckStep(logStep);
   }
 
   /**
@@ -706,7 +629,7 @@ export default function ListeningPage() {
     markPracticeDoneToday("listening");
     // The local day-log, so the entry is visible before the server has it.
     saveListeningEntry({ minutes: 0, songs: 1, medium, what: what.trim(), artworkUrl });
-    setQuery(""); setWhat(""); setArtworkUrl(""); setPicked(false);
+    setQuery(""); setWhat(""); setArtworkUrl(""); setPicked(false); setLogFromRecent("");
     setLogAnother(false);
     /**
      * IT DOES NOT LEAVE. This is the middle of the practice, not the end.
@@ -1257,7 +1180,7 @@ export default function ListeningPage() {
                         <button
                           key={e.id}
                           type="button"
-                          onClick={() => playRecent({ what: e.what, artworkUrl: e.artworkUrl, medium: e.medium })}
+                          onClick={() => logRecent({ what: e.what, artworkUrl: e.artworkUrl, medium: e.medium })}
                           className="active:scale-[0.99]"
                           style={{
                             display: "flex", alignItems: "center", gap: 10, width: "100%",
@@ -1556,8 +1479,28 @@ export default function ListeningPage() {
                       the deck leads with one, and this one led with a caption
                       in 10px caps. */}
                   <h1 className="text-[26px] font-bold leading-tight mb-4" style={{ color: WARM, fontFamily: SPACE_GROTESK, letterSpacing: "-0.02em" }}>
-                    What did you listen to?
+                    {logFromRecent
+                      ? (alreadyLoggedThis ? "You've already kept this today" : "Keep this again?")
+                      : "What did you listen to?"}
                   </h1>
+                  {/**
+                    * THE CONFIRMATION (owner, 2026-12-09: "go to the log page
+                    * and then confirm that's what you want to log"). A tap on
+                    * Lately fills the field, which on its own is a form that
+                    * looks already answered -- so the slide names the song back
+                    * and the deck's "Log it" is the yes. Editing the field
+                    * clears this and the heading returns to the question.
+                    *
+                    * When it is already in today's log the heading says so and
+                    * the pill reads "Continue", so nobody writes the row twice.
+                    */}
+                  {logFromRecent && (
+                    <p className="text-[14px] mb-3" style={{ color: SAGE, fontFamily: SPACE_GROTESK, lineHeight: 1.5 }}>
+                      {alreadyLoggedThis
+                        ? <>“{logFromRecent}” is already in today's log — carry on, or change it below.</>
+                        : <>Log “{logFromRecent}” as today's listening, or change it below.</>}
+                    </p>
+                  )}
                   {/**
                     * OFFLINE THE SEARCH CANNOT ANSWER, BUT THE LOG STILL CAN
                     * (owner, 2026-09-06: "on the logging page, if they are
@@ -1578,7 +1521,7 @@ export default function ListeningPage() {
                   )}
                   <input
                     value={query}
-                    onChange={(e) => { setQuery(e.target.value); setPicked(false); setWhat(e.target.value); setArtworkUrl(""); }}
+                    onChange={(e) => { setQuery(e.target.value); setPicked(false); setWhat(e.target.value); setArtworkUrl(""); setLogFromRecent(""); }}
                     onFocus={() => setSearchFocused(true)}
                     onBlur={() => window.setTimeout(() => setSearchFocused(false), 150)}
                     placeholder={online ? "Search a song, album, or artist…" : "What did you listen to?"}
