@@ -82,8 +82,15 @@ const SPACE_GROTESK = "'Space Grotesk', system-ui, sans-serif";
 // Remembers the last sit length chosen in the Begin dropdown so it
 // defaults back to it on the next visit.
 const LAST_MIN_KEY = "phoebe:contemplation-last-min";
-/** The catalogue last sat with, so the choice is still there tomorrow. */
-const LAST_SIT_MUSIC_KEY = "phoebe:contemplation-sit-music";
+/**
+ * The music choice is deliberately NOT remembered (owner, 2026-12-09: "it
+ * should normally not have it"). Silence is what a sit is; music is something
+ * you ask for, each time, for that sit. A remembered catalogue meant a person
+ * who tried Taizé once found every later sit singing at them unasked -- the
+ * practice changed by a setting they had forgotten making. The key below is
+ * only cleared, to retire choices the earlier build saved.
+ */
+const RETIRED_SIT_MUSIC_KEY = "phoebe:contemplation-sit-music";
 
 type Stats = {
   todaySeconds: number; todayCount: number; todayDays: number;
@@ -543,21 +550,18 @@ export default function ContemplationPage() {
    * SIT WITH THE MUSIC PLAYING (owner, 2026-12-07: "a meditation timer that
    * has the timer in the top third and youtube videos in the bottom third").
    *
-   * One of the five music catalogues, by PATH, or "" for silence — which stays
-   * the default, because a prayer app whose timer started playing music
-   * unasked would have changed the practice rather than offered something.
-   * Remembered, so someone who sits to Taizé does not re-choose it every day.
+   * One of the five music catalogues, by PATH, or "" for silence — which is
+   * ALWAYS where this starts, on every visit, because a prayer app whose timer
+   * played music unasked would have changed the practice rather than offered
+   * something. Not persisted: see RETIRED_SIT_MUSIC_KEY.
    */
-  const [sitMusicPath, setSitMusicPath] = useState<string>(() => {
-    try {
-      const v = localStorage.getItem(LAST_SIT_MUSIC_KEY) ?? "";
-      return MUSIC_CATALOGUES.some((c) => c.path === v) ? v : "";
-    } catch { return ""; }
-  });
-  const chooseSitMusic = (path: string) => {
-    setSitMusicPath(path);
-    try { localStorage.setItem(LAST_SIT_MUSIC_KEY, path); } catch { /* private mode */ }
-  };
+  const [sitMusicPath, setSitMusicPath] = useState<string>("");
+  const chooseSitMusic = (path: string) => setSitMusicPath(path);
+  // Drop what the earlier build remembered, so nobody's saved catalogue sits
+  // waiting to play on an upgrade.
+  useEffect(() => {
+    try { localStorage.removeItem(RETIRED_SIT_MUSIC_KEY); } catch { /* private mode */ }
+  }, []);
   // Offered only where YouTube will really embed (lib/videoEmbed: the page
   // needs a real http(s) origin). A row that chose music the sit then could
   // not play would be worse than no row.

@@ -73,6 +73,9 @@ const SPACE_GROTESK = "'Space Grotesk', system-ui, sans-serif";
 // Preset minute lengths + a custom entry, per product direction.
 const PRESETS = [1, 3, 5, 10, 15, 20] as const;
 
+// How long the antiphon holds the screen before the silence begins on its own.
+const ANTIPHON_HOLD_SECONDS = 5;
+
 function mmss(totalSeconds: number): string {
   const s = Math.max(0, Math.round(totalSeconds));
   const m = Math.floor(s / 60);
@@ -964,6 +967,28 @@ export function ContemplationTimer({
     startSilence(silenceMinRef.current);
   }
 
+  /**
+   * THE ANTIPHON CONTINUES ITSELF (owner, 2026-12-09: "instead of amen after
+   * the antiphone, have it say continue, have it auto advance after 5 seconds").
+   *
+   * Five seconds is a read, not a wait: long enough for one line, short enough
+   * that nobody has to ask the screen for permission to pray. The pill stays
+   * put for anyone who reads faster, and tapping it starts the silence now --
+   * the cleanup clears this timer, so the bell can't ring twice.
+   *
+   * Guarded on phaseRef, not just the dep, because startSilence is also
+   * reachable from the pill in the same tick.
+   */
+  useEffect(() => {
+    if (phase !== "opening") return;
+    const t = window.setTimeout(() => {
+      if (phaseRef.current !== "opening") return;
+      startSilence(pendingSilenceMinRef.current);
+    }, ANTIPHON_HOLD_SECONDS * 1000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   // The "End" pill. Before the bell → log the elapsed time (early end).
   // After the bell → log the full goal plus the overtime they kept
   // sitting, so the extra minutes count toward their contemplation time.
@@ -1156,7 +1181,7 @@ export function ContemplationTimer({
                 className="rounded-full px-9 py-3.5 text-sm font-medium tracking-wide transition-opacity hover:opacity-90 active:scale-[0.98] mt-9 self-start"
                 style={{ background: "#2D5E3F", color: WARM, border: "1px solid rgba(46,107,64,0.7)", fontFamily: SPACE_GROTESK, cursor: "pointer" }}
               >
-                {t("contemplation.antiphon_amen", { defaultValue: "Amen" })}
+                {t("contemplation.antiphon_continue", { defaultValue: "Continue" })}
               </button>
             </motion.div>
           )}
