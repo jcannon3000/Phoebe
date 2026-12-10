@@ -3,13 +3,14 @@ import { useLocation, useSearch } from "wouter";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { openOfficeReading } from "@/lib/openExternal";
-import { markStudyStepDone, PART_TITLE, STUDY_STEPS, studyHaptic } from "@/lib/studyWeek";
+import { markStudyStepDone, PART_TITLE, studyHaptic, useStudyWeek, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
+import { useAuth } from "@/hooks/useAuth";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
 const FONT = "'Space Grotesk', sans-serif";
 
-type Slide = { kind: "intro" | "word" | "study" | "done" };
+type Slide = { kind: "intro" | "word" | "study" | "life" | "done" };
 
 /**
  * A READING DAY OF THE STUDY WEEK (owner, 2026-12-10: "just like how lectio
@@ -29,22 +30,37 @@ export default function StudyReadPage() {
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const sundayDate = params.get("date") || "";
   const part = (params.get("part") || "big") as StudyPartKey;
+  const saintMd = params.get("saint");
+  const { user } = useAuth();
+  const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
 
   const { data: study } = useBibleStudy(sundayDate || null);
-  const step = STUDY_STEPS.find((s) => s.kind === "read" && s.part === part)!;
+  const week = useStudyWeek(sundayDate || null);
+  // This day of the plan: a saint's, or one part of the study.
+  const day: PlanDay | null = week.plan?.days.find((d) => (saintMd
+    ? d.kind === "saint" && d.saint?.md === saintMd
+    : d.kind !== "saint" && d.kind !== "quiz" && d.part === part)) ?? null;
+  const saint = saintMd ? day?.saint ?? null : null;
+  // A "both" day (and a saint's) goes on to its quiz once the reading is done.
+  const thenQuiz = !!saintMd || params.get("then") === "quiz" || day?.kind === "both";
+  const quizDay: PlanDay | null = saintMd ? day : (thenQuiz ? day : week.plan?.days.find((d) => d.kind === "quiz" && d.part === part) ?? null);
+  const quizLocked = !!quizDay && !!sundayDate && isQuizLocked(sundayDate, quizDay, isAdmin);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
   const wordRef = study?.wordRef ?? null;
-  const wordUrl = wordRef ? bibleUrl(wordRef) : null;
+  const wordUrl = !saintMd && wordRef ? bibleUrl(wordRef) : null;
 
-  const slides: Slide[] = useMemo(() => [
-    { kind: "intro" },
-    ...(wordUrl ? [{ kind: "word" as const }] : []),
-    { kind: "study" },
-    { kind: "done" },
-  ], [wordUrl]);
+  const slides: Slide[] = useMemo(() => saintMd
+    ? [{ kind: "intro" }, { kind: "life" }, { kind: "done" }]
+    : [
+      { kind: "intro" },
+      ...(wordUrl ? [{ kind: "word" as const }] : []),
+      { kind: "study" },
+      { kind: "done" },
+    ], [wordUrl, saintMd]);
   const [i, setI] = useState(0);
   const total = slides.length;
   const label = (n: number) => `${n + 1} of ${total}`;
+  const officeTitle = saintMd ? "Saint of the Day" : "Bible Study";
 
   /** Open a reading beat in the same tick as the tap (web popup rules). */
   const openFor = (n: number) => {
@@ -58,9 +74,12 @@ export default function StudyReadPage() {
       const next = nextSlide?.kind === "study" && study && studyPart
         ? { url: studyPartUrl(study, studyPart), slideLabel: label(n + 1), sectionLabel: PART_TITLE[part] }
         : undefined;
-      openOfficeReading(wordUrl, { officeTitle: "Bible Study", slideLabel: label(n), sectionLabel: "The Word", next });
+      openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: "The Word", next });
     } else if (s.kind === "study" && study && studyPart) {
-      openOfficeReading(studyPartUrl(study, studyPart), { officeTitle: "Bible Study", slideLabel: label(n), sectionLabel: PART_TITLE[part] });
+      openOfficeReading(studyPartUrl(study, studyPart), { officeTitle, slideLabel: label(n), sectionLabel: PART_TITLE[part] });
+    } else if (s.kind === "life" && saint) {
+      // Forward Movement's own page, as the feast-day card opens it.
+      openOfficeReading(saint.url, { officeTitle, slideLabel: label(n), sectionLabel: "Their life" });
     }
   };
   const goTo = (n: number) => {
@@ -87,22 +106,34 @@ export default function StudyReadPage() {
       window.removeEventListener("phoebe:office-next-in-place", movedOn);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slides, study, studyPart]);
+  }, [slides, study, studyPart, saint]);
 
+  const quizHref = saintMd
+    ? `/study-quiz?date=${sundayDate}&saint=${saintMd}`
+    : `/study-quiz?date=${sundayDate}&part=${part}`;
   const finish = () => {
-    markStudyStepDone(sundayDate, step.key);
+    // The reading is marked as read; the day itself is kept by its quiz.
+    if (!saintMd) markStudyStepDone(sundayDate, `${part}-read`);
+    if (thenQuiz && !quizLocked) {
+      studyHaptic("light");
+      setLocation(quizHref);
+      return;
+    }
     studyHaptic("success");
     setLocation("/study-week");
   };
 
   const slide = slides[i]!;
-  const nextQuizDay = STUDY_STEPS.find((s) => s.kind === "quiz" && s.part === part)?.day ?? "Tomorrow";
+  const quizDayName = quizDay ? dayInfo(sundayDate, quizDay).day : "Tomorrow";
+  const dayName = day ? dayInfo(sundayDate, day).day : "";
 
-  let eyebrow = `${step.day} · Bible study`;
-  let title = PART_TITLE[part];
-  let body = wordRef
-    ? `First the passage this week's study is on, ${wordRef}. Then the study's ${PART_TITLE[part]}.`
-    : `This week's study, its ${PART_TITLE[part]}.`;
+  let eyebrow = saintMd ? `${dayName} · Saint of the day` : `${dayName} · Bible study`;
+  let title = saintMd ? (saint?.name ?? "") : PART_TITLE[part];
+  let body = saintMd
+    ? "Read their life, then four short questions on it."
+    : wordRef
+      ? `First the passage this week's study is on, ${wordRef}. Then the study's ${PART_TITLE[part]}${thenQuiz ? ", and four questions" : ""}.`
+      : `This week's study, its ${PART_TITLE[part]}.`;
   let action: { label: string; onClick: () => void } | null = null;
   if (slide.kind === "word") {
     eyebrow = "The Word";
@@ -114,11 +145,22 @@ export default function StudyReadPage() {
     title = PART_TITLE[part];
     body = studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church.";
     action = { label: `Read ${PART_TITLE[part]}`, onClick: () => openFor(i) };
+  } else if (slide.kind === "life") {
+    eyebrow = "Their life";
+    title = saint?.name ?? "";
+    body = "From Forward Movement's calendar of the saints.";
+    action = { label: "Read their life", onClick: () => openFor(i) };
   } else if (slide.kind === "done") {
     eyebrow = "Well read";
-    title = "That's today";
-    body = `${nextQuizDay}: four short questions on what you read.`;
-    action = { label: "Done", onClick: finish };
+    if (thenQuiz && !quizLocked) {
+      title = "Now, four questions";
+      body = saintMd ? `On ${saint?.name ?? "their life"}.` : "Three on the study, one on the passage.";
+      action = { label: "Take the quiz", onClick: finish };
+    } else {
+      title = "That's today";
+      body = `${quizDayName}: four short questions on what you read.`;
+      action = { label: "Done", onClick: finish };
+    }
   }
 
   return (
@@ -160,7 +202,7 @@ export default function StudyReadPage() {
           <span style={{ fontSize: 11.5, letterSpacing: "0.16em", color: SAGE, textTransform: "uppercase" }}>{label(i)}</span>
           <button type="button" onClick={() => (i === total - 1 ? finish() : goTo(i + 1))}
             className="rounded-full" style={{ padding: "9px 18px", background: "rgba(46,107,64,0.75)", border: "none", color: WARM, fontFamily: FONT, fontWeight: 600, cursor: "pointer" }}>
-            {i === total - 1 ? "Done" : "Next"}
+            {i === total - 1 ? (thenQuiz && !quizLocked ? "Quiz" : "Done") : "Next"}
           </button>
         </div>
       </div>

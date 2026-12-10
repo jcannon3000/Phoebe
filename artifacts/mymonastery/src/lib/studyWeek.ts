@@ -8,19 +8,20 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
  * THE STUDY WEEK (owner, 2026-12-10). Built admin-only, then opened to
  * everyone the same day; quizzes ahead of their day are locked (isStepLocked).
  *
- * "guide the user through these three pieces of content each week. One on
- * monday, one on wednesday and friday. Then on tuesday thursday and saturday
- * there is a quiz based on what was in the content from the day" · "Three
- * questions, maybe a fill the blank, in like a duolingo ui" · "let the admins
- * see the whole week" · "a card for each day of this week" · "in their admin
- * portal".
+ * "guide the user through these three pieces of content each week" · "a card
+ * for each day of this week" · and, later the same day, "three from the
+ * existing and three from feast days … you only do three feast days max a
+ * week, and then you fill in the others with the Bible studies".
  *
- * A reading day is a short deck (pages/study-read): the passage the study is
- * on, in Phoebe's reader, then the study's movement on the publisher's page,
- * the way Lectio Divina pairs its slides with the passage. A quiz day is
- * pages/study-quiz. The questions are written by AI in Phoebe's own words and
- * stored server-side (api-server lib/studyQuiz.ts). Which days are done lives
- * on this device only.
+ * THE WEEK IS A PLAN the server lays out (api-server lib/studyWeekPlan): up to
+ * three saints on their own days, the study's three parts on the rest. A day
+ * is one of —
+ *   saint  their life on Forward Movement's page, then four questions
+ *   both   the passage and one part of the study, then its quiz
+ *   read   the passage and one part of the study (a week with spare days)
+ *   quiz   that part's quiz, the day after its reading
+ * Readings live in pages/study-read, quizzes in pages/study-quiz. Which days
+ * are done lives on this device only.
  */
 
 export type QuizQuestion =
@@ -37,31 +38,56 @@ export type StudyQuiz = {
   createdAt: string;
 };
 
-export type StudyStep = {
-  key: string;
-  day: string;
-  /** Days before the Sunday: Monday is 6, Saturday 1. */
+export type WeekSaint = { before: number; md: string; name: string; url: string };
+
+/** One day of the week's plan. `before` = days before the Sunday: Monday 6, Saturday 1. */
+export type PlanDay = {
   before: number;
-  kind: "read" | "quiz";
-  part: StudyPartKey;
-  title: string;
-  emoji: string;
+  key: string;
+  kind: "saint" | "read" | "quiz" | "both";
+  part?: StudyPartKey;
+  saint?: WeekSaint;
 };
+
+export type StudyPlan = { sundayDate: string; days: PlanDay[] };
 
 export const PART_TITLE: Record<StudyPartKey, string> = {
   big: "Big Picture",
   deeper: "Deeper Meaning",
   invitation: "Invitation",
 };
+const PART_EMOJI: Record<StudyPartKey, string> = { big: "🔍", deeper: "📖", invitation: "🕯️" };
+const WEEKDAY = ["Sunday", "Saturday", "Friday", "Thursday", "Wednesday", "Tuesday", "Monday"];
 
-export const STUDY_STEPS: StudyStep[] = [
-  { key: "big-read", day: "Monday", before: 6, kind: "read", part: "big", title: "Big Picture", emoji: "🔍" },
-  { key: "big-quiz", day: "Tuesday", before: 5, kind: "quiz", part: "big", title: "Big Picture quiz", emoji: "✏️" },
-  { key: "deeper-read", day: "Wednesday", before: 4, kind: "read", part: "deeper", title: "Deeper Meaning", emoji: "📖" },
-  { key: "deeper-quiz", day: "Thursday", before: 3, kind: "quiz", part: "deeper", title: "Deeper Meaning quiz", emoji: "✏️" },
-  { key: "invitation-read", day: "Friday", before: 2, kind: "read", part: "invitation", title: "Invitation", emoji: "🕯️" },
-  { key: "invitation-quiz", day: "Saturday", before: 1, kind: "quiz", part: "invitation", title: "Invitation quiz", emoji: "✏️" },
-];
+/** The original six days — the plan when the server's can't be had (offline, an old server). */
+export function legacyPlan(sundayDate: string): StudyPlan {
+  const parts: StudyPartKey[] = ["big", "deeper", "invitation"];
+  const days: PlanDay[] = [];
+  parts.forEach((part, i) => {
+    days.push({ before: 6 - i * 2, key: `${part}-read`, kind: "read", part });
+    days.push({ before: 5 - i * 2, key: `${part}-quiz`, kind: "quiz", part });
+  });
+  return { sundayDate, days };
+}
+
+/** The day's name, title, emoji and where it opens. */
+export function dayInfo(sundayDate: string, d: PlanDay): { day: string; title: string; emoji: string; href: string; hasQuiz: boolean } {
+  const day = WEEKDAY[d.before] ?? "";
+  if (d.kind === "saint" && d.saint) {
+    return { day, title: d.saint.name, emoji: "🕊️", href: `/study-read?date=${sundayDate}&saint=${d.saint.md}`, hasQuiz: true };
+  }
+  const part = d.part ?? "big";
+  if (d.kind === "quiz") {
+    return { day, title: `${PART_TITLE[part]} quiz`, emoji: "✏️", href: `/study-quiz?date=${sundayDate}&part=${part}`, hasQuiz: true };
+  }
+  return {
+    day,
+    title: PART_TITLE[part],
+    emoji: PART_EMOJI[part],
+    href: `/study-read?date=${sundayDate}&part=${part}${d.kind === "both" ? "&then=quiz" : ""}`,
+    hasQuiz: d.kind === "both",
+  };
+}
 
 /** The calendar date `before` days ahead of a YYYY-MM-DD Sunday, as "Mon, Dec 14". */
 export function stepDateLabel(sundayDate: string, before: number): string {
@@ -78,44 +104,61 @@ export function daysToSunday(sundayDate: string): number {
   return Math.round((Date.UTC(y!, m! - 1, d!) - Date.UTC(ty!, tm! - 1, td!)) / 86_400_000);
 }
 
-/** Today's step for this Sunday, on the New York calendar; null outside Mon–Sat. */
-export function todaysStepKey(sundayDate: string): string | null {
-  const days = daysToSunday(sundayDate);
-  return STUDY_STEPS.find((s) => s.before === days)?.key ?? null;
+/** Today's day of the plan; null outside Monday–Saturday. */
+export function todaysPlanDay(plan: StudyPlan): PlanDay | null {
+  const days = daysToSunday(plan.sundayDate);
+  return plan.days.find((d) => d.before === days) ?? null;
 }
 
-/** A step whose day has already gone by. */
-export function isStepPast(sundayDate: string, step: StudyStep): boolean {
-  return step.before > daysToSunday(sundayDate);
+/** A day that has already gone by. */
+export function isStepPast(sundayDate: string, d: { before: number }): boolean {
+  return d.before > daysToSunday(sundayDate);
 }
 
 /**
  * THE ONE LOCK (owner, 2026-12-10: "let typical users see the full week, they
- * just cant do the quizes ahead"): a quiz whose day hasn't come. Readings are
- * open any day, and a day gone by can always be made up ("if someone is
- * behind in the week they can make up past ones"). Admins aren't locked.
+ * just cant do the quizes ahead"): a quiz whose day hasn't come — a quiz day,
+ * or the quiz at the end of a saint's or a study day. The reading itself is
+ * open any day, and a day gone by can always be made up. Admins aren't locked.
  */
-export function isStepLocked(sundayDate: string, step: StudyStep, isAdmin: boolean): boolean {
-  if (isAdmin || step.kind !== "quiz") return false;
-  return step.before < daysToSunday(sundayDate);
+export function isQuizLocked(sundayDate: string, d: PlanDay, isAdmin: boolean): boolean {
+  if (isAdmin || d.kind === "read") return false;
+  return d.before < daysToSunday(sundayDate);
 }
 
-export function useStudyQuiz(sundayDate: string | null) {
-  return useQuery<{ quiz: StudyQuiz | null }>({
-    queryKey: ["/api/study-quiz", sundayDate],
+export type StudyWeekData = {
+  quiz: StudyQuiz | null;
+  plan: StudyPlan | null;
+  saintDays: Record<string, QuizQuestion[]>;
+};
+
+/** The week: the study's quizzes, the plan, and the saints' quizzes (by plan key). */
+export function useStudyWeek(sundayDate: string | null) {
+  const q = useQuery<StudyWeekData>({
+    queryKey: ["/api/study-quiz", sundayDate, "plan"],
     queryFn: async () => {
-      const r = await apiRequest<{ quiz: StudyQuiz | null }>("GET", `/api/study-quiz?date=${sundayDate}`);
+      const r = await apiRequest<Partial<StudyWeekData>>("GET", `/api/study-quiz?date=${sundayDate}`);
+      const quiz = r?.quiz ?? null;
       // No open-ended questions (owner, 2026-12-10), whatever an older set holds.
-      if (r?.quiz) {
-        for (const k of Object.keys(r.quiz.days) as StudyPartKey[]) {
-          r.quiz.days[k] = (r.quiz.days[k] ?? []).filter((q) => q.type !== "reflect");
+      if (quiz) {
+        for (const k of Object.keys(quiz.days) as StudyPartKey[]) {
+          quiz.days[k] = (quiz.days[k] ?? []).filter((x) => x.type !== "reflect");
         }
       }
-      return r;
+      return { quiz, plan: r?.plan ?? null, saintDays: r?.saintDays ?? {} };
     },
     enabled: !!sundayDate,
     staleTime: 60_000,
   });
+  const plan = q.data?.plan?.days?.length ? q.data.plan : sundayDate ? legacyPlan(sundayDate) : null;
+  return { ...q, quiz: q.data?.quiz ?? null, saintDays: q.data?.saintDays ?? {}, plan };
+}
+
+/** The questions for one day of the plan. */
+export function questionsFor(data: { quiz: StudyQuiz | null; saintDays: Record<string, QuizQuestion[]> }, d: PlanDay | null | undefined): QuizQuestion[] {
+  if (!d) return [];
+  const raw = d.kind === "saint" ? data.saintDays[d.key] : d.part ? data.quiz?.days?.[d.part] : undefined;
+  return (raw ?? []).filter((x) => x.type !== "reflect");
 }
 
 /**
@@ -158,22 +201,23 @@ export function markStudyStepDone(sundayDate: string, stepKey: string): void {
 
 /**
  * THE ROUTINE CARD (owner, 2026-12-10: "have the study be aviable in routine
- * customization as an aditional practice"). Today's step of this week's study
+ * customization as an aditional practice"). Today's day of this week's plan
  * and whether it is done — Monday to Saturday; null on Sunday, when there is
- * no step and so no card. The href opens today's step itself; the week page
- * is where earlier days are made up.
+ * no day and so no card. The href opens today's day itself; the week page is
+ * where earlier days are made up.
  */
-export function useTodaysStudyStep(): { sundayDate: string; step: StudyStep; done: boolean; href: string } | null {
+export function useTodaysStudyStep(): { sundayDate: string; step: { title: string; emoji: string; kind: "read" | "quiz" }; done: boolean; href: string } | null {
   const sundayDate = nextSundayYmdNY();
+  const { plan } = useStudyWeek(sundayDate);
   const done = useStudyStepsDone(sundayDate);
-  const key = todaysStepKey(sundayDate);
-  const step = STUDY_STEPS.find((s) => s.key === key);
-  if (!step) return null;
+  const d = plan ? todaysPlanDay(plan) : null;
+  if (!d) return null;
+  const info = dayInfo(sundayDate, d);
   return {
     sundayDate,
-    step,
-    done: done.has(step.key),
-    href: `/study-${step.kind === "read" ? "read" : "quiz"}?date=${sundayDate}&part=${step.part}`,
+    step: { title: info.title, emoji: info.emoji, kind: d.kind === "quiz" ? "quiz" : "read" },
+    done: done.has(d.key),
+    href: info.href,
   };
 }
 

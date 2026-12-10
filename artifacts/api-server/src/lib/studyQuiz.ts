@@ -24,6 +24,7 @@ import { askOpenAi } from "../routes/routine-interview";
 import { bibleStudyFor, bibleStudyTextsFor, type StudyPartKey } from "./bibleStudy";
 import { lookupLessonVerses } from "./scriptureService";
 import { logger } from "./logger";
+import { ensureWeeklySaintQuiz } from "./studyWeekPlan";
 
 export type QuizQuestion =
   | { type: "choice"; prompt: string; options: string[]; answer: number; explain: string }
@@ -46,7 +47,7 @@ export type StudyQuiz = {
  * everyone who takes the quiz. askOpenAi falls back to its default model if
  * the account cannot see this one.
  */
-const STUDY_QUIZ_MODEL = process.env.STUDY_QUIZ_MODEL || "gpt-5.6-sol";
+export const STUDY_QUIZ_MODEL = process.env.STUDY_QUIZ_MODEL || "gpt-5.6-sol";
 
 const PARTS: StudyPartKey[] = ["big", "deeper", "invitation"];
 /** Questions per quiz day. */
@@ -77,7 +78,7 @@ function str(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
 }
 
-function cleanQuestion(v: any): QuizQuestion | null {
+export function cleanQuestion(v: any): QuizQuestion | null {
   if (!v || typeof v !== "object") return null;
   if (v.type === "choice") {
     const options = Array.isArray(v.options) ? v.options.map((o: unknown) => str(o, 120)).filter(Boolean) : [];
@@ -120,7 +121,7 @@ export function usesShould(q: QuizQuestion): boolean {
   return /\bshould\b/i.test(questionText(q));
 }
 
-function questionText(q: QuizQuestion): string {
+export function questionText(q: QuizQuestion): string {
   switch (q.type) {
     case "choice": return [q.prompt, ...q.options, q.explain].join(" ");
     case "blank": return [q.before, q.answer, q.after, q.explain].join(" ");
@@ -134,7 +135,7 @@ function words(s: string): string[] {
 }
 
 const RUN = 5;
-function runsOf(s: string): Set<string> {
+export function runsOf(s: string): Set<string> {
   const w = words(s);
   const out = new Set<string>();
   for (let i = 0; i + RUN <= w.length; i++) out.add(w.slice(i, i + RUN).join(" "));
@@ -239,7 +240,7 @@ export async function generateStudyQuiz(sundayDate: string, userId: number | nul
 const lastTry = new Map<string, number>();
 const RETRY_MS = 6 * 60 * 60 * 1000;
 
-function comingSundayYmd(now = new Date()): string {
+export function comingSundayYmd(now = new Date()): string {
   const ny = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
   const dow = ny.getDay();
   ny.setDate(ny.getDate() + (dow === 0 ? 7 : 7 - dow));
@@ -275,8 +276,10 @@ let started = false;
 export function startStudyQuizScheduler(): void {
   if (started) return;
   started = true;
-  setTimeout(() => { void ensureWeeklyStudyQuiz(); }, 2 * 60 * 1000);
-  setInterval(() => { void ensureWeeklyStudyQuiz(); }, 60 * 60 * 1000);
+  // The week's saints ride the same clock (lib/studyWeekPlan).
+  const tick = () => { void ensureWeeklyStudyQuiz(); void ensureWeeklySaintQuiz(); };
+  setTimeout(tick, 2 * 60 * 1000);
+  setInterval(tick, 60 * 60 * 1000);
 }
 
 export async function storedStudyQuiz(sundayDate: string): Promise<StudyQuiz | null> {

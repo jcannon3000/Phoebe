@@ -7,8 +7,8 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
 import {
-  STUDY_STEPS, stepDateLabel, todaysStepKey, isStepPast, isStepLocked, studyHaptic,
-  useStudyQuiz, useStudyStepsDone, type StudyQuiz,
+  dayInfo, stepDateLabel, todaysPlanDay, isStepPast, isQuizLocked, studyHaptic,
+  useStudyWeek, useStudyStepsDone, questionsFor,
 } from "@/lib/studyWeek";
 
 const WARM = "#F0EDE6";
@@ -35,12 +35,12 @@ export default function StudyWeekPage() {
 
   const sundayDate = nextSundayYmdNY();
   const { data: study } = useBibleStudy(sundayDate);
-  const quizQ = useStudyQuiz(sundayDate);
-  const quiz: StudyQuiz | null = quizQ.data?.quiz ?? null;
+  const week = useStudyWeek(sundayDate);
+  const plan = week.plan!;
   const done = useStudyStepsDone(sundayDate);
-  const today = todaysStepKey(sundayDate);
+  const today = todaysPlanDay(plan)?.key ?? null;
   const haveStudy = hasStudy(study);
-  const doneCount = STUDY_STEPS.filter((s) => done.has(s.key)).length;
+  const doneCount = plan.days.filter((d) => done.has(d.key)).length;
 
   return (
     <Layout>
@@ -58,7 +58,7 @@ export default function StudyWeekPage() {
           <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>Study week 📖</h1>
           <p style={{ fontSize: 14, color: SAGE, margin: "0 0 16px", lineHeight: 1.5 }}>
             {haveStudy && study ? study.title.replace(/^Bible Study:\s*/i, "") : "This Sunday's Bible study, a day at a time."}
-            {haveStudy && doneCount > 0 ? ` · ${doneCount} of 6 done` : ""}
+            {doneCount > 0 ? ` · ${doneCount} of ${plan.days.length} done` : ""}
           </p>
           {/* HOW IT WORKS, behind a link (owner, 2026-12-10: "take the how it
               works off being a card and have it be link and about button that
@@ -72,52 +72,64 @@ export default function StudyWeekPage() {
           </button>
 
 
-          {!haveStudy ? (
-            <p style={{ fontSize: 14, color: SAGE }}>The Episcopal Church hasn't published this Sunday's study yet.</p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
-              {STUDY_STEPS.map((s, i) => {
-                const isToday = s.key === today;
-                const isDone = done.has(s.key);
-                const past = isStepPast(sundayDate, s);
-                const locked = isStepLocked(sundayDate, s, isAdmin);
-                const quizReady = !!quiz?.days?.[s.part]?.length;
-                const detail = locked
-                  ? `Opens ${s.day}`
-                  : s.kind === "read"
-                    ? (study?.wordRef ? `${study.wordRef}, then the study` : "Read the study")
-                    : (quizReady ? `${quiz!.days[s.part].length} questions` : "Not ready yet");
-                const tag = isToday ? " · Today" : past && !isDone ? " · Catch up" : "";
-                return (
-                  <PracticeCard
-                    key={s.key}
-                    emoji={locked ? "🔒" : s.emoji}
-                    title={`${s.day}${tag}`}
-                    blurb={`${stepDateLabel(sundayDate, s.before).replace(/^\w+, /, "")} · ${s.title} · ${detail}`}
-                    cta={locked ? "Locked" : s.kind === "read" ? "Read" : "Start"}
-                    doneCta={s.kind === "read" ? "Read again" : "Retake"}
-                    done={isDone}
-                    rgb={rhythmGradientRgb(i, STUDY_STEPS.length)}
-                    pulseOnLoad={false}
-                    onClick={() => {
-                      if (locked) {
-                        studyHaptic("warning");
-                        toast({ title: `This quiz opens ${s.day}`, description: `Read ${s.title.replace(/ quiz$/, "")} first; the questions come the day after.` });
-                        return;
-                      }
-                      if (s.kind === "quiz" && !quizReady) {
-                        studyHaptic("warning");
-                        toast({ title: "Not ready yet", description: "This week's questions are still being written." });
-                        return;
-                      }
-                      studyHaptic("light");
-                      setLocation(`/study-${s.kind === "read" ? "read" : "quiz"}?date=${sundayDate}&part=${s.part}`);
-                    }}
-                  />
-                );
-              })}
-            </div>
-          )}
+          {/* THE WEEK, FROM ITS PLAN (owner, 2026-12-10): up to three saints on
+              their own days, the study in the rest — lib/studyWeek. A study
+              day before the study is published says so; a saint's day stands
+              on its own. */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+            {plan.days.map((d, i) => {
+              const info = dayInfo(sundayDate, d);
+              const isToday = d.key === today;
+              const isDone = done.has(d.key);
+              const past = isStepPast(sundayDate, d);
+              const locked = d.kind === "quiz" && isQuizLocked(sundayDate, d, isAdmin);
+              const studyDay = d.kind !== "saint";
+              const waiting = studyDay && !haveStudy;
+              const nq = questionsFor(week, d).length;
+              const detail = waiting
+                ? "The study isn't published yet"
+                : locked
+                  ? `Opens ${info.day}`
+                  : d.kind === "saint"
+                    ? "Their life, then four questions"
+                    : d.kind === "quiz"
+                      ? (nq ? `${nq} questions` : "Not ready yet")
+                      : `${study?.wordRef ? `${study.wordRef}, then the study` : "The study"}${d.kind === "both" ? ", then a quiz" : ""}`;
+              const tag = isToday ? " · Today" : past && !isDone ? " · Catch up" : "";
+              return (
+                <PracticeCard
+                  key={d.key}
+                  emoji={locked ? "🔒" : info.emoji}
+                  title={`${info.day}${tag}`}
+                  blurb={`${stepDateLabel(sundayDate, d.before).replace(/^\w+, /, "")} · ${info.title} · ${detail}`}
+                  cta={locked ? "Locked" : d.kind === "quiz" ? "Start" : d.kind === "saint" ? "Begin" : "Read"}
+                  doneCta={d.kind === "quiz" ? "Retake" : "Again"}
+                  done={isDone}
+                  rgb={rhythmGradientRgb(i, plan.days.length)}
+                  pulseOnLoad={false}
+                  onClick={() => {
+                    if (waiting) {
+                      studyHaptic("warning");
+                      toast({ title: "Not published yet", description: "The Episcopal Church hasn't put out this Sunday's study yet." });
+                      return;
+                    }
+                    if (locked) {
+                      studyHaptic("warning");
+                      toast({ title: `This quiz opens ${info.day}`, description: "Read first; the questions come on their day." });
+                      return;
+                    }
+                    if (d.kind === "quiz" && !nq) {
+                      studyHaptic("warning");
+                      toast({ title: "Not ready yet", description: "This week's questions are still being written." });
+                      return;
+                    }
+                    studyHaptic("light");
+                    setLocation(info.href);
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
       {aboutOpen && (
@@ -138,8 +150,8 @@ export default function StudyWeekPage() {
               Each week walks through the Episcopal Church's Bible study for the coming Sunday, a little each day.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
-              <strong>Monday, Wednesday and Friday</strong> you read the passage, then one part of the study.{" "}
-              <strong>Tuesday, Thursday and Saturday</strong> are four quick questions: three on what you read, one on the passage itself.
+              Up to <strong>three days</strong> are saints the Church remembers that week: you read their life, then answer four quick questions.{" "}
+              The <strong>other days</strong> walk through the Bible study, one part a day — the passage, the study, then four questions (three on the study, one on the passage).
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
               Fell behind? Past days stay open to catch up. A quiz opens on its own day.

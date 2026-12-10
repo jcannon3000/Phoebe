@@ -12,6 +12,7 @@
  */
 import { Router, type IRouter, type Request, type Response } from "express";
 import { storedStudyQuiz } from "../lib/studyQuiz";
+import { planFor } from "../lib/studyWeekPlan";
 
 const router: IRouter = Router();
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,8 +29,11 @@ async function serve(req: Request, res: Response): Promise<void> {
         quiz.days[k] = quiz.days[k].filter((q) => q.type !== "reflect");
       }
     }
+    // THE WEEK'S PLAN (owner, 2026-12-10): which days are saints and which
+    // the study, and the saints' own questions, keyed by their plan key.
+    const { plan, saintDays } = await planFor(date).catch(() => ({ plan: null, saintDays: {} }));
     res.setHeader("Cache-Control", "no-store");
-    res.json({ quiz });
+    res.json({ quiz, plan, saintDays });
   } catch (err) {
     console.warn("[study-quiz] read failed:", err);
     res.status(500).json({ error: "read_failed" });

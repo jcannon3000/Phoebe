@@ -3,7 +3,7 @@ import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudyPartKey } from "@/lib/bibleStudy";
 import {
-  markStudyStepDone, PART_TITLE, STUDY_STEPS, useStudyQuiz, useStudyStepsDone, isStepLocked, studyHaptic,
+  markStudyStepDone, PART_TITLE, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
   type QuizQuestion,
 } from "@/lib/studyWeek";
 
@@ -112,17 +112,24 @@ export default function StudyQuizPage() {
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const sundayDate = params.get("date") || "";
   const part = (params.get("part") || "big") as StudyPartKey;
+  const saintMd = params.get("saint");
   const { user, isLoading } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
-  const step = STUDY_STEPS.find((s) => s.kind === "quiz" && s.part === part)!;
+  const week = useStudyWeek(sundayDate || null);
+  const quizLoading = week.isLoading;
+  // This day of the week's plan: a saint's, or one part of the study.
+  const step = week.plan?.days.find((d) => (saintMd
+    ? d.kind === "saint" && d.saint?.md === saintMd
+    : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
+  const quizName = step?.kind === "saint" ? (step.saint?.name ?? "Saint") : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins aren't locked.
-  const locked = !!sundayDate && !isLoading && isStepLocked(sundayDate, step, isAdmin);
+  const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
   useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
 
-  const { data, isLoading: quizLoading } = useStudyQuiz(sundayDate || null);
-  const questions: QuizQuestion[] = (data?.quiz?.days?.[part] ?? []).filter((q) => q.type !== "reflect");
+  const questions: QuizQuestion[] = questionsFor(week, step);
   const weekDone = useStudyStepsDone(sundayDate || null);
+  const quizDays = (week.plan?.days ?? []).filter((d) => dayInfo(sundayDate, d).hasQuiz);
 
   const [i, setI] = useState(0);
   const [answer, setAnswer] = useState<Answer>(null);
@@ -149,7 +156,7 @@ export default function StudyQuizPage() {
   const next = () => {
     if (i + 1 >= questions.length) {
       setFinished(true);
-      markStudyStepDone(sundayDate, step.key);
+      if (step) markStudyStepDone(sundayDate, step.key);
       studyHaptic("celebration");
       return;
     }
@@ -187,7 +194,7 @@ export default function StudyQuizPage() {
     return shell(
       <div style={{ textAlign: "center", marginTop: 80 }}>
         <p style={{ fontSize: 18, margin: "0 0 8px" }}>This quiz isn't written yet.</p>
-        <p style={{ color: SAGE, margin: 0 }}>The questions are written once the week's study is published.</p>
+        <p style={{ color: SAGE, margin: 0 }}>{saintMd ? "The saints' questions are written early in the week." : "The questions are written once the week's study is published."}</p>
       </div>,
     );
   }
@@ -205,7 +212,7 @@ export default function StudyQuizPage() {
         />
         <style>{"@keyframes phoebe-quiz-hop{0%{transform:translateY(18px) scale(.92);opacity:0}60%{transform:translateY(-6px) scale(1.03);opacity:1}100%{transform:none}}"}</style>
         <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "10px 0 0" }}>
-          {PART_TITLE[part]} · Quiz complete
+          {quizName} · Quiz complete
         </p>
         {graded > 0 && (
           <>
@@ -224,7 +231,7 @@ export default function StudyQuizPage() {
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
-              {right === graded ? "You were paying close attention." : "Worth a second look at the study before Sunday."}
+              {right === graded ? "You were paying close attention." : saintMd ? "Worth another look at their life." : "Worth a second look at the study before Sunday."}
             </p>
           </>
         )}
@@ -232,21 +239,22 @@ export default function StudyQuizPage() {
             quiz for the qeek it should show the other quizes from that week …
             progress … that they have beeen completed"). This one counts as
             done: it was marked as the slide opened. */}
-        {STUDY_STEPS.filter((s) => s.kind === "quiz").findIndex((s) => s.part === part) > 0 && (
-          <div style={{ marginTop: 22, width: "100%", maxWidth: 360 }}>
+        {!!step && quizDays.findIndex((d) => d.key === step.key) > 0 && (
+          <div style={{ marginTop: 22, width: "100%", maxWidth: 380 }}>
             <p style={{ fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>This week's quizzes</p>
-            <div style={{ display: "flex", justifyContent: "center", gap: 18 }}>
-              {STUDY_STEPS.filter((s) => s.kind === "quiz").map((s) => {
-                const isDone = weekDone.has(s.key) || s.part === part;
+            <div style={{ display: "flex", justifyContent: "center", gap: 12 }}>
+              {quizDays.map((d) => {
+                const s = { key: d.key, title: dayInfo(sundayDate, d).day.slice(0, 3) };
+                const isDone = weekDone.has(d.key) || d.key === step.key;
                 return (
-                  <div key={s.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 92 }}>
+                  <div key={s.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 52 }}>
                     <div style={{
                       width: 36, height: 36, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                       fontSize: 16, fontWeight: 800,
                       background: isDone ? GOOD : "transparent", color: "#0B2414",
                       border: isDone ? "none" : "2px dashed rgba(240,237,230,0.35)",
                     }}>{isDone ? "✓" : ""}</div>
-                    <span style={{ fontSize: 12, lineHeight: 1.3, color: isDone ? WARM : SAGE }}>{s.title.replace(/ quiz$/, "")}</span>
+                    <span style={{ fontSize: 12, lineHeight: 1.3, color: isDone ? WARM : SAGE }}>{s.title}</span>
                   </div>
                 );
               })}
