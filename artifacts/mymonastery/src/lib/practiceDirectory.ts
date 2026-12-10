@@ -49,7 +49,12 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // library that was the BCP menu's "Prayers" card. No offlineKey: it
     // fetches the library from the server. Sits under Daily Scripture
     // Reading (owner: "put it under daily scripture readings").
-    { emoji: "🕊️", label: "Intercessions", sub: "Every prayer, collect and intercession — searchable", href: "/prayers" },
+    // ONE LINE. "— searchable" wrapped the sub onto a second line in the
+    // Practices list, where every other row sits on one and the card grew to
+    // match (owner, 2026-12-10, with a screenshot: "take out searchable so
+    // that there isnt a second line of intercessions"). The search box is the
+    // first thing on the page anyway; it did not need announcing.
+    { emoji: "🕊️", label: "Intercessions", sub: "Every prayer, collect and intercession", href: "/prayers" },
     // Owner: put Lectio Divina under Scripture Reading — same
     // lectionary source (today's Old Testament / New Testament /
     // Gospel), a different, slower way to sit with one of them.
