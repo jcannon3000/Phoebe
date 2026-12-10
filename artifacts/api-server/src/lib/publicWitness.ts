@@ -61,12 +61,28 @@ function looksLikeTitle(text: string): boolean {
   return text.length > 3 && text.length <= 120 && !/[.!?]$/.test(text) && !/^“/.test(text);
 }
 
+/** The standing weekly note, which is not a prayer however long it runs. */
+function isBoilerplate(text: string): boolean {
+  return /not a replacement for action|Episcopal Public Policy Network|action alerts|join us as we share|share these prayers with your dioceses|bulletin insert/i.test(text);
+}
+
+/** An untitled prayer's opening words, as its name in the list. */
+function firstLine(text: string, max = 62): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const stop = Math.max(cut.lastIndexOf(","), cut.lastIndexOf(" "));
+  return `${(stop > 30 ? cut.slice(0, stop) : cut).trimEnd()}\u2026`;
+}
+
 export function parseWitnessPost(html: string, title: string, url: string, published: string | null): WitnessWeek | null {
   const body = articleBody(html);
   if (!body) return null;
 
   const prayers: { title: string; chunks: string[] }[] = [];
   const preamble: string[] = [];
+  /** Every substantial paragraph, for the untitled weeks handled below. */
+  const loose: string[] = [];
 
   for (const b of blocks(body)) {
     const flat = oneLine(b.inner);
@@ -75,11 +91,27 @@ export function parseWitnessPost(html: string, title: string, url: string, publi
       prayers.push({ title: flat, chunks: [] });
       continue;
     }
+    /**
+     * A THIRD HOUSE STYLE: title and prayer in ONE paragraph, divided by a
+     * line break — `<strong><em>Prayer for Yemen</em>&nbsp;</strong><br>God
+     * of all nations, …`. Several weeks in spring 2025 are written this way,
+     * and read as bold-headed paragraphs they are a title with no prayer
+     * under it, so the week was dropped whole.
+     */
+    const split = b.tag === "p" ? /^((?:\s|&nbsp;)*<(?:strong|b)>[\s\S]*?<\/(?:strong|b)>(?:\s|&nbsp;)*)<br\s*\/?>([\s\S]+)$/i.exec(b.inner.trim()) : null;
+    if (split) {
+      const head = oneLine(split[1]!);
+      const rest = readerText(split[2]!);
+      if (looksLikeTitle(head) && rest) {
+        prayers.push({ title: head, chunks: [rest] });
+        continue;
+      }
+    }
     const text = readerText(b.inner);
     if (!text) continue;
     // The PDF one-pager's own link block, which the reader has no use for.
     if (/^(Download|EN Prayers one-pager|ES |Oraciones)/i.test(text) && text.length < 90) continue;
-    if (prayers.length === 0) { preamble.push(text); continue; }
+    if (prayers.length === 0) { preamble.push(text); loose.push(text); continue; }
     prayers[prayers.length - 1]!.chunks.push(text);
   }
 
@@ -97,9 +129,24 @@ export function parseWitnessPost(html: string, title: string, url: string, publi
     ?? preamble.find((p) => /each week/i.test(p))
     ?? null;
 
-  const kept = prayers
+  let kept = prayers
     .filter((p) => p.chunks.join("").trim().length > 40)
     .map((p) => ({ id: prayerId(p.title), title: p.title, text: p.chunks.join("\n\n") }));
+
+  /**
+   * WEEKS WHOSE PRAYERS HAVE NO NAMES.
+   *
+   * A few posts from early 2025 print the intercessions one after another
+   * with no heading at all. Dropping the week loses real prayers, so each
+   * paragraph that prays — long, and ending in an Amen — is kept and listed
+   * by its OPENING WORDS, the way an untitled poem is indexed by its first
+   * line. The title is the prayer's own text, never a name invented here.
+   */
+  if (kept.length === 0) {
+    kept = loose
+      .filter((t) => t.length > 120 && /\bAmen\.?\s*$/.test(t) && !isBoilerplate(t))
+      .map((t) => ({ id: prayerId(firstLine(t)), title: firstLine(t), text: t }));
+  }
   if (kept.length === 0) return null;
   return { title, url, published, about, prayers: kept };
 }
@@ -120,6 +167,15 @@ export function weekLabel(title: string): string {
   const m = /[–—-]\s*(.+)$/.exec(title.trim());
   return (m?.[1] ?? title).trim();
 }
+
+/**
+ * Bump when the parser learns to read something it used to miss: every week
+ * written by an older one is re-read on the next walk and topped up.
+ *   1  bold-only headings
+ *   2  + `<em><strong>` headings, `<strong>…</strong><br>` one-paragraph
+ *        prayers, and untitled weeks listed by their opening words
+ */
+export const PARSER_VERSION = 2;
 
 export type StoredPrayer = {
   id: number;
@@ -155,8 +211,14 @@ async function witnessFeedWeeks(maxPages: number): Promise<{ title: string; url:
     try {
       items = feedItems(await ecFetchText(url));
     } catch (err) {
+      /**
+       * ONE BAD PAGE IS NOT THE END OF THE ARCHIVE. Breaking here meant a
+       * single timeout on page 3 silently truncated the walk to twenty
+       * weeks, and the next run would make the same decision. The end of the
+       * archive is a page with nothing new on it, which is tested below.
+       */
       logger.warn({ err: err instanceof Error ? err.message : String(err), page }, "[public-witness] feed page failed");
-      break;
+      continue;
     }
     // An empty page is the end of the archive; so is a page that repeats
     // what we already have, which is how a feed says "no such page".
@@ -180,9 +242,12 @@ export async function ingestWitnessPrayers(maxPages = 12): Promise<{ weeks: numb
   const items = await witnessFeedWeeks(maxPages);
   if (items.length === 0) return { weeks: 0, added: 0 };
   for (const it of items) {
-    const held = await db.execute<{ n: number }>(sql`
-      SELECT COUNT(*)::int AS n FROM witness_prayers WHERE week_url = ${it.url}`);
-    if ((held.rows[0]?.n ?? 0) > 0) continue;
+    const held = await db.execute<{ n: number; v: number | null }>(sql`
+      SELECT COUNT(*)::int AS n, MIN(parser_version)::int AS v
+      FROM witness_prayers WHERE week_url = ${it.url}`);
+    // Held AND read by the current parser: nothing to do. Held by an older
+    // one: re-read, and the insert below adds only what is missing.
+    if ((held.rows[0]?.n ?? 0) > 0 && (held.rows[0]?.v ?? 0) >= PARSER_VERSION) continue;
 
     let parsed;
     try {
@@ -195,13 +260,18 @@ export async function ingestWitnessPrayers(maxPages = 12): Promise<{ weeks: numb
     seen += 1;
     for (const [i, p] of parsed.prayers.entries()) {
       const res = await db.execute<{ id: number }>(sql`
-        INSERT INTO witness_prayers (week_url, week_title, week_label, published, slug, title, body, position)
+        INSERT INTO witness_prayers (week_url, week_title, week_label, published, slug, title, body, position, parser_version)
         VALUES (${it.url}, ${it.title}, ${weekLabel(it.title)}, ${it.published},
-                ${p.id}, ${p.title}, ${p.text}, ${i})
+                ${p.id}, ${p.title}, ${p.text}, ${i}, ${PARSER_VERSION})
         ON CONFLICT (week_url, slug) DO NOTHING
         RETURNING id`);
       if (res.rows[0]) added += 1;
     }
+    // Stamped whether or not anything was added, so a week we have now read
+    // with this parser is not re-fetched every day for the rest of its life.
+    await db.execute(sql`
+      UPDATE witness_prayers SET parser_version = ${PARSER_VERSION}
+      WHERE week_url = ${it.url} AND parser_version < ${PARSER_VERSION}`);
   }
   if (added > 0 || seen > 0) logger.info({ weeks: seen, added, pagesWalked: items.length }, "[public-witness] ingest");
   return { weeks: seen, added };

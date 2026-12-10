@@ -116,8 +116,25 @@ export function blocks(body: string): { tag: string; inner: string }[] {
 }
 
 /** A paragraph that is ENTIRELY bold — how this site marks a prayer's name. */
+/**
+ * Is this paragraph nothing but bold text?
+ *
+ * On The Episcopal Church's prayer posts that is what a prayer's NAME looks
+ * like, and the test has to survive two house styles: the current one writes
+ * `<strong>For the Sick</strong>`, while posts from March to July 2025 wrote
+ * `<em><strong>For the Sick</strong>&nbsp;</em>` — bold inside italic, with
+ * the trailing space inside the wrapper. A strict reading of the newer style
+ * silently lost eight weeks of prayers, so the italic/span wrappers and any
+ * padding around them are peeled off first.
+ */
 export function isBoldOnly(inner: string): boolean {
-  return /^(\s|&nbsp;)*<strong>[\s\S]*<\/strong>(\s|&nbsp;)*$/i.test(inner);
+  let s = inner.trim();
+  for (let i = 0; i < 3; i += 1) {
+    const peeled = s.replace(/^(\s|&nbsp;)*<(em|i|span)(\s[^>]*)?>([\s\S]*)<\/\2>(\s|&nbsp;)*$/i, "$4").trim();
+    if (peeled === s) break;
+    s = peeled;
+  }
+  return /^(\s|&nbsp;)*<(strong|b)>[\s\S]*<\/(strong|b)>(\s|&nbsp;)*$/i.test(s);
 }
 
 /** A tiny TTL cache. One entry per URL; a stale answer beats an empty page. */

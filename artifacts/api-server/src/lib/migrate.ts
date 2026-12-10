@@ -4905,6 +4905,16 @@ export async function migrate() {
       )
     `);
     await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS witness_prayers_week_slug_key ON witness_prayers (week_url, slug)`);
+    /**
+     * WHICH PARSER READ THIS WEEK.
+     *
+     * The publisher has used three house styles for a prayer's name, and the
+     * first reader only knew one of them — eight weeks were dropped whole and
+     * two were stored short. A week is re-read when its rows were written by
+     * an older parser than the one running, which is what lets a fix reach
+     * the archive instead of only the weeks that come next.
+     */
+    await run(client, `ALTER TABLE witness_prayers ADD COLUMN IF NOT EXISTS parser_version INTEGER NOT NULL DEFAULT 1`);
     await run(client, `CREATE INDEX IF NOT EXISTS witness_prayers_published_idx ON witness_prayers (published DESC NULLS LAST, position)`);
 
     await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS newsletter_issues_slug_message_key ON newsletter_issues (slug, message_id)`);
