@@ -842,6 +842,11 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            it clears, so flatten those, as the Living Church arm does. */
         '[data-phoebe-cleared]{width:auto!important;max-width:none!important;margin-left:0!important;margin-right:0!important;',
         'padding-left:0!important;padding-right:0!important;}',
+        /* …BUT NOT THAT LITTLE (owner, 2026-12-10: "the margins on the bible
+           study are too narrow"): the text's own gutter is 28px a side, the
+           one margin left. Specific enough to beat the rule above even when
+           the article is itself one of the cleared ancestors. */
+        'html body article.single-entry.single-entry{padding-left:28px!important;padding-right:28px!important;}',
         '.single-entry .entry-meta,.single-entry .entry-taxonomies,.single-entry .entry-footer,.single-entry .post-thumbnail,',
         '.single-entry .wp-block-image,.single-entry .wp-block-file,.kt_simple_share_container{display:none!important;}',
         /* The study's own title, as the eyebrow over the movement. */
