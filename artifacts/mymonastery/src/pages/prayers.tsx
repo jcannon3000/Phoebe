@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { MenuHub } from "@/components/MenuHub";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { PrayerSlide } from "@/components/PrayerSlide";
+import { openExternal } from "@/lib/openExternal";
 import {
   usePrayerLibrary, searchPrayers, teaser, emojiFor, SOURCE_LABEL,
   type PrayerEntry, type PrayerSource,
@@ -26,6 +27,17 @@ import {
  * should come up like a slide or like the taize reader". The foot of the slide
  * says where it comes from, which lib/prayerLibrary builds so that the same
  * prayer is attributed identically however it was found.
+ *
+ * EXCEPT THE ONES WITH A PAGE BEHIND THEM. Owner, 2026-12-10, holding up the
+ * Taizé reader: "We want the prayer page to look like this … especially how
+ * you need to be able to turn reader view off so its an actual reader."
+ * Standard — the toggle that hands back the publisher's page as they built it
+ * — is the half a slide cannot do, because behind a slide there is no page.
+ * So the week's intercessions from The Episcopal Church open their own post in
+ * Phoebe's reader, which is the Taizé model exactly: their page, dressed, with
+ * Done, aA and Standard, and the prayer named in the fragment so the reader
+ * lands on that one. The prayer book's prayers and collects keep the slide:
+ * they are the book's text, and there is no page of anyone's to hand back.
  */
 
 const WARM = "#F0EDE6";
@@ -73,6 +85,16 @@ export default function PrayersPage() {
   const readingEntry = reading ? entries.find((e) => e.id === reading) ?? null : null;
 
   /**
+   * One door for both lists, so a prayer opens the same way whether it was
+   * searched for or browsed to. `back: true` labels the reader's one button
+   * "Back" rather than "Done": nothing is completed by reading a prayer.
+   */
+  const openPrayer = (e: PrayerEntry) => {
+    if (e.url) openExternal(e.url, { reader: true, back: true });
+    else setReading(e.id);
+  };
+
+  /**
    * THE PRAYER ITSELF. Back goes where it came from — a prayer reached by
    * searching returns to the search rather than to a category nobody opened.
    */
@@ -99,7 +121,7 @@ export default function PrayersPage() {
       // Its own opening words: half the Book of Common Prayer's prayers are
       // called "For the Parish" or something just as general.
       sub: teaser(e.text),
-      onClick: () => setReading(e.id),
+      onClick: () => openPrayer(e),
     });
     /**
      * TWO SECTIONS IN A CATEGORY (owner, 2026-12-09: "in the category pages
@@ -206,7 +228,7 @@ export default function PrayersPage() {
                   <button
                     key={entry.id}
                     type="button"
-                    onClick={() => setReading(entry.id)}
+                    onClick={() => openPrayer(entry)}
                     style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
                   >
                     <FrostLayers border={CARD_BORDER} />

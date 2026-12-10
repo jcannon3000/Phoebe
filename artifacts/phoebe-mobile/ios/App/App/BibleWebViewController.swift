@@ -404,7 +404,31 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          own design. isReaderPage() in Swift scopes it the same way. */
       var isTaize = (h === 'taize.fr' || h.slice(-9) === '.taize.fr')
         && /prayer-and-reflection/.test(location.pathname || '');
-      if (!isOremus && !isSsje && !isNouwen && !isFdd && !isSojo && !isSubstack && !isTlc && !isTaize) return;
+      /* THE EPISCOPAL CHURCH'S WEEKLY PRAYERS FOR THE WORLD (owner,
+         2026-12-10, holding up the Taizé reader: "We want the prayer page to
+         look like this … especially how you need to be able to turn reader
+         view off so its an actual reader"). Each week is a WordPress post
+         holding three to six intercessions, each named by a paragraph that is
+         entirely bold — the publisher's own convention, and the one the
+         server parses these posts by (isBoldOnly in ecPage.ts). The prayer
+         catalogue links to ONE of them and names it in the fragment
+         (#phoebe-prayer=…); ecPick keeps that prayer and hides the week around
+         it, the way taizePick keeps today's card.
+
+         WHY THE PAGE AND NOT A SLIDE. These prayers are in Phoebe's database,
+         so a slide was the easy answer and was what shipped first. But a slide
+         has no Standard: there is nothing behind it to hand back. Reading them
+         on the publisher's own page, dressed, is the only way the toggle means
+         anything — and it is the same posture as every other reader here, that
+         we never reproduce anyone's writing, only restyle the page the reader's
+         own browser fetched.
+
+         Scoped to the weekly-prayer posts: episcopalchurch.org is a whole
+         site, and the reader has no business on the rest of it.
+         isReaderPage() in Swift scopes it the same way. */
+      var isEc = (h === 'episcopalchurch.org' || h.slice(-20) === '.episcopalchurch.org')
+        && /witness-weekly-prayers/.test(location.pathname || '');
+      if (!isOremus && !isSsje && !isNouwen && !isFdd && !isSojo && !isSubstack && !isTlc && !isTaize && !isEc) return;
 
       /**
        * KEEP ONE BLOCK, HIDE ITS SIBLINGS — the technique three of these five
@@ -433,6 +457,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                          : isSubstack ? 'article.post'
                          : isTlc ? '.tdb_single_content'
                          : isTaize ? '.phoebe-taize-today'
+                         : isEc ? 'article.news-article'
                          : null;
 
       /**
@@ -768,6 +793,67 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         '.phoebe-taize-text.phoebe-taize-text,.phoebe-taize-text.phoebe-taize-text *{margin:0!important;padding:0!important;',
         'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;font-size:22px!important;line-height:1.7!important;',
         'font-weight:400!important;color:#F0EDE6!important;}',
+        'a,a:visited{color:#A8C5A0!important;}',
+      ] : isEc ? [
+        /* ---- The Episcopal Church · the week's prayers for the world -----
+           Measured on episcopalchurch.org's weekly-prayer posts (Kadence on
+           WordPress): article.news-article holds a header — the week's title
+           and its date — and .news-article-body, which opens with a psalm, a
+           standing note, share buttons and a PDF, and then runs the week's
+           three to six prayers, each named by a bold paragraph.
+
+           In the reader the week's title becomes the eyebrow (it already says
+           the date, so the date line goes), the prayer's name is the heading,
+           and the prayer is set in the reader's type at the reader's size.
+           ecPick() hides the other prayers and the furniture around them. The
+           text is the publisher's page, shown as they serve it — nothing is
+           copied into Phoebe. */
+        'html,body{background:transparent!important;margin:0!important;padding:0!important;',
+        'padding-top:calc(env(safe-area-inset-top) + 8px)!important;color:#F0EDE6!important;}',
+        /* The spine the isolate clears: Kadence's site container and its
+           boxed-content card, which paints white and casts a shadow. */
+        '[data-phoebe-cleared]{float:none!important;width:auto!important;max-width:none!important;min-width:0!important;',
+        'margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;background:transparent!important;',
+        'box-shadow:none!important;border:none!important;border-radius:0!important;}',
+        '[data-phoebe-cleared]:not(body){display:block!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;}',
+        'article.news-article,article.news-article *{background-color:transparent!important;}',
+        'article.news-article{max-width:none!important;width:auto!important;margin:0!important;padding:0 20px 24px!important;',
+        'box-shadow:none!important;border:none!important;}',
+        /* STYLESHEET, NOT SCRIPT, for the furniture that is furniture on every
+           week — Standard puts it back by turning one media attribute off,
+           with nothing to restore element by element. */
+        '.kt_simple_share_container,.wp-block-file,.news-article-date,',
+        '.news-article-tags,.news-article-adjacent{display:none!important;}',
+        /* The week's own title, as the eyebrow over the prayer. It reads
+           "Public Witness Weekly Prayers – December 4", which is the date
+           line too — so the date paragraph above goes. */
+        '.news-article-header{margin:0!important;padding:0!important;border:none!important;}',
+        '.news-article-title.news-article-title{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
+        'font-size:13px!important;letter-spacing:.16em!important;text-transform:uppercase!important;font-weight:600!important;',
+        'line-height:1.5!important;color:#A8C5A0!important;margin:0!important;padding:18px 0 14px!important;text-align:left!important;}',
+        '.news-article-body{margin:0!important;padding:0!important;}',
+        /* THE WHOLE WEEK, for the few posts that name no prayer (see ecPick's
+           fallback). Without this they kept WordPress's serif at the site's
+           size on the reader's ground — half-dressed, which is the one
+           result worse than either view. The picked prayer's own rules below
+           name their class twice and win. */
+        '.news-article-body p,.news-article-body li{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
+        'font-size:22px!important;line-height:1.7!important;color:#F0EDE6!important;margin:0 0 1.15em!important;}',
+        '.news-article-body p strong,.news-article-body p b{color:#F0EDE6!important;}',
+        '.news-article-body blockquote{border-left:3px solid rgba(168,197,160,0.5)!important;',
+        'margin:0 0 1.15em!important;padding:0 0 0 14px!important;}',
+        /* The prayer's name, and the prayer. Class named twice so the aA's
+           mirrored rule (readerTextRules) still outranks it. */
+        '.phoebe-ec-title.phoebe-ec-title,.phoebe-ec-title.phoebe-ec-title *{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
+        'font-size:25px!important;line-height:1.25!important;font-weight:700!important;color:#F0EDE6!important;}',
+        '.phoebe-ec-title.phoebe-ec-title{margin:0 0 0.5em!important;padding:0!important;}',
+        '.phoebe-ec-text.phoebe-ec-text,.phoebe-ec-text.phoebe-ec-text *{margin:0!important;padding:0!important;',
+        'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;font-size:22px!important;line-height:1.7!important;',
+        'font-weight:400!important;color:#F0EDE6!important;}',
+        '.phoebe-ec-text.phoebe-ec-text{margin:0 0 1.15em!important;}',
+        /* Ours, under a hairline — see ecAbout(). It rides the shared note
+           rules below for its type, so it can never be read as a prayer. */
+        '.phoebe-ec-about{border-top:1px solid rgba(168,197,160,0.22)!important;padding-top:14px!important;margin-top:16px!important;}',
         'a,a:visited{color:#A8C5A0!important;}',
       ] : [
         /* ---- Henri Nouwen · Forward Day by Day ---------------------------
@@ -1222,6 +1308,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                 : isSubstack ? (substackWho() || 'the author')
                 : isTlc    ? 'The Living Church'
                 : isTaize  ? 'the Taiz\\u00e9 Community'
+                : isEc     ? 'The Episcopal Church'
                            : 'Benetvision';
         var note = document.createElement('div');
         note.className = 'phoebe-reader-note';
@@ -1230,6 +1317,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
           ' \\u2014 Phoebe only changes how it looks on this screen. Tap Standard for their page.';
         post.appendChild(note);
         taizeAbout(post);
+        ecAbout(post);
       }
 
       /**
@@ -1256,6 +1344,116 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
           'scripture and the community\\u2019s short sung phrases, repeated until they are ' +
           'prayed rather than read.';
         post.appendChild(about);
+      }
+
+      /**
+       * WHO POSTS THESE PRAYERS, on the same terms as taizeAbout above.
+       *
+       * OURS, NOT THEIRS — none of this sentence is on the page we are
+       * showing, so it sits with the attribution under a hairline, in the
+       * small grey type, below the line saying Phoebe only changed how their
+       * page looks. Nobody should be able to read it as part of the prayer.
+       */
+      function ecAbout(post) {
+        if (!isEc) return;
+        if (document.querySelector('.phoebe-ec-about')) return;
+        var about = document.createElement('div');
+        about.className = 'phoebe-reader-note phoebe-ec-about';
+        about.innerHTML =
+          'The Episcopal Church\\u2019s Office of Government Relations posts a short set of ' +
+          'intercessions every week, each one naming something happening now \\u2014 a court ' +
+          'case, people held in detention, an outbreak. They are prayed aloud on Mondays by ' +
+          'the Community of Francis and Clare, and the office is plain that they are meant to ' +
+          'ground and sharpen action rather than stand in for it.';
+        post.appendChild(about);
+      }
+
+      /**
+       * ONE PRAYER OUT OF THE WEEK (owner, 2026-12-10 — the catalogue lists
+       * prayers one at a time, so opening one must land on that one, not on a
+       * page of five).
+       *
+       * The prayer is named in the fragment the catalogue builds
+       * (#phoebe-prayer=<its title>), matched against the week's own bold
+       * headings with punctuation and case thrown away, since the title made
+       * the round trip through a database and a URL. The matched heading and
+       * the paragraphs under it are kept; every other child of the article
+       * body — the psalm, the standing note, the Zoom line, the other
+       * prayers — is hidden through hideForReader, so Standard hands back the
+       * week exactly as the publisher posted it.
+       *
+       * NO MATCH IS NOT A BLANK PAGE. A handful of weeks run as one long
+       * prayer with no bold name at all, and the catalogue names those by
+       * their opening words; a link from anywhere else carries no fragment.
+       * Both land here and read as the whole week, dressed — which is a
+       * worse answer than one prayer and a much better one than nothing.
+       */
+      function ecNorm(s) {
+        return String(s || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ')
+          .trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+      }
+      function ecWanted() {
+        var m = /[#&]phoebe-prayer=([^&]*)/.exec(location.hash || '');
+        if (!m) return '';
+        var raw = m[1];
+        try { raw = decodeURIComponent(raw.replace(/\\+/g, ' ')); } catch (e) {}
+        return ecNorm(raw);
+      }
+      function ecPick() {
+        var body = document.querySelector('.news-article-body');
+        if (!body || body.getAttribute('data-phoebe-ec')) return;
+        var want = ecWanted();
+        if (!want) return;
+        var kids = body.children;
+        var groups = [], cur = null;
+        for (var i = 0; i < kids.length; i++) {
+          var el = kids[i];
+          var txt = (el.textContent || '').replace(/\\u00a0/g, ' ').trim();
+          var strong = el.querySelector ? el.querySelector('strong,b') : null;
+          /* A NAME IS A PARAGRAPH THAT IS NOTHING BUT BOLD — the site's own
+             convention, and the same test the server reads these posts by. */
+          var isName = el.tagName === 'P' && !!strong && txt.length > 3 && txt.length <= 120
+            && ecNorm(strong.textContent) === ecNorm(txt);
+          if (isName) { cur = { head: el, parts: [] }; groups.push(cur); }
+          else if (cur && txt) cur.parts.push(el);
+        }
+        var pick = null;
+        for (var g = 0; g < groups.length; g++) {
+          if (groups[g].parts.length && ecNorm(groups[g].head.textContent) === want) { pick = groups[g]; break; }
+        }
+        /**
+         * AN UNTITLED WEEK, STILL ONE PRAYER (owner, 2026-12-10, seeing the
+         * whole post: "no it should just be the one prayer showing up").
+         *
+         * A run of weeks in 2025 named no prayer at all: each is a single
+         * paragraph under one heading for the week. The catalogue calls those
+         * by their opening words, so the opening words are what finds them —
+         * the paragraph the wanted title is the start of, and that paragraph
+         * alone, since on those weeks a prayer IS one paragraph.
+         */
+        if (!pick && want.length >= 24) {
+          for (var j = 0; j < kids.length; j++) {
+            var el2 = kids[j];
+            if (el2.tagName !== 'P') continue;
+            var n2 = ecNorm(el2.textContent);
+            if (n2.length > 40 && n2.indexOf(want) === 0) { pick = { head: null, parts: [el2] }; break; }
+          }
+        }
+        /* Nothing on the page answers to the name we were given — the post
+           was edited after we read it, or the link came from somewhere that
+           named no prayer. The week, dressed, is the only honest answer left;
+           a blank screen is not one. */
+        if (!pick) return;
+        if (pick.head) pick.head.className += ' phoebe-ec-title';
+        for (var t = 0; t < pick.parts.length; t++) pick.parts[t].className += ' phoebe-ec-text';
+        for (var k = 0; k < kids.length; k++) {
+          var c = kids[k];
+          if (c === pick.head) continue;
+          var kept = false;
+          for (var q = 0; q < pick.parts.length; q++) if (pick.parts[q] === c) { kept = true; break; }
+          if (!kept) hideForReader(c);
+        }
+        body.setAttribute('data-phoebe-ec', '1');
       }
 
       /**
@@ -1687,6 +1885,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          * which is the correct answer for an error page.
          */
         if (isTaize) taizePick();
+        if (isEc) ecPick();
         var sheet = document.getElementById('phoebe-reader');
         if (!isOremus && ISOLATE_TARGET && !document.querySelector(ISOLATE_TARGET)) {
           if (sheet) sheet.media = 'not all';
@@ -3051,7 +3250,16 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         guard let url = url, let host = url.host?.lowercased() else { return false }
         if isReaderHostName(host) { return true }
         let isTaize = host == "taize.fr" || host.hasSuffix(".taize.fr")
-        return isTaize && url.path.contains("prayer-and-reflection")
+        if isTaize && url.path.contains("prayer-and-reflection") { return true }
+        /* THE EPISCOPAL CHURCH, the same way: a whole denomination's website,
+           of which the reader dresses only the weekly prayers for the world.
+           The posts have run under two slugs — "public-witness-weekly-prayers"
+           since July 2025 and "public-policy-and-witness-weekly-prayers"
+           before it — so the tail both share is what is matched, not the
+           newer one, which would have left a third of the archive plain.
+           Scoped identically in readerJS (isEc). */
+        let isEc = host == "episcopalchurch.org" || host.hasSuffix(".episcopalchurch.org")
+        return isEc && url.path.contains("witness-weekly-prayers")
     }
 
     /** One of Phoebe's OWN pages, opened in the reader so a video can play:
@@ -3370,6 +3578,12 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // the site's utility classes — doubled here too, under `html body`.
         // The date eyebrow above it is furniture and keeps its size.
         ([".phoebe-taize-text.phoebe-taize-text", ".phoebe-taize-text.phoebe-taize-text *"], 22),
+        // The week's prayer from The Episcopal Church, 22px in readerJS and
+        // doubled there against WordPress's own block classes. Its heading —
+        // the prayer's name — and the week's title above it are furniture and
+        // keep their size.
+        ([".phoebe-ec-text.phoebe-ec-text", ".phoebe-ec-text.phoebe-ec-text *",
+          ".news-article-body p", ".news-article-body li"], 22),
     ]
     private static let readerFamilySelectors: [String] = [
         ".bible", ".bibletext", ".bibletext *",
@@ -3381,6 +3595,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         "article.node-versevoice", "article.node-versevoice *",
         ".tdb_single_content.tdb_single_content .tdb-block-inner", ".tdb_single_content.tdb_single_content .tdb-block-inner *",
         ".phoebe-taize-text.phoebe-taize-text", ".phoebe-taize-text.phoebe-taize-text *",
+        ".phoebe-ec-text.phoebe-ec-text", ".phoebe-ec-text.phoebe-ec-text *",
+        ".news-article-body p", ".news-article-body li",
     ]
     /** The same selector, two ancestors deeper — so it outranks the readerJS
      *  rule it mirrors whatever order the two stylesheets land in. A selector

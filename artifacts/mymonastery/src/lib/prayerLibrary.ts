@@ -59,6 +59,21 @@ export type PrayerEntry = {
    * the same prayer found by browsing are attributed identically.
    */
   provenance: string;
+  /**
+   * THE PUBLISHER'S OWN PAGE, where there is one — and if there is, that is
+   * where the prayer is READ.
+   *
+   * Owner, 2026-12-10, holding up the Taizé reader: "We want the prayer page
+   * to look like this … especially how you need to be able to turn reader
+   * view off so its an actual reader." A slide cannot do that half: Standard
+   * means handing back the page as its publisher built it, and behind a slide
+   * there is no page. So the week's intercessions open episcopalchurch.org in
+   * Phoebe's reader — dressed, with Done, aA and Standard — and the prayer is
+   * named in the fragment so the reader lands on that one (ecPick in
+   * readerJS). The prayer book's own prayers have no page behind them and
+   * keep the slide.
+   */
+  url?: string;
 };
 
 type CollectSection = {
@@ -160,6 +175,11 @@ export function usePrayerLibrary() {
         text: p.text,
         provenance: ["The Episcopal Church \u00b7 Office of Government Relations", p.week]
           .filter(Boolean).join(" \u00b7 "),
+        // THE TITLE, NOT A SLUG. It is matched against the week's own bold
+        // headings with case and punctuation thrown away, so the two ends
+        // need no shared id — and the id we do hold is the database row's,
+        // which means nothing on the publisher's page.
+        url: `${p.weekUrl}#phoebe-prayer=${encodeURIComponent(p.title)}`,
       });
     }
 
