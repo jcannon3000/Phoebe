@@ -63,8 +63,6 @@ export default function MenuPracticesPage() {
       title="Practices"
       emoji="🕯️"
       subtitle="Contemplative practices to weave through your day."
-      backLabel="Menu"
-      backHref="/menu"
       groups={online ? hubGroups : splitForOffline(hubGroups)}
     />
   );

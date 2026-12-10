@@ -438,7 +438,10 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   Order: Book of Common Prayer · Practices · Reflections ·
                   This Sunday · Learn — the 2026-09-02 order with BCP back at
                   its head, where it sat before. */}
-              <MenuRow emoji="📖" label={t("menu.bcp")} onClick={() => goCategory("/menu/bcp")} />
+              {/* BCP ROW REMOVED AGAIN (owner, 2026-12-10: "get rid of the book
+                  of common prayer tab in the menu as its redundent"). Its
+                  Prayers card is now "Intercessions" under Practices. Taken
+                  off BOTH menus this time (reference_bcp_menu_two_surfaces). */}
               <MenuRow emoji="🕯️" label={t("menu.practices")} onClick={() => goCategory("/menu/practices")} />
               <MenuRow emoji="🌅" label={t("menu.newsletters", { defaultValue: "Reflections" })} onClick={() => goCategory("/menu/newsletters")} />
               {/* Novenas hidden for all users per owner request (2026-08-07)

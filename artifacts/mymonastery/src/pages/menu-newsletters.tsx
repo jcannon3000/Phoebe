@@ -509,14 +509,16 @@ export default function MenuNewslettersPage() {
     <Layout bgPhoto={bgPhoto}>
       <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)" }}>
         <div style={{ maxWidth: 640, width: "100%", margin: "0 auto", color: WARM, fontFamily: FONT, paddingBottom: 48 }}>
-          <button
+          {/* No "← Menu" on the top level (owner, 2026-12-10: "take out the back
+              to menu at the top of menu"); a group still goes back to Reflections. */}
+          {group && <button
             type="button"
-            onClick={() => setLocation(group ? "/menu/newsletters" : "/menu")}
+            onClick={() => setLocation("/menu/newsletters")}
             // A block-level box with a 20px line, so the page starts on a whole pixel.
             style={{ background: "none", border: "none", color: SAGE, fontFamily: FONT, fontSize: 13, lineHeight: "20px", cursor: "pointer", padding: 0, marginBottom: 14, display: "flex", width: "fit-content", alignItems: "center", gap: 6 }}
           >
-            ← {group ? t("menu.newsletters", { defaultValue: "Reflections" }) : t("menu.title", { defaultValue: "Menu" })}
-          </button>
+            ← {t("menu.newsletters", { defaultValue: "Reflections" })}
+          </button>}
 
           {/* Title row — MenuHub's h1, with the one thing this page adds: the
               Manage link at the top right (owner: "somewhere on the page, like

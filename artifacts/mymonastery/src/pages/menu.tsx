@@ -105,7 +105,9 @@ export default function MenuPage() {
        * yet, and a deep link should not 404. This removes the menu entry only,
        * so nothing routes people to it.
        */
-      { emoji: "📖", label: t("menu.bcp"), sub: t("menu.bcp_sub"), onClick: () => go("/menu/bcp") },
+      // NO BOOK OF COMMON PRAYER ROW (owner, 2026-12-10: "get rid of the book of
+      // common prayer tab in the menu as its redundent"). Its Prayers card moved
+      // to Practices as "Intercessions"; /menu/bcp itself still routes.
       { emoji: "🕯️", label: t("menu.practices"), sub: t("menu.practices_sub"), onClick: () => go("/menu/practices") },
       { emoji: "📴", label: t("menu.offline", { defaultValue: "Available offline" }), sub: t("menu.offline_sub", { defaultValue: "Everything you can keep with no connection" }), onClick: () => go("/offline") },
       { emoji: "🌅", label: t("menu.newsletters", { defaultValue: "Reflections" }), sub: t("menu.newsletters_sub", { defaultValue: "Daily words and publications" }), onClick: () => go("/menu/newsletters") },

@@ -31,8 +31,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
   // (owner, 2026-09-28) — see its entry below.
   const { isGuest } = useGuestMode();
   return [
-    // Daily Offices leads the list — also reachable from the BCP page
-    // (menu.tsx → /menu/bcp), but Practices gets its own entry point too.
+    // Daily Offices leads the list.
     { offlineKey: "office", emoji: "📖", label: "Daily Offices", sub: "Morning, Midday and Evening Prayer, Compline", href: "/bcp/daily-office" },
     // Quick link straight to Forward Movement's daily-readings page (the
     // day's appointed psalm + lessons) — NOT Forward Day by Day (owner
@@ -45,6 +44,12 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // (It was a plain external open of Forward Movement's readings page;
     // that page is still what the lessons themselves open into.)
     { offlineKey: "scripture", emoji: "📰", label: "Daily Scripture Reading", sub: "Today's appointed psalm & lessons", href: "/bcp/daily-office?mode=scripture" },
+    // INTERCESSIONS (owner, 2026-12-10: "put the prayer card on that menu into
+    // practices, and maybe call it intercessions"). The searchable prayer
+    // library that was the BCP menu's "Prayers" card. No offlineKey: it
+    // fetches the library from the server. Sits under Daily Scripture
+    // Reading (owner: "put it under daily scripture readings").
+    { emoji: "🕊️", label: "Intercessions", sub: "Every prayer, collect and intercession — searchable", href: "/prayers" },
     // Owner: put Lectio Divina under Scripture Reading — same
     // lectionary source (today's Old Testament / New Testament /
     // Gospel), a different, slower way to sit with one of them.

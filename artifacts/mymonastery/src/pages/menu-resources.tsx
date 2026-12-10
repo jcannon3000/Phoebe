@@ -10,8 +10,6 @@ export default function MenuResourcesPage() {
       title="Resources"
       emoji="📚"
       subtitle="Reference surfaces for the wider church."
-      backLabel="Menu"
-      backHref="/menu"
       groups={[{
         items: [
           { emoji: "📅", label: "Sunday Lectionary", sub: "This Sunday's readings", onClick: () => openExternal("https://withphoebe.app/api/lectionary/today") },

@@ -85,8 +85,6 @@ export default function MenuLearnPage() {
       title="Learn"
       emoji="🎓"
       subtitle="Guided courses in the life of prayer."
-      backLabel="Menu"
-      backHref="/menu"
       groups={[
         {
           /**

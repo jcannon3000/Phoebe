@@ -183,15 +183,15 @@ export default function PrayersPage() {
 
   return (
     <MenuHub
-      title="Prayers"
+      title="Intercessions"
       emoji="🙏🏽"
       subtitle={
         loading
           ? "Gathering the library…"
           : `${entries.length} prayers and collects — search by what you need`
       }
-      backLabel="Book of Common Prayer"
-      backHref="/menu/bcp"
+      backLabel="Practices"
+      backHref="/menu/practices"
       headerSlot={
         <div>
           {search}
