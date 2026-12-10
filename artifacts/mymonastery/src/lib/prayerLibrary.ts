@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
-import { BCP_PRAYERS, isEverydayBcpPrayer, localizeBcpPrayer } from "@/lib/bcp-prayers";
+import { BCP_PRAYERS, localizeBcpPrayer } from "@/lib/bcp-prayers";
 import { BCP_COLLECTS, localizeBcpCollect } from "@/lib/bcp-collects";
 import { useWitnessPrayers, type WitnessPrayer } from "@/lib/publicWitness";
 
@@ -124,6 +124,12 @@ export function useCollectSections() {
  * library for "children" should not return an intercession for a vote taken
  * last autumn.
  *
+ * THE PRAYER BOOK IS NOT TOUCHED. Owner, 2026-12-10, narrowing this: "only do
+ * that for prayers on the episcopal churches website." The book keeps its
+ * occasional prayers — a convention, an election, a drought — in the library
+ * where they have always been. This cut is for the weekly series alone,
+ * because the weekly series is the only one written to a date.
+ *
  * So the library shelves the last 8 weeks and leaves the archive on the
  * publisher's page, which is where these are read anyway. This reverses the
  * note on useWitnessPrayers about keeping them "long after the week they were
@@ -168,12 +174,6 @@ export function usePrayerLibrary() {
     const out: PrayerEntry[] = [];
 
     for (const [i, p] of BCP_PRAYERS.entries()) {
-      // NOT EVERY PRAYER IN THE BOOK BELONGS IN A LIST SOMEONE SCROLLS — the
-      // occasional ones (a convention, an election, a drought) are left in
-      // the book. `i` is still the row's own index, because `prayer_<i>` is
-      // the id a device remembers. See bcp-prayers for what is left out, and
-      // why nothing is deleted.
-      if (!isEverydayBcpPrayer(p)) continue;
       const loc = localizeBcpPrayer(p, lang);
       out.push({
         id: `prayer_${i}`,
