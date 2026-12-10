@@ -51,38 +51,6 @@ const CARD_BG = "rgba(9,26,16, 0.297)";
 const CARD_BORDER = "rgba(46,107,64,0.38)";
 
 /** The two shelves, in the order they are offered. */
-/**
- * THE SHARE PILL under a search result that opens a publisher's page.
- *
- * Outside the card's own <button>, never inside it — a button within a button
- * is invalid and, on iOS, unpredictable about which one a tap reaches. The
- * same shape MenuHub gives a row's alternate formats, so the two lists match.
- */
-function SharePill({ onShare }: { onShare: () => Promise<boolean> }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div style={{ display: "flex", marginTop: -2, marginBottom: 10, paddingLeft: 4 }}>
-      <button
-        type="button"
-        onClick={async () => {
-          if (!(await onShare())) return;
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 2000);
-        }}
-        className="inline-flex items-center gap-1.5 transition-opacity hover:opacity-90"
-        style={{
-          background: "rgba(46,107,64,0.14)", border: `1px solid ${CARD_BORDER}`, color: SAGE,
-          borderRadius: 999, padding: "6px 13px", fontSize: 12.5, lineHeight: "18px",
-          fontWeight: 600, fontFamily: FONT, cursor: "pointer",
-        }}
-      >
-        <span aria-hidden>{copied ? "✓" : "🔗"}</span>
-        <span>{copied ? "Link copied" : "Share"}</span>
-      </button>
-    </div>
-  );
-}
-
 const SHELF_ORDER: Array<"prayer" | "collect"> = ["prayer", "collect"];
 const SHELF_HEADER = { prayer: "Prayers", collect: "Collects" } as const;
 
@@ -157,12 +125,18 @@ export default function PrayersPage() {
    * SENDING ONE ON (owner, 2026-12-10: "Lets have a way people could share
    * prayers from the intercession list").
    *
-   * The prayer book's prayers and collects travel as WORDS — Phoebe has them,
-   * they are the Church's own, and a prayer you can read offline is one you
-   * can send without asking anyone to open a website. The week's
-   * intercessions and the lesser feasts' collects travel as a LINK to their
-   * publisher, which is the same rule that keeps them on the publisher's page
-   * inside the app. lib/sharePrayer is where that split lives.
+   * ON THE SLIDE, AT ITS FOOT — and nowhere in the lists (owner, same day:
+   * "i dont want the share buttons on in the list, but actually on the slide,
+   * maybe on the bottom"). A row is for finding a prayer; you share one you
+   * have read.
+   *
+   * So this reaches only what opens AS a slide: the prayer book's prayers and
+   * collects, which travel as WORDS — Phoebe has them, they are the Church's
+   * own, and a prayer you can read offline is one you can send without asking
+   * anyone to open a website. The week's intercessions and the lesser feasts'
+   * collects open their publisher's page instead of a slide, so they have no
+   * share in Phoebe at all; lib/sharePrayer still knows to send those as a
+   * LINK and never as text, for whenever they get one.
    */
   const shareEntry = (e: PrayerEntry) =>
     sharePrayer({
@@ -224,14 +198,6 @@ export default function PrayersPage() {
       // called "For the Parish" or something just as general.
       sub: teaser(e.text),
       onClick: () => openPrayer(e),
-      /**
-       * A SHARE PILL ONLY WHERE THERE IS NO SLIDE. A prayer book prayer is
-       * shared from the prayer itself, where you have just read it and the
-       * control sits beside the ⚙. These go out to a publisher's page
-       * instead, so the row is the only surface they have — and what they
-       * send is that page, which is why the pill says so.
-       */
-      ...(e.url ? { actions: [{ emoji: "🔗", label: "Share", onClick: () => { void shareEntry(e); } }] } : {}),
     });
     /**
      * TWO SECTIONS IN A CATEGORY (owner, 2026-12-09: "in the category pages
@@ -374,8 +340,8 @@ export default function PrayersPage() {
                 </p>
               ) : (
                 hits.map(({ entry }) => (
-                  <div key={entry.id}>
                   <button
+                    key={entry.id}
                     type="button"
                     onClick={() => openPrayer(entry)}
                     style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
@@ -396,10 +362,6 @@ export default function PrayersPage() {
                       </span>
                     </span>
                   </button>
-                  {/* Same rule as the category list: the ones with a page
-                      behind them have no slide to share from. */}
-                  {entry.url && <SharePill onShare={() => shareEntry(entry)} />}
-                  </div>
                 ))
               )}
               {feastHits.length > 0 && (
@@ -414,8 +376,8 @@ export default function PrayersPage() {
                     Lesser Feasts and Fasts
                   </p>
                   {feastHits.map((f) => (
-                    <div key={f.slug}>
                     <button
+                      key={f.slug}
                       type="button"
                       onClick={() => openExternal(feastCollectUrl(f), { reader: true, back: true })}
                       style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
@@ -433,10 +395,6 @@ export default function PrayersPage() {
                         </span>
                       </span>
                     </button>
-                    {/* The link alone, always — these words are Forward
-                        Movement's and Phoebe does not pass them on. */}
-                    <SharePill onShare={() => sharePrayer({ title: f.name, url: feastCollectUrl(f) }).then((r) => r.copied)} />
-                    </div>
                   ))}
                 </div>
               )}

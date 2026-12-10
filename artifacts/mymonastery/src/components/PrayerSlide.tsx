@@ -89,29 +89,6 @@ export function PrayerSlide({
         ← {backLabel ?? "Back"}
       </button>
 
-      {/* Left of the ⚙, in the same quiet circle: two controls that size and
-          send, neither louder than the prayer between them. */}
-      {onShare && (
-        <button
-          type="button"
-          onClick={async () => {
-            const didCopy = await onShare();
-            if (!didCopy) return;
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
-          }}
-          aria-label={copied ? "Copied" : "Share this prayer"}
-          style={{
-            position: "absolute", right: 66, top: "calc(var(--safe-top, env(safe-area-inset-top)) + 8px)",
-            zIndex: 10, width: 42, height: 42, borderRadius: 999, border: "none", cursor: "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            color: "rgba(var(--ot-mist, 200,212,192),0.5)", background: "rgba(var(--ot-mist, 200,212,192),0.06)",
-          }}
-        >
-          {copied ? <Check size={18} /> : <Share2 size={17} />}
-        </button>
-      )}
-
       <button
         type="button"
         onClick={() => setDisplayOpen(true)}
@@ -170,6 +147,36 @@ export function PrayerSlide({
           }}>
             {provenance}
           </p>
+        )}
+
+        {/* SHARING, AT THE FOOT (owner, 2026-12-10: "i dont want the share
+            buttons on in the list, but actually on the slide, maybe on the
+            bottom"). Below the prayer and its attribution, which is the order
+            of the act: you read it, you see whose it is, and then you send it
+            on. It was a circle beside the ⚙ for an afternoon — two icons over
+            a prayer, one of which sized the text and one of which did
+            something quite different, and nothing said which. */}
+        {onShare && (
+          <button
+            type="button"
+            onClick={async () => {
+              const didCopy = await onShare();
+              if (!didCopy) return;
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            }}
+            className="inline-flex items-center gap-2 transition-opacity hover:opacity-90"
+            style={{
+              marginTop: provenance ? 26 : 38,
+              background: "rgba(var(--ot-mist, 200,212,192),0.07)",
+              border: "none", borderRadius: 999, padding: "10px 20px", cursor: "pointer",
+              color: "rgba(var(--ot-mist, 200,212,192),0.66)",
+              fontFamily: FONT, fontSize: 13.5, lineHeight: "20px", fontWeight: 600,
+            }}
+          >
+            {copied ? <Check size={16} /> : <Share2 size={15} />}
+            <span>{copied ? "Copied" : "Share this prayer"}</span>
+          </button>
         )}
       </div>
     </div>
