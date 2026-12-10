@@ -4,6 +4,7 @@ import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { PrayerSlide } from "@/components/PrayerSlide";
 import { openExternal } from "@/lib/openExternal";
 import { useFeastPrayerSearch, feastCollectUrl } from "@/lib/feastPrayers";
+import { recordPrayed, usePrayerHistory, type PrayedRecord } from "@/lib/prayerHistory";
 import {
   usePrayerLibrary, searchPrayers, teaser, emojiFor, SOURCE_LABEL,
   type PrayerEntry, type PrayerSource,
@@ -104,9 +105,37 @@ export default function PrayersPage() {
    * "Back" rather than "Done": nothing is completed by reading a prayer.
    */
   const openPrayer = (e: PrayerEntry) => {
+    // Counted here, at the one door both lists go through, so the two cards
+    // below know what this person actually prays.
+    recordPrayed({ id: e.id, title: e.title, group: e.group, source: e.source, ...(e.url ? { url: e.url } : {}) });
     if (e.url) openExternal(e.url, { reader: true, back: true });
     else setReading(e.id);
   };
+
+  /**
+   * THE TWO CARDS (owner, 2026-12-10: "show a card for the most recent prayer
+   * the person prayed, and their most prayed").
+   *
+   * A library of four hundred prayers is a good thing to search and a poor
+   * thing to arrive at. These are the shortcut past the search box for the few
+   * prayers someone actually returns to. Nothing shows until there is
+   * something to show, so a first visit looks exactly as it did.
+   */
+  const history = usePrayerHistory();
+  const reopen = (r: PrayedRecord) => {
+    /**
+     * REOPENED THROUGH THE LIBRARY where the library still has it, so the card
+     * and the list behave identically — the same slide, the same reader, the
+     * same count. The remembered url is the fallback for a prayer the library
+     * has not loaded yet (the collects and the week's prayers are fetched),
+     * and a prayer with neither is simply not offered: see prayedCard.
+     */
+    const entry = entries.find((e) => e.id === r.id);
+    if (entry) { openPrayer(entry); return; }
+    if (r.url) { recordPrayed(r); openExternal(r.url, { reader: true, back: true }); }
+  };
+  const canReopen = (r: PrayedRecord | null): r is PrayedRecord =>
+    !!r && (!!r.url || entries.some((e) => e.id === r.id));
 
   /**
    * THE PRAYER ITSELF. Back goes where it came from — a prayer reached by
@@ -165,6 +194,30 @@ export default function PrayersPage() {
       />
     );
   }
+
+  const prayedCard = (r: PrayedRecord, eyebrow: string) => (
+    <button
+      key={`${eyebrow}-${r.id}`}
+      type="button"
+      onClick={() => reopen(r)}
+      style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
+    >
+      <FrostLayers border={CARD_BORDER} />
+      <span style={{ position: "relative", display: "block" }}>
+        <span style={{ display: "block", fontSize: 9.5, fontWeight: 700, color: FAINT, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 6, fontFamily: FONT }}>
+          {eyebrow}
+        </span>
+        <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: WARM, fontFamily: FONT, lineHeight: "22px" }}>
+          {emojiFor({ group: r.group, source: r.source })} {r.title}
+        </span>
+        <span style={{ display: "block", fontSize: 13, color: "#C8D4C0", fontFamily: FONT, lineHeight: "20px", marginTop: 4 }}>
+          {r.group}
+          {/* The count only once it says something a reader didn't know. */}
+          {r.count >= 2 ? ` · prayed ${r.count} times` : ""}
+        </span>
+      </span>
+    </button>
+  );
 
   // SIXTEEN PIXELS. Below 16 iOS Safari zooms the page on focus and does not
   // zoom back ([[reference_mobile_safari_web]]).
@@ -231,6 +284,14 @@ export default function PrayersPage() {
       headerSlot={
         <div>
           {search}
+          {/* Only on the browse view: while a search is open the results are
+              what was asked for, and two cards above them are in the way. */}
+          {!q && (canReopen(history.recent) || canReopen(history.mostPrayed)) && (
+            <div style={{ marginTop: 18 }}>
+              {canReopen(history.recent) && prayedCard(history.recent, "Prayed last")}
+              {canReopen(history.mostPrayed) && prayedCard(history.mostPrayed, "Prayed most")}
+            </div>
+          )}
           {q && (
             <div style={{ marginTop: 18 }}>
               {/* "Nothing" means nothing on EITHER side — the feasts are
