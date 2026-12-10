@@ -123,6 +123,41 @@ export function prayerHistory(): PrayerHistory {
   return { recent, mostPrayed };
 }
 
+/**
+ * EVERY PRAYED PRAYER, BY ID — what the search weighs results against.
+ *
+ * Owner, 2026-12-10: "when you search it should also have some priority to
+ * ones they have prayed recently." The two cards answer "take me back to it";
+ * this answers the quieter half — when someone types "sick" and four prayers
+ * match, the one they prayed on Tuesday is almost certainly the one they are
+ * reaching for again.
+ */
+export type PrayedIndex = Record<string, { count: number; lastAt: number }>;
+
+export function prayedIndex(): PrayedIndex {
+  const out: PrayedIndex = {};
+  for (const r of Object.values(read())) {
+    if (!r || typeof r.id !== "string") continue;
+    out[r.id] = { count: r.count ?? 0, lastAt: r.lastAt ?? 0 };
+  }
+  return out;
+}
+
+export function usePrayedIndex(): PrayedIndex {
+  const [state, setState] = useState<PrayedIndex>(() => prayedIndex());
+  useEffect(() => {
+    const refresh = () => setState(prayedIndex());
+    listeners.add(refresh);
+    window.addEventListener("storage", refresh);
+    refresh();
+    return () => {
+      listeners.delete(refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  return state;
+}
+
 export function usePrayerHistory(): PrayerHistory {
   const [state, setState] = useState<PrayerHistory>(() => prayerHistory());
   useEffect(() => {

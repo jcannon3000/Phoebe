@@ -317,10 +317,48 @@ export type PrayerHit = { entry: PrayerEntry; score: number };
  * are about both. Token-AND finds them, and the ranking below keeps a title
  * match above a body match so "For the Sick" still comes first.
  */
-export function searchPrayers(entries: PrayerEntry[], query: string, limit = 60): PrayerHit[] {
+/**
+ * HOW MUCH A PRAYER SOMEONE ALREADY PRAYS IS LIFTED IN THE RESULTS.
+ *
+ * Owner, 2026-12-10: "when you search it should also have some priority to
+ * ones they have prayed recently."
+ *
+ * A MULTIPLIER, NOT A BONUS, and that is the whole design. Added points let a
+ * prayer that merely mentions "sick" somewhere in its body overtake one
+ * actually called "For the Sick" — the person typed a word and got back a
+ * prayer that does not answer it, which reads as the search being broken.
+ * Multiplying scales each match within the kind of match it is: a title match
+ * you pray weekly rises above a title match you have never opened, and a body
+ * match stays below both. The ceiling is +50%, which is under the gap between
+ * any two tiers, so nothing here can ever beat a strictly better match.
+ *
+ * Recency carries more than the count. Praying something twice a day last
+ * March says less about what you want now than opening it once on Tuesday.
+ */
+const DAY = 86_400_000;
+export function prayedWeight(row: { count: number; lastAt: number } | undefined, now: number): number {
+  if (!row || !row.count) return 1;
+  const age = Math.max(0, now - (row.lastAt || 0));
+  const recency =
+    age <= 7 * DAY ? 0.35 :
+    age <= 30 * DAY ? 0.22 :
+    age <= 180 * DAY ? 0.12 : 0.06;
+  // Six openings is as much as the count is allowed to say; past that it is a
+  // habit, not a preference, and recency speaks for it.
+  return 1 + recency + Math.min(row.count, 6) * 0.025;
+}
+
+export function searchPrayers(
+  entries: PrayerEntry[],
+  query: string,
+  limit = 60,
+  /** id → how often and how recently it was opened. Omitted, nothing is lifted. */
+  prayed?: Record<string, { count: number; lastAt: number }>,
+): PrayerHit[] {
   const tokens = fold(query).split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
   const hits: PrayerHit[] = [];
+  const now = Date.now();
   for (const entry of entries) {
     const title = fold(entry.title);
     const group = fold(entry.group);
@@ -341,6 +379,7 @@ export function searchPrayers(entries: PrayerEntry[], query: string, limit = 60)
     if (!all) continue;
     // The whole query as a phrase, when it is one — a tie-break, not a gate.
     if (tokens.length > 1 && title.includes(fold(query).trim())) score += 60;
+    if (prayed) score *= prayedWeight(prayed[entry.id], now);
     hits.push({ entry, score });
   }
   return hits

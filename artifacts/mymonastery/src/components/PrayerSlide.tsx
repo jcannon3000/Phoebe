@@ -25,7 +25,7 @@
  * prayer found by browsing are attributed identically.
  */
 import { useState } from "react";
-import { Settings } from "lucide-react";
+import { Settings, Share2, Check } from "lucide-react";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { OfficeDisplaySheet, useOfficeDisplay, fontScaleWrapStyle } from "@/components/OfficeDisplaySheet";
 
@@ -33,7 +33,7 @@ const SERIF = "Georgia, 'Times New Roman', serif";
 const FONT = "'Space Grotesk', system-ui, sans-serif";
 
 export function PrayerSlide({
-  title, eyebrow, text, provenance, onBack, backLabel,
+  title, eyebrow, text, provenance, onBack, backLabel, onShare,
 }: {
   title: string;
   /** The category or season, in small caps over the title. */
@@ -43,9 +43,19 @@ export function PrayerSlide({
   provenance?: string;
   onBack: () => void;
   backLabel?: string;
+  /**
+   * SHARING, beside the ⚙ (owner, 2026-12-10: "Lets have a way people could
+   * share prayers from the intercession list"). Optional, so a caller that has
+   * nothing to send — or nothing it may send — simply does not pass it and the
+   * chrome is unchanged. Resolves true when the prayer went to the clipboard
+   * instead of a share sheet, which is the only case needing an answer on
+   * screen.
+   */
+  onShare?: () => Promise<boolean> | void;
 }) {
   const display = useOfficeDisplay();
   const [displayOpen, setDisplayOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   return (
     <div
@@ -78,6 +88,29 @@ export function PrayerSlide({
       >
         ← {backLabel ?? "Back"}
       </button>
+
+      {/* Left of the ⚙, in the same quiet circle: two controls that size and
+          send, neither louder than the prayer between them. */}
+      {onShare && (
+        <button
+          type="button"
+          onClick={async () => {
+            const didCopy = await onShare();
+            if (!didCopy) return;
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+          }}
+          aria-label={copied ? "Copied" : "Share this prayer"}
+          style={{
+            position: "absolute", right: 66, top: "calc(var(--safe-top, env(safe-area-inset-top)) + 8px)",
+            zIndex: 10, width: 42, height: 42, borderRadius: 999, border: "none", cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            color: "rgba(var(--ot-mist, 200,212,192),0.5)", background: "rgba(var(--ot-mist, 200,212,192),0.06)",
+          }}
+        >
+          {copied ? <Check size={18} /> : <Share2 size={17} />}
+        </button>
+      )}
 
       <button
         type="button"
