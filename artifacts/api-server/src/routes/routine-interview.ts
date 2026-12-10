@@ -619,7 +619,7 @@ ${EPISCOPAL_LENS}
 ${VOICE}
 `.trim();
 
-type OpenAiResult = { ok: true; data: any } | { ok: false; status: number; error: string };
+export type OpenAiResult = { ok: true; data: any } | { ok: false; status: number; error: string };
 
 // Two request shapes, because the default model is a REASONING model and those
 // take different parameters on /chat/completions than the older chat models:
@@ -655,7 +655,8 @@ function requestBody(system: string, user: string, budget: number, legacy: boole
       };
 }
 
-async function askOpenAi(
+/** Also used by lib/studyQuiz (the Bible study quizzes). */
+export async function askOpenAi(
   system: string,
   user: string,
   maxTokens: number,

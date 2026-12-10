@@ -1,0 +1,158 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
+import { bibleUrl } from "@/lib/bibleGatewayUrl";
+import { openOfficeReading } from "@/lib/openExternal";
+import { markStudyStepDone, PART_TITLE, STUDY_STEPS } from "@/lib/studyWeek";
+
+const WARM = "#F0EDE6";
+const SAGE = "#8FAF96";
+const FONT = "'Space Grotesk', sans-serif";
+
+type Slide = { kind: "intro" | "word" | "study" | "done" };
+
+/**
+ * A READING DAY OF THE STUDY WEEK (owner, 2026-12-10: "just like how lectio
+ * divina brings together the reader of the passage with in phoebe slides,
+ * show whatever reading the the studies are refencing beofre you show the
+ * study").
+ *
+ * Four beats: what today is; the passage the study is on (oremus, in the
+ * reader, as Lectio opens it); the day's movement of the study (the
+ * publisher's page in the reader, dressed by readerJS's studyPick); done. The
+ * reader's own Back / Next pill moves this deck, the same events Lectio
+ * listens to. Admin only for now — see lib/studyWeek.
+ */
+export default function StudyReadPage() {
+  const [, setLocation] = useLocation();
+  const search = useSearch();
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const sundayDate = params.get("date") || "";
+  const part = (params.get("part") || "big") as StudyPartKey;
+  const { user, isLoading } = useAuth();
+  const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
+  useEffect(() => { if (!isLoading && !isAdmin) setLocation("/"); }, [isLoading, isAdmin, setLocation]);
+
+  const { data: study } = useBibleStudy(sundayDate || null);
+  const step = STUDY_STEPS.find((s) => s.kind === "read" && s.part === part)!;
+  const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
+  const wordRef = study?.wordRef ?? null;
+  const wordUrl = wordRef ? bibleUrl(wordRef) : null;
+
+  const slides: Slide[] = useMemo(() => [
+    { kind: "intro" },
+    ...(wordUrl ? [{ kind: "word" as const }] : []),
+    { kind: "study" },
+    { kind: "done" },
+  ], [wordUrl]);
+  const [i, setI] = useState(0);
+  const total = slides.length;
+  const label = (n: number) => `${n + 1} of ${total}`;
+
+  /** Open a reading beat in the same tick as the tap (web popup rules). */
+  const openFor = (n: number) => {
+    const s = slides[n];
+    if (!s) return;
+    if (s.kind === "word" && wordUrl) {
+      openOfficeReading(wordUrl, { officeTitle: "Bible Study", slideLabel: label(n), sectionLabel: "The Word" });
+    } else if (s.kind === "study" && study && studyPart) {
+      openOfficeReading(studyPartUrl(study, studyPart), { officeTitle: "Bible Study", slideLabel: label(n), sectionLabel: PART_TITLE[part] });
+    }
+  };
+  const goTo = (n: number) => {
+    const t = Math.max(0, Math.min(total - 1, n));
+    setI(t);
+    openFor(t);
+  };
+
+  // The reader's own Back / Next pill.
+  const iRef = useRef(i);
+  iRef.current = i;
+  useEffect(() => {
+    const prev = () => goTo(iRef.current - 1);
+    const next = () => goTo(iRef.current + 1);
+    window.addEventListener("phoebe:office-prev-slide", prev);
+    window.addEventListener("phoebe:office-next-slide", next);
+    return () => {
+      window.removeEventListener("phoebe:office-prev-slide", prev);
+      window.removeEventListener("phoebe:office-next-slide", next);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slides, study, studyPart]);
+
+  const finish = () => {
+    markStudyStepDone(sundayDate, step.key);
+    setLocation("/admin/study-week");
+  };
+
+  const slide = slides[i]!;
+  const nextQuizDay = STUDY_STEPS.find((s) => s.kind === "quiz" && s.part === part)?.day ?? "Tomorrow";
+
+  let eyebrow = `${step.day} · Bible study`;
+  let title = PART_TITLE[part];
+  let body = wordRef
+    ? `First the passage this week's study is on, ${wordRef}. Then the study's ${PART_TITLE[part]}.`
+    : `This week's study, its ${PART_TITLE[part]}.`;
+  let action: { label: string; onClick: () => void } | null = null;
+  if (slide.kind === "word") {
+    eyebrow = "The Word";
+    title = wordRef ?? "";
+    body = "Read the passage slowly, once through, before the study.";
+    action = { label: "Open the passage", onClick: () => openFor(i) };
+  } else if (slide.kind === "study") {
+    eyebrow = "The study";
+    title = PART_TITLE[part];
+    body = studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church.";
+    action = { label: `Read ${PART_TITLE[part]}`, onClick: () => openFor(i) };
+  } else if (slide.kind === "done") {
+    eyebrow = "Well read";
+    title = "That's today";
+    body = `${nextQuizDay}: three short questions on what you read.`;
+    action = { label: "Done", onClick: finish };
+  }
+
+  if (!isAdmin) return null;
+  return (
+    <div style={{ minHeight: "var(--app-dvh)", background: "radial-gradient(120% 80% at 50% 0%, #163a24 0%, #091A10 60%)", color: WARM, fontFamily: FONT, display: "flex", flexDirection: "column" }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", padding: "calc(var(--safe-top, env(safe-area-inset-top)) + 14px) 18px 0" }}>
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={() => setLocation("/admin/study-week")}
+          style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}
+        >
+          ✕
+        </button>
+      </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", padding: "0 28px" }}>
+        <p style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: SAGE, margin: "0 0 12px", fontWeight: 600 }}>{eyebrow}</p>
+        <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 14px", lineHeight: 1.2 }}>{title}</h1>
+        <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "0 0 26px", maxWidth: 420 }}>{body}</p>
+        {action && (
+          <button
+            type="button"
+            onClick={action.onClick}
+            className="rounded-full"
+            style={{ background: "rgba(46,107,64,0.55)", border: "1px solid rgba(168,197,160,0.5)", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 600, padding: "13px 26px", cursor: "pointer" }}
+          >
+            {action.label}
+          </button>
+        )}
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", padding: "0 0 calc(env(safe-area-inset-bottom) + 22px)" }}>
+        <div className="rounded-full" style={{ display: "flex", alignItems: "center", gap: 14, padding: "8px 10px", background: "rgba(9,26,16,0.55)", border: "1px solid rgba(46,107,64,0.45)" }}>
+          <button type="button" onClick={() => goTo(i - 1)} disabled={i === 0}
+            className="rounded-full" style={{ padding: "9px 18px", background: "transparent", border: "1px solid rgba(46,107,64,0.5)", color: WARM, fontFamily: FONT, fontWeight: 600, opacity: i === 0 ? 0.4 : 1, cursor: "pointer" }}>
+            Back
+          </button>
+          <span style={{ fontSize: 11.5, letterSpacing: "0.16em", color: SAGE, textTransform: "uppercase" }}>{label(i)}</span>
+          <button type="button" onClick={() => (i === total - 1 ? finish() : goTo(i + 1))}
+            className="rounded-full" style={{ padding: "9px 18px", background: "rgba(46,107,64,0.75)", border: "none", color: WARM, fontFamily: FONT, fontWeight: 600, cursor: "pointer" }}>
+            {i === total - 1 ? "Done" : "Next"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

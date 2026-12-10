@@ -52,6 +52,13 @@ export type BibleStudy = {
   title: string;
   url: string;
   parts: StudyPart[];
+  /**
+   * The passage the study is on — "Luke 1:26-38", read from under its THE
+   * WORD marker. A citation, not text: the study week shows the passage in
+   * Phoebe's reader before the study (owner, 2026-12-10: "just like how lectio
+   * divina brings together the reader of the passage with in phoebe slides").
+   */
+  wordRef: string | null;
 };
 
 /* Six hours: a study is published weeks ahead and never edited after. */
@@ -142,10 +149,18 @@ export function parseStudy(html: string, title: string, url: string, sundayDate:
   if (!body) return null;
 
   const found = new Map<string, number | null>();
+  let inWord = false;
+  let wordRef: string | null = null;
   for (const b of blocks(body)) {
     if (b.tag !== "p") continue;
-    const marker = markerOf(oneLine(b.inner));
-    if (marker) found.set(marker.label, marker.minutes);
+    const line = oneLine(b.inner);
+    const marker = markerOf(line);
+    if (marker) { found.set(marker.label, marker.minutes); inWord = marker.label === "THE WORD"; continue; }
+    // The first line under THE WORD that is only a citation: "Luke 1:26-38",
+    // "1 Samuel 3:1-10", "Isaiah 40:1-11; 42:1".
+    if (inWord && !wordRef && /^(?:[1-3]\s)?[A-Z][A-Za-z]+(?:\s(?:of\s)?[A-Z][a-z]+)?\.?\s+\d+:\d+[\d:,;\s–-]*[a-z]?$/.test(line)) {
+      wordRef = line.replace(/–/g, "-").trim();
+    }
   }
   if (found.size === 0) return null;
 
@@ -159,7 +174,7 @@ export function parseStudy(html: string, title: string, url: string, sundayDate:
     }));
 
   if (parts.length === 0) return null;
-  return { sundayDate, title, url, parts };
+  return { sundayDate, title, url, parts, wordRef };
 }
 
 /**
@@ -167,6 +182,41 @@ export function parseStudy(html: string, title: string, url: string, sundayDate:
  * nothing rather than last week's.
  */
 export async function bibleStudyFor(sundayDate: string): Promise<BibleStudy | null> {
+  return bibleStudyForInner(sundayDate);
+}
+
+/**
+ * THE THREE MOVEMENTS' TEXT, FOR WRITING QUIZ QUESTIONS ONLY (lib/studyQuiz).
+ *
+ * Read from the page, handed to the model in memory, and dropped. Nothing
+ * here is stored or sent to a client: the quiz is written in Phoebe's own
+ * words (owner, 2026-12-10: "dont use any of their language in the quiz"),
+ * and lib/studyQuiz rejects any question that repeats a run of their words.
+ */
+export async function bibleStudyTextsFor(sundayDate: string): Promise<
+  { title: string; url: string; texts: Record<StudyPartKey, string> } | null
+> {
+  const found = await findStudyUrl(sundayDate);
+  if (!found) return null;
+  const html = await ecFetchText(found.url, 15_000);
+  const body = articleBody(html);
+  if (!body) return null;
+  const title = found.title || oneLine(/<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "")
+    .replace(/\s*[–-]\s*The Episcopal Church\s*$/i, "");
+  const byMarker = new Map(WANTED.map((w) => [w.marker, w.key] as const));
+  const texts: Record<StudyPartKey, string> = { big: "", deeper: "", invitation: "" };
+  let current: StudyPartKey | null = null;
+  for (const b of blocks(body)) {
+    const line = oneLine(b.inner);
+    const marker = b.tag === "p" ? markerOf(line) : null;
+    if (marker) { current = byMarker.get(marker.label) ?? null; continue; }
+    if (current && line) texts[current] += (texts[current] ? "\n\n" : "") + line;
+  }
+  if (!texts.big && !texts.deeper && !texts.invitation) return null;
+  return { title, url: found.url, texts };
+}
+
+async function bibleStudyForInner(sundayDate: string): Promise<BibleStudy | null> {
   const hit = cache.get(sundayDate);
   if (hit) return hit;
   try {

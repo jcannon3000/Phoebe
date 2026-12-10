@@ -316,6 +316,12 @@ export default function AdminToolsPage() {
                   onClick={() => setLocation("/admin/cac-library")}
                 />
                 <LinkRow
+                  emoji="📖"
+                  label="Study week"
+                  description="This Sunday's Bible study, a day at a time, with quizzes"
+                  onClick={() => setLocation("/admin/study-week")}
+                />
+                <LinkRow
                   emoji="📰"
                   label="Publications"
                   description="Paste a Substack link and it becomes a publication"

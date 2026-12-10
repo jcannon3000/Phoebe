@@ -24,6 +24,8 @@ export type BibleStudy = {
   title: string;
   url: string;
   parts: StudyPart[];
+  /** "Luke 1:26-38" — the passage the study is on (absent from older servers). */
+  wordRef?: string | null;
 };
 
 /**

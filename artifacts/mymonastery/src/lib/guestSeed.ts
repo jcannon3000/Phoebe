@@ -886,6 +886,7 @@ export function resetDeviceRuleForLogout(): void {
        * feature, one prefix each.
        */
       "phoebe:reflection-views",  // which reflections this person opens most
+      "phoebe:study-week",        // which study-week days this person finished
       "phoebe:listening-",        // Audio Divina: goal, log, songs, artists, history
       "phoebe:podcast:pos:",      // per-episode playback position
       "phoebe:podcast-home-shows",// followed podcast shows

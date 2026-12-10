@@ -487,6 +487,10 @@ const CommunityJoinPage = lazy(() => import("./pages/community-join"));
 const BetaAdminPage = lazy(() => import("./pages/beta-admin"));
 const BetaClaimPage = lazy(() => import("./pages/beta-claim"));
 const AdminToolsPage = lazy(() => import("./pages/admin-tools"));
+// The study week (admin only for now): day cards, reading decks, quizzes.
+const AdminStudyWeekPage = lazy(() => import("./pages/admin-study-week"));
+const StudyReadPage = lazy(() => import("./pages/study-read"));
+const StudyQuizPage = lazy(() => import("./pages/study-quiz"));
 const AdminArtLibraryPage = lazy(() => import("./pages/admin-art-library"));
 const AdminVisioCalendarPage = lazy(() => import("./pages/admin-visio-calendar"));
 const AdminAudioLibraryPage = lazy(() => import("./pages/admin-audio-library"));
@@ -1391,6 +1395,9 @@ function Router() {
       <Route path="/people/:email/report" component={ReportUserPage} />
       <Route path="/admin/reports" component={ReportsAdminPage} />
       <Route path="/admin/tools" component={AdminToolsPage} />
+      <Route path="/admin/study-week" component={AdminStudyWeekPage} />
+      <Route path="/study-read" component={StudyReadPage} />
+      <Route path="/study-quiz" component={StudyQuizPage} />
       <Route path="/admin/art-library" component={AdminArtLibraryPage} />
       <Route path="/admin/audio-library" component={AdminAudioLibraryPage} />
       {/* The Visio year, one row per week — super-admin only, gated in the page. */}

@@ -1,0 +1,242 @@
+/**
+ * THE STUDY WEEK'S QUIZZES (owner, 2026-12-10, admin-only for now).
+ *
+ * The coming Sunday's Bible study is walked through across the week: Big
+ * Picture on Monday, Deeper Meaning on Wednesday, Invitation on Friday, each
+ * read on the publisher's own page in Phoebe's reader. Tuesday, Thursday and
+ * Saturday are a three-question quiz on the day before.
+ *
+ * "us ai to come up with quiz questions" · "i think you should use the open ai
+ * version" · "dont use any of their language in the quiz".
+ *
+ * So the model reads the three movements IN MEMORY (bibleStudyTextsFor) and
+ * writes questions in Phoebe's own words. Only the questions are stored. As a
+ * backstop to the prompt, any question that repeats five or more words in a
+ * row from the study is rejected, and the whole set is asked for again once.
+ * A fill-in-the-blank is a sentence the model wrote itself, never a line of
+ * theirs with a word taken out.
+ */
+
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
+import { askOpenAi } from "../routes/routine-interview";
+import { bibleStudyTextsFor, type StudyPartKey } from "./bibleStudy";
+import { logger } from "./logger";
+
+export type QuizQuestion =
+  | { type: "choice"; prompt: string; options: string[]; answer: number; explain: string }
+  | { type: "blank"; before: string; after: string; answer: string; bank: string[]; explain: string }
+  | { type: "truefalse"; statement: string; answer: boolean; explain: string }
+  | { type: "reflect"; prompt: string };
+
+export type StudyQuiz = {
+  sundayDate: string;
+  studyUrl: string;
+  studyTitle: string;
+  days: Record<StudyPartKey, QuizQuestion[]>;
+  createdAt: string;
+};
+
+/**
+ * THE BETTER MODEL (owner, 2026-12-10: "use the better of the models"). The
+ * full gpt-5.6 (sol), not the routine interview's cheaper luna: this runs once
+ * a week, so the cost is a few cents a month, and the questions are read by
+ * everyone who takes the quiz. askOpenAi falls back to its default model if
+ * the account cannot see this one.
+ */
+const STUDY_QUIZ_MODEL = process.env.STUDY_QUIZ_MODEL || "gpt-5.6-sol";
+
+const PARTS: StudyPartKey[] = ["big", "deeper", "invitation"];
+const PART_NAME: Record<StudyPartKey, string> = { big: "Big Picture", deeper: "Deeper Meaning", invitation: "Invitation" };
+
+const SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each quiz follows one section of a weekly Bible study and checks that the reader understood its main ideas. It is gentle: never trivia, never trick questions, never shaming.
+
+THE MOST IMPORTANT RULE: write every word yourself. Never quote the study. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own simple words. Bible book names and well-known names (Mary, Gabriel, Jesus) are fine.
+
+For each of the three sections write exactly three questions:
+- "big" and "deeper": 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question.
+- "invitation": 1) a "choice" question, 2) a "truefalse" question, 3) a "reflect" question (an open, personal question to answer in a sentence; nothing is graded).
+
+Shapes:
+- choice: {"type":"choice","prompt":"…?","options":["…","…","…"],"answer":<index of the correct option>,"explain":"one short sentence"}  (3 options, each under 12 words, only one clearly right)
+- blank: {"type":"blank","before":"…","after":"…","answer":"oneword","bank":["oneword","…","…","…"],"explain":"one short sentence"}  (YOUR OWN sentence summing up an idea, with one key word missing between "before" and "after"; the answer is a single word; the bank holds the answer plus three plausible single words, in any order)
+- truefalse: {"type":"truefalse","statement":"…","answer":true|false,"explain":"one short sentence"}
+- reflect: {"type":"reflect","prompt":"…?"}
+
+Keep every prompt and statement under 25 words. Respond with ONLY this JSON:
+{"big":[q,q,q],"deeper":[q,q,q],"invitation":[q,q,q]}`;
+
+// ─── validation ──────────────────────────────────────────────────────────────
+
+function str(v: unknown, max: number): string {
+  return typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
+}
+
+function cleanQuestion(v: any): QuizQuestion | null {
+  if (!v || typeof v !== "object") return null;
+  if (v.type === "choice") {
+    const options = Array.isArray(v.options) ? v.options.map((o: unknown) => str(o, 120)).filter(Boolean) : [];
+    const answer = Number(v.answer);
+    const prompt = str(v.prompt, 240);
+    if (!prompt || options.length < 2 || options.length > 4 || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return null;
+    return { type: "choice", prompt, options, answer, explain: str(v.explain, 240) };
+  }
+  if (v.type === "blank") {
+    const answer = str(v.answer, 40);
+    const bank = Array.isArray(v.bank) ? v.bank.map((o: unknown) => str(o, 40)).filter(Boolean) : [];
+    if (!answer || /\s/.test(answer)) return null;
+    if (!bank.some((b: string) => b.toLowerCase() === answer.toLowerCase())) bank.push(answer);
+    const uniq = [...new Map(bank.map((b: string) => [b.toLowerCase(), b])).values()].slice(0, 5);
+    const before = str(v.before, 200);
+    const after = str(v.after, 200);
+    if (!before && !after) return null;
+    if (uniq.length < 2) return null;
+    return { type: "blank", before, after, answer, bank: uniq as string[], explain: str(v.explain, 240) };
+  }
+  if (v.type === "truefalse") {
+    const statement = str(v.statement, 240);
+    if (!statement || typeof v.answer !== "boolean") return null;
+    return { type: "truefalse", statement, answer: v.answer, explain: str(v.explain, 240) };
+  }
+  if (v.type === "reflect") {
+    const prompt = str(v.prompt, 240);
+    return prompt ? { type: "reflect", prompt } : null;
+  }
+  return null;
+}
+
+/** Every word a question shows a reader, for the overlap check. */
+function questionText(q: QuizQuestion): string {
+  switch (q.type) {
+    case "choice": return [q.prompt, ...q.options, q.explain].join(" ");
+    case "blank": return [q.before, q.answer, q.after, q.explain].join(" ");
+    case "truefalse": return [q.statement, q.explain].join(" ");
+    case "reflect": return q.prompt;
+  }
+}
+
+function words(s: string): string[] {
+  return s.toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+const RUN = 5;
+function runsOf(s: string): Set<string> {
+  const w = words(s);
+  const out = new Set<string>();
+  for (let i = 0; i + RUN <= w.length; i++) out.add(w.slice(i, i + RUN).join(" "));
+  return out;
+}
+
+/** The first run of RUN words a question shares with the study, if any. */
+export function borrowedRun(question: string, source: Set<string>): string | null {
+  for (const r of runsOf(question)) if (source.has(r)) return r;
+  return null;
+}
+
+// ─── generation ──────────────────────────────────────────────────────────────
+
+export type GenerateResult = { ok: true; quiz: StudyQuiz } | { ok: false; error: string };
+
+export async function generateStudyQuiz(sundayDate: string, userId: number | null): Promise<GenerateResult> {
+  const study = await bibleStudyTextsFor(sundayDate).catch(() => null);
+  if (!study) return { ok: false, error: "no_study" };
+  const source = runsOf(PARTS.map((k) => study.texts[k]).join(" "));
+  const user = PARTS.map((k) => `### ${k} — ${PART_NAME[k]}\n${study.texts[k] || "(missing)"}`).join("\n\n");
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await askOpenAi(SYSTEM, user, 3000, STUDY_QUIZ_MODEL);
+    if (!r.ok) return { ok: false, error: r.error };
+    const days = {} as Record<StudyPartKey, QuizQuestion[]>;
+    let borrowed: string | null = null;
+    let short = false;
+    for (const k of PARTS) {
+      const qs = (Array.isArray(r.data?.[k]) ? r.data[k] : []).map(cleanQuestion).filter(Boolean) as QuizQuestion[];
+      if (qs.length < 3) short = true;
+      for (const q of qs) borrowed = borrowed ?? borrowedRun(questionText(q), source);
+      days[k] = qs.slice(0, 3);
+    }
+    if (borrowed || short) {
+      logger.warn({ sundayDate, attempt, borrowed, short }, "[study-quiz] rejected a generated set");
+      continue;
+    }
+    const quiz: StudyQuiz = {
+      sundayDate,
+      studyUrl: study.url,
+      studyTitle: study.title,
+      days,
+      createdAt: new Date().toISOString(),
+    };
+    await db.execute(sql`
+      INSERT INTO study_quizzes (sunday_date, study_url, study_title, quiz, model, created_by)
+      VALUES (${sundayDate}, ${study.url}, ${study.title}, ${JSON.stringify(days)}::jsonb,
+              ${STUDY_QUIZ_MODEL}, ${userId})
+      ON CONFLICT (sunday_date) DO UPDATE SET
+        study_url = EXCLUDED.study_url, study_title = EXCLUDED.study_title, quiz = EXCLUDED.quiz,
+        model = EXCLUDED.model, created_by = EXCLUDED.created_by, created_at = NOW()`);
+    return { ok: true, quiz };
+  }
+  return { ok: false, error: "quiz_rejected" };
+}
+
+// ─── once a week ─────────────────────────────────────────────────────────────
+
+/**
+ * ONE AI CALL A WEEK (owner, 2026-12-10: "we just want the ai api call once a
+ * week to make the questions").
+ *
+ * Nothing a person does triggers it: there is no button. Every hour the server
+ * looks at the coming Sunday (the one after, on a Sunday itself). If that
+ * week's quizzes are already stored, it does nothing. If the study is
+ * published and they aren't, it writes them, which happens once per Sunday.
+ * A failure (study not out yet, no credits) waits six hours before the next
+ * try, so a broken key cannot turn into a call every hour.
+ */
+const lastTry = new Map<string, number>();
+const RETRY_MS = 6 * 60 * 60 * 1000;
+
+function comingSundayYmd(now = new Date()): string {
+  const ny = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const dow = ny.getDay();
+  ny.setDate(ny.getDate() + (dow === 0 ? 7 : 7 - dow));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${ny.getFullYear()}-${p(ny.getMonth() + 1)}-${p(ny.getDate())}`;
+}
+
+export async function ensureWeeklyStudyQuiz(): Promise<void> {
+  const date = comingSundayYmd();
+  try {
+    if (await storedStudyQuiz(date)) return;
+    const last = lastTry.get(date) ?? 0;
+    if (Date.now() - last < RETRY_MS) return;
+    lastTry.set(date, Date.now());
+    const r = await generateStudyQuiz(date, null);
+    if (r.ok) logger.info({ date }, "[study-quiz] wrote this week's quizzes");
+    else logger.warn({ date, error: r.error }, "[study-quiz] could not write this week's quizzes");
+  } catch (err) {
+    logger.warn({ err: err instanceof Error ? err.message : String(err), date }, "[study-quiz] weekly check failed");
+  }
+}
+
+let started = false;
+export function startStudyQuizScheduler(): void {
+  if (started) return;
+  started = true;
+  setTimeout(() => { void ensureWeeklyStudyQuiz(); }, 2 * 60 * 1000);
+  setInterval(() => { void ensureWeeklyStudyQuiz(); }, 60 * 60 * 1000);
+}
+
+export async function storedStudyQuiz(sundayDate: string): Promise<StudyQuiz | null> {
+  const r = await db.execute(sql`
+    SELECT sunday_date, study_url, study_title, quiz, created_at
+    FROM study_quizzes WHERE sunday_date = ${sundayDate}`);
+  const row = (r.rows as Array<Record<string, unknown>>)[0];
+  if (!row) return null;
+  const days = (typeof row["quiz"] === "string" ? JSON.parse(row["quiz"] as string) : row["quiz"]) as Record<StudyPartKey, QuizQuestion[]>;
+  return {
+    sundayDate: String(row["sunday_date"]),
+    studyUrl: String(row["study_url"]),
+    studyTitle: String(row["study_title"] ?? ""),
+    days,
+    createdAt: new Date(row["created_at"] as string).toISOString(),
+  };
+}
