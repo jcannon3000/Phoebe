@@ -348,7 +348,6 @@ const MenuPracticesPage = lazy(() => import("./pages/menu-practices"));
 const MenuLearnPage = lazy(() => import("./pages/menu-learn"));
 const MenuNewslettersPage = lazy(() => import("./pages/menu-newsletters"));
 const PublicationIssuePage = lazy(() => import("./pages/publication"));
-const BibleStudyPartPage = lazy(() => import("./pages/bible-study"));
 const PrayersPage = lazy(() => import("./pages/prayers"));
 const ReflectionReadPage = lazy(() => import("./pages/reflection-read"));
 const MenuResourcesPage = lazy(() => import("./pages/menu-resources"));
@@ -1093,7 +1092,7 @@ const GUEST_ALLOWED_PREFIX = [
    * endpoints behind them answer without a session — so a guest who reaches
    * This Sunday or the Pray menu must not be bounced out of them.
    */
-  "/bible-study", "/prayers", "/public-witness",
+  "/prayers", "/public-witness",
   /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
    * pilot groups get bounced").
@@ -1314,7 +1313,6 @@ function Router() {
       {/* The coming Sunday's Bible study, one part at a time (?part=word|study|
           invitation), and the week's prayers for the world — both are readers
           over The Episcopal Church's own pages, fetched and parsed server-side. */}
-      <Route path="/bible-study" component={BibleStudyPartPage} />
       <Route path="/prayers" component={PrayersPage} />
       <Route path="/public-witness" component={PrayersPage} />
       <Route path="/menu/newsletters" component={MenuNewslettersPage} />

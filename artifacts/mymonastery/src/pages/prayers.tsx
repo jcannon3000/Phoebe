@@ -35,8 +35,9 @@ const FONT = "'Space Grotesk', system-ui, sans-serif";
 const CARD_BG = "rgba(9,26,16, 0.297)";
 const CARD_BORDER = "rgba(46,107,64,0.38)";
 
-/** The browse list, in the order the sources are offered. */
-const SOURCE_ORDER: PrayerSource[] = ["witness", "prayer", "collect"];
+/** The two shelves, in the order they are offered. */
+const SHELF_ORDER: Array<"prayer" | "collect"> = ["prayer", "collect"];
+const SHELF_HEADER = { prayer: "Prayers", collect: "Collects" } as const;
 
 export default function PrayersPage() {
   const { entries, loading } = usePrayerLibrary();
@@ -48,7 +49,10 @@ export default function PrayersPage() {
   const groups = useMemo(() => {
     const m = new Map<string, PrayerEntry[]>();
     for (const e of entries) {
-      const key = `${e.source}|${e.group}`;
+      // KEYED ON THE SHELF, not the source: a week's intercession about
+      // detention lives in For Social Justice with the prayer book's own,
+      // and is told apart inside the category, not before it.
+      const key = `${e.shelf}|${e.group}`;
       m.set(key, [...(m.get(key) ?? []), e]);
     }
     return m;
@@ -57,7 +61,7 @@ export default function PrayersPage() {
   const groupKeys = useMemo(() => {
     const seen: string[] = [];
     for (const e of entries) {
-      const key = `${e.source}|${e.group}`;
+      const key = `${e.shelf}|${e.group}`;
       if (!seen.includes(key)) seen.push(key);
     }
     return seen;
@@ -88,23 +92,40 @@ export default function PrayersPage() {
   if (open) {
     const list = groups.get(open) ?? [];
     const label = open.split("|")[1] ?? "Prayers";
+    const shelf = (open.split("|")[0] as "prayer" | "collect");
+    const row = (e: PrayerEntry) => ({
+      emoji: emojiFor(e),
+      label: e.title,
+      // Its own opening words: half the Book of Common Prayer's prayers are
+      // called "For the Parish" or something just as general.
+      sub: teaser(e.text),
+      onClick: () => setReading(e.id),
+    });
+    /**
+     * TWO SECTIONS IN A CATEGORY (owner, 2026-12-09: "in the category pages
+     * have a section that says Book of Common Prayer and then a section that
+     * says Episcopal Church Online"). The book first, this week's second;
+     * either heading is absent when nothing is under it, so a category with
+     * no intercessions looks exactly as it did.
+     */
+    const fromBook = list.filter((e) => e.source !== "witness");
+    const fromChurch = list.filter((e) => e.source === "witness");
+    const sections = [
+      ...(fromBook.length
+        ? [{ header: shelf === "collect" ? "The Book of Common Prayer" : "Book of Common Prayer", items: fromBook.map(row) }]
+        : []),
+      ...(fromChurch.length
+        ? [{ header: "Episcopal Church Online", items: fromChurch.map(row) }]
+        : []),
+    ];
     return (
       <MenuHub
         title={label}
-        emoji={emojiFor({ group: label, source: (open.split("|")[0] as PrayerSource) })}
+        emoji={emojiFor({ group: label, source: shelf === "collect" ? "collect" : "prayer" })}
         subtitle={`${list.length} ${list.length === 1 ? "prayer" : "prayers"}`}
         backLabel="Prayers"
         onBack={() => setOpen(null)}
-        groups={[{
-          items: list.map((e) => ({
-            emoji: emojiFor(e),
-            label: e.title,
-            // Its own opening words: half the Book of Common Prayer's prayers
-            // are called "For the Parish" or something just as general.
-            sub: teaser(e.text),
-            onClick: () => setReading(e.id),
-          })),
-        }]}
+        groups={sections}
       />
     );
   }
@@ -142,16 +163,16 @@ export default function PrayersPage() {
     </div>
   );
 
-  const browse = SOURCE_ORDER.flatMap((source) => {
-    const keys = groupKeys.filter((k) => k.startsWith(`${source}|`));
+  const browse = SHELF_ORDER.flatMap((shelf) => {
+    const keys = groupKeys.filter((k) => k.startsWith(`${shelf}|`));
     if (keys.length === 0) return [];
     return [{
-      header: SOURCE_LABEL[source],
+      header: SHELF_HEADER[shelf],
       items: keys.map((k) => {
         const label = k.split("|")[1] ?? "";
         const list = groups.get(k) ?? [];
         return {
-          emoji: emojiFor({ group: label, source }),
+          emoji: emojiFor({ group: label, source: shelf === "collect" ? "collect" : "prayer" }),
           label,
           sub: `${list.length} ${list.length === 1 ? "prayer" : "prayers"}`,
           onClick: () => setOpen(k),

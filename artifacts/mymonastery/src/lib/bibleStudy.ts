@@ -3,30 +3,41 @@ import { apiRequest } from "@/lib/queryClient";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 
 /**
- * The coming Sunday's Bible study, in three parts (api-server lib/bibleStudy).
+ * The coming Sunday's Bible study — THE LINK, NOT THE TEXT.
  *
- * Owner, 2026-12-09: "maybe on this sunday have a reader for the three
- * different sections. Have a section that says study, and then three cards,
- * one that displays each section in a reader."
- *
- * ONE QUERY, shared by This Sunday's three cards and the reader each of them
- * opens — so opening a part is instant and the reader never shows a spinner
- * for text the page it came from already had.
+ * Owner, 2026-12-09: "dont copy the text into phoebe … do the taize prayer
+ * model … where it is displaying a part of that page as a reader." So the
+ * server reads STRUCTURE only (which of the three movements the week's study
+ * carries, and the minutes each claims) and a card opens The Episcopal
+ * Church's own page in Phoebe's reader, landed on that movement.
  */
-export type StudySection = { label: string; minutes: number | null; text: string };
-export type StudyPartKey = "word" | "study" | "invitation";
+export type StudyPartKey = "big" | "deeper" | "invitation";
 export type StudyPart = {
-  key: StudyPartKey; title: string; blurb: string;
-  minutes: number | null; sections: StudySection[];
+  key: StudyPartKey;
+  title: string;
+  minutes: number | null;
+  /** The page's own marker, for the text fragment below. */
+  anchor: string;
 };
 export type BibleStudy = {
   sundayDate: string;
   title: string;
   url: string;
-  readings: string | null;
-  author: string | null;
   parts: StudyPart[];
 };
+
+/**
+ * THE URL THAT LANDS ON ONE MOVEMENT.
+ *
+ * `#:~:text=` is the web's own scroll-to-text: the browser finds the words
+ * and starts there. The study's markers are unique on the page, which is why
+ * they can be the anchor — there are no ids to link to. A browser without
+ * text fragments opens the page at the top, which is where a plain link
+ * would have opened it.
+ */
+export function studyPartUrl(study: BibleStudy, part: StudyPart): string {
+  return `${study.url}#:~:text=${encodeURIComponent(part.anchor)}`;
+}
 
 /**
  * The SAME Sunday the page resolved, passed to the server.

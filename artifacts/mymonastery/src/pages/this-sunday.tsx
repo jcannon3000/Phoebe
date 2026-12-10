@@ -10,7 +10,8 @@ import { getOfficeCacheEntry } from "@/lib/officeOfflineCache";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useSundayCommentaries } from "@/lib/sundayCommentaries";
 import { sundayLectionaryQuery, type SundayLectionary as Sunday, type SundayTrack as Track } from "@/lib/sundayLectionary";
-import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
+import { useBibleStudy, hasStudy, studyPartUrl } from "@/lib/bibleStudy";
+import { openExternal } from "@/lib/openExternal";
 
 /**
  * /this-sunday — under Learn (owner, 2026-09-04): "a menu option that says
@@ -240,7 +241,7 @@ export default function ThisSundayPage() {
               </h2>
               <p style={{ fontSize: 13.5, color: SAGE, margin: "0 0 14px", lineHeight: 1.5, opacity: 0.85 }}>
                 {t("this_sunday.study_sub", {
-                  defaultValue: "The week's Bible study, in three sittings · The Episcopal Church",
+                  defaultValue: "This week's Bible study, read on episcopalchurch.org",
                 })}
               </p>
               {/* Its own compositing layer, as the list above has: three cards
@@ -250,14 +251,20 @@ export default function ThisSundayPage() {
                 {studyParts.map((p, i) => (
                   <PracticeCard
                     key={p.key}
-                    emoji={p.key === "word" ? "📖" : p.key === "study" ? "🔍" : "🕯️"}
+                    emoji={p.key === "big" ? "🔍" : p.key === "deeper" ? "📖" : "🕯️"}
                     title={p.title}
-                    blurb={[p.blurb, p.minutes ? `${p.minutes} min` : null].filter(Boolean).join(" · ")}
+                    blurb={p.minutes ? `${p.minutes} min` : "The Episcopal Church"}
                     cta={t("rhythm.read", { defaultValue: "Read" })}
                     done={false}
                     doneCta={t("rhythm.read", { defaultValue: "Read" })}
                     rgb={rhythmGradientRgb(i, studyParts.length)}
-                    onClick={() => setLocation(`/bible-study?part=${p.key}${studyDate ? `&date=${studyDate}` : ""}`)}
+                    /**
+                     * THE TAIZÉ MODEL (owner, 2026-12-09): the publisher's own
+                     * page, in Phoebe's reader, landed on this movement — not
+                     * their words re-set inside the app. "Back", not "Done":
+                     * this is a step sideways, not something completed.
+                     */
+                    onClick={() => { if (study) openExternal(studyPartUrl(study, p), { reader: true, back: true }); }}
                     pulseOnLoad={false}
                   />
                 ))}

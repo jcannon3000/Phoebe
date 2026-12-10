@@ -1,52 +1,49 @@
 /**
- * THE COMING SUNDAY'S BIBLE STUDY, in three readable parts.
- *
- * Owner, 2026-12-09, with the Advent 3 study in hand: "maybe on this sunday
- * have a reader for the three different sections. Have a section that says
- * study, and then three cards, one that displays each section in a reader."
+ * THE COMING SUNDAY'S BIBLE STUDY — THE LINK, NOT THE TEXT.
  *
  * The Episcopal Church publishes one study a week at
- * episcopalchurch.org/bible_study — written for a parish group to work through
- * aloud, in timed movements, and offered on the page as a Word and a PDF
- * download. Its own markers are:
+ * episcopalchurch.org/bible_study, written for a parish group to work through
+ * aloud in timed movements. Phoebe offers three of its movements on This
+ * Sunday:
  *
- *   THE WORD | <10 MINS      the passage, read aloud
- *   KEY TERMS |              a word or two worth knowing
- *   CONTEXT |                where the passage sits
- *   BIG PICTURE | <15 MINS   what it is about, with questions
- *   DEEPER MEANING | <15 MINS what it turns on, with questions
- *   INVITATION | <10 MINS    what it asks of you, with questions
- *   CLOSING PRAYER | <5 MINS a collect, and a verse
- *   ABOUT THE AUTHOR |       who wrote it
+ *   BIG PICTURE | <15 MINS
+ *   DEEPER MEANING | <15 MINS
+ *   INVITATION | <10 MINS
  *
- * THREE CARDS, EIGHT MARKERS. The three the owner asked for are groupings of
- * the page's own sections, not a re-cut of the text: THE WORD takes the
- * passage and the two notes that serve it, THE STUDY takes the two commentary
- * movements, THE INVITATION takes what it asks and the prayer it closes with.
- * Nothing is dropped and nothing is summarised — a marker this file doesn't
- * know is appended to the part in progress, so a study that invents a section
- * still shows all of itself.
+ * — the three the owner named on 2026-12-09, in the page's own words.
  *
- * The author's note is pulled out as attribution rather than left as a section
- * of the study, because it is about the writer and not the scripture.
+ * NOTHING OF THE STUDY IS COPIED INTO PHOEBE (owner, same day: "dont copy the
+ * text into phoebe"). An earlier build parsed every section and re-rendered
+ * it in an in-app reader; it does not any more, and the parsing that is left
+ * reads structure only — which markers the page carries and how many minutes
+ * each claims — so a card can be honest about what it opens.
+ *
+ * THE TAIZÉ MODEL (owner: "do the taize prayer model … where it is displaying
+ * a part of that page as a reader"): a card hands the publisher's own URL to
+ * Phoebe's reader, with a text fragment that lands the reader on that
+ * section. The words stay on their page; what Phoebe adds is the place to
+ * start.
  */
 
-import { ecFetchText, articleBody, blocks, readerText, oneLine, feedItems, TtlCache } from "./ecPage";
+import { ecFetchText, articleBody, blocks, oneLine, feedItems, TtlCache } from "./ecPage";
 import { logger } from "./logger";
 
 const FEED = "https://www.episcopalchurch.org/bible_study/feed/";
 const INDEX = "https://www.episcopalchurch.org/bible_study/";
 
-export type StudySection = { label: string; minutes: number | null; text: string };
-export type StudyPartKey = "word" | "study" | "invitation";
+/** The three movements, in the order the page prints them. */
+export type StudyPartKey = "big" | "deeper" | "invitation";
 export type StudyPart = {
   key: StudyPartKey;
-  /** What the card says. */
+  /** What the card says — the page's own marker, in title case. */
   title: string;
-  /** What the card says underneath — the page's own section names. */
-  blurb: string;
   minutes: number | null;
-  sections: StudySection[];
+  /**
+   * The marker's exact words, for the `#:~:text=` fragment that lands the
+   * reader on it. A browser that doesn't do text fragments opens the page at
+   * the top, which is where it would have opened anyway.
+   */
+  anchor: string;
 };
 export type BibleStudy = {
   /** The Sunday this study was found for, YYYY-MM-DD. */
@@ -54,9 +51,6 @@ export type BibleStudy = {
   /** "Bible Study: Advent 3 (B) – Dec. 13, 2026" */
   title: string;
   url: string;
-  /** The RCL line at the head of the study. */
-  readings: string | null;
-  author: string | null;
   parts: StudyPart[];
 };
 
@@ -127,78 +121,45 @@ function markerOf(text: string): { label: string; minutes: number | null } | nul
   return { label, minutes: m[2] ? Number(m[2]) : null };
 }
 
-/** Title Case for a marker the page shouts: "DEEPER MEANING" → "Deeper Meaning". */
-function titleCase(label: string): string {
-  return label.toLowerCase().replace(/(^|\s|\/)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
-}
+/**
+ * The three the owner asked for, and what they are called on the page.
+ *
+ * Minutes are read off the page when it says them and fall back to these,
+ * which are what the studies have printed all year.
+ */
+const WANTED: Array<{ key: StudyPartKey; marker: string; title: string; minutes: number }> = [
+  { key: "big", marker: "BIG PICTURE", title: "Big Picture", minutes: 15 },
+  { key: "deeper", marker: "DEEPER MEANING", title: "Deeper Meaning", minutes: 15 },
+  { key: "invitation", marker: "INVITATION", title: "Invitation", minutes: 10 },
+];
 
-const PART_OF: Record<string, StudyPartKey> = {
-  "THE WORD": "word", "KEY TERMS": "word", "CONTEXT": "word",
-  "BIG PICTURE": "study", "DEEPER MEANING": "study",
-  "INVITATION": "invitation", "CLOSING PRAYER": "invitation",
-};
-
-const PART_TITLE: Record<StudyPartKey, string> = {
-  word: "The Word",
-  study: "The study",
-  invitation: "The invitation",
-};
-
+/**
+ * STRUCTURE ONLY: which of the three markers this study carries, and the
+ * minutes each claims. No section text is read, kept or returned.
+ */
 export function parseStudy(html: string, title: string, url: string, sundayDate: string): BibleStudy | null {
   const body = articleBody(html);
   if (!body) return null;
 
-  const sections: { label: string; minutes: number | null; part: StudyPartKey; chunks: string[] }[] = [];
-  let author: string | null = null;
-  let readings: string | null = null;
-  /** Where an unrecognised marker's text goes — the part already in progress. */
-  let current: StudyPartKey = "word";
-  let sink: string[] | null = null;
-  let intoAuthor = false;
-
+  const found = new Map<string, number | null>();
   for (const b of blocks(body)) {
-    const flat = oneLine(b.inner);
-    const marker = b.tag === "p" ? markerOf(flat) : null;
-    if (marker) {
-      intoAuthor = /AUTHOR/.test(marker.label);
-      if (intoAuthor) { sink = null; continue; }
-      current = PART_OF[marker.label] ?? current;
-      const section = { label: titleCase(marker.label), minutes: marker.minutes, part: current, chunks: [] as string[] };
-      sections.push(section);
-      sink = section.chunks;
-      continue;
-    }
-    const text = readerText(b.inner);
-    if (!text) continue;
-    if (intoAuthor) { author = author ? `${author}\n\n${text}` : text; continue; }
-    if (sink) { sink.push(text); continue; }
-    /**
-     * BEFORE THE FIRST MARKER sits the RCL line — the four appointed readings,
-     * linked to the lectionary. It is the one thing on the page that is not
-     * part of a section, and it belongs on the cards rather than inside one.
-     * The study's own H1 repeats the page title; skip that.
-     */
-    if (!readings && /\d/.test(text) && text.length < 300 && !text.startsWith(title.slice(0, 12))) {
-      readings = text.replace(/^\[RCL\]\s*/i, "").trim();
-    }
+    if (b.tag !== "p") continue;
+    const marker = markerOf(oneLine(b.inner));
+    if (marker) found.set(marker.label, marker.minutes);
   }
+  if (found.size === 0) return null;
 
-  const parts: StudyPart[] = (["word", "study", "invitation"] as StudyPartKey[])
-    .map((key) => {
-      const mine = sections.filter((s) => s.part === key && s.chunks.join("").trim());
-      const minutes = mine.reduce((sum, s) => sum + (s.minutes ?? 0), 0);
-      return {
-        key,
-        title: PART_TITLE[key],
-        blurb: mine.map((s) => s.label).join(" · "),
-        minutes: minutes > 0 ? minutes : null,
-        sections: mine.map((s) => ({ label: s.label, minutes: s.minutes, text: s.chunks.join("\n\n") })),
-      };
-    })
-    .filter((p) => p.sections.length > 0);
+  const parts: StudyPart[] = WANTED
+    .filter((w) => found.has(w.marker))
+    .map((w) => ({
+      key: w.key,
+      title: w.title,
+      minutes: found.get(w.marker) ?? w.minutes,
+      anchor: w.marker,
+    }));
 
   if (parts.length === 0) return null;
-  return { sundayDate, title, url, readings, author, parts };
+  return { sundayDate, title, url, parts };
 }
 
 /**

@@ -138,24 +138,48 @@ export type StoredPrayer = {
  * nothing. The first run fills the backlog — the tag feed carries ten weeks,
  * which is about thirty prayers.
  */
-export async function ingestWitnessPrayers(weeks = 10): Promise<{ weeks: number; added: number }> {
+/**
+ * EVERY WEEK THE PUBLISHER STILL HAS, not the ten the feed shows.
+ *
+ * The tag feed returns its newest ten, and `?paged=N` walks back from there
+ * ten at a time — 89 weeks as of 2026-12-09, which is the whole archive
+ * (page 10 comes back empty). Owner asked whether what we held was all of
+ * them; it was the feed's ten.
+ */
+async function witnessFeedWeeks(maxPages: number): Promise<{ title: string; url: string; published: string | null }[]> {
+  const out: { title: string; url: string; published: string | null }[] = [];
+  const seen = new Set<string>();
+  for (let page = 1; page <= maxPages; page += 1) {
+    const url = page === 1 ? TAG_FEED : `${TAG_FEED}?paged=${page}`;
+    let items;
+    try {
+      items = feedItems(await ecFetchText(url));
+    } catch (err) {
+      logger.warn({ err: err instanceof Error ? err.message : String(err), page }, "[public-witness] feed page failed");
+      break;
+    }
+    // An empty page is the end of the archive; so is a page that repeats
+    // what we already have, which is how a feed says "no such page".
+    const fresh = items.filter((it) => !seen.has(it.url));
+    if (fresh.length === 0) break;
+    for (const it of fresh) { seen.add(it.url); out.push(it); }
+  }
+  return out;
+}
+
+/**
+ * Walk the archive and store what isn't held yet.
+ *
+ * Only a week we have never seen is FETCHED — the first run pulls 89 pages,
+ * every run after it reads nine feed pages and stops. `ON CONFLICT DO
+ * NOTHING` keeps a re-read free.
+ */
+export async function ingestWitnessPrayers(maxPages = 12): Promise<{ weeks: number; added: number }> {
   let added = 0;
   let seen = 0;
-  let items: { title: string; url: string; published: string | null }[];
-  try {
-    items = feedItems(await ecFetchText(TAG_FEED)).slice(0, weeks);
-  } catch (err) {
-    logger.warn({ err: err instanceof Error ? err.message : String(err) }, "[public-witness] feed read failed");
-    return { weeks: 0, added: 0 };
-  }
+  const items = await witnessFeedWeeks(maxPages);
+  if (items.length === 0) return { weeks: 0, added: 0 };
   for (const it of items) {
-    /**
-     * A WEEK ALREADY HELD IS NOT RE-FETCHED.
-     *
-     * Without this the daily walk would pull ten 300KB pages off the
-     * publisher every single day to learn nothing. The newest week is always
-     * re-read anyway because it won't be in the table yet.
-     */
     const held = await db.execute<{ n: number }>(sql`
       SELECT COUNT(*)::int AS n FROM witness_prayers WHERE week_url = ${it.url}`);
     if ((held.rows[0]?.n ?? 0) > 0) continue;
@@ -179,12 +203,12 @@ export async function ingestWitnessPrayers(weeks = 10): Promise<{ weeks: number;
       if (res.rows[0]) added += 1;
     }
   }
-  if (added > 0 || seen > 0) logger.info({ weeks: seen, added }, "[public-witness] ingest");
+  if (added > 0 || seen > 0) logger.info({ weeks: seen, added, pagesWalked: items.length }, "[public-witness] ingest");
   return { weeks: seen, added };
 }
 
 /** Every stored prayer, newest week first. */
-export async function listWitnessPrayers(limit = 400): Promise<StoredPrayer[]> {
+export async function listWitnessPrayers(limit = 600): Promise<StoredPrayer[]> {
   const res = await db.execute<{
     id: number; title: string; body: string; week_label: string; week_url: string; published: string | null;
   }>(sql`
