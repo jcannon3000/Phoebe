@@ -18,8 +18,9 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
  * is one of —
  *   saint  their life on Forward Movement's page, then four questions
  *   both   the passage and one part of the study, then its quiz
- *   read   the passage and one part of the study (a week with spare days)
- *   quiz   that part's quiz, the day after its reading
+ * — each read-then-quiz in one sitting (owner: "combine the scripture/study
+ * and quiz into one day … same with the saints"). "read" and "quiz" survive
+ * only as the shapes an older server's plan may still send.
  * Readings live in pages/study-read, quizzes in pages/study-quiz. Which days
  * are done lives on this device only.
  */
@@ -59,15 +60,13 @@ export const PART_TITLE: Record<StudyPartKey, string> = {
 const PART_EMOJI: Record<StudyPartKey, string> = { big: "🔍", deeper: "📖", invitation: "🕯️" };
 const WEEKDAY = ["Sunday", "Saturday", "Friday", "Thursday", "Wednesday", "Tuesday", "Monday"];
 
-/** The original six days — the plan when the server's can't be had (offline, an old server). */
+/** The plan when the server's can't be had (offline, an old server): the study on Monday, Wednesday, Friday. */
 export function legacyPlan(sundayDate: string): StudyPlan {
   const parts: StudyPartKey[] = ["big", "deeper", "invitation"];
-  const days: PlanDay[] = [];
-  parts.forEach((part, i) => {
-    days.push({ before: 6 - i * 2, key: `${part}-read`, kind: "read", part });
-    days.push({ before: 5 - i * 2, key: `${part}-quiz`, kind: "quiz", part });
-  });
-  return { sundayDate, days };
+  return {
+    sundayDate,
+    days: parts.map((part, i) => ({ before: 6 - i * 2, key: `${part}-quiz`, kind: "both" as const, part })),
+  };
 }
 
 /** The day's name, title, emoji and where it opens. */

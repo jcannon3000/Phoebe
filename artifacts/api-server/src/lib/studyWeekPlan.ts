@@ -137,26 +137,29 @@ export function pickSaints<T extends { before: number }>(cands: T[]): T[] {
   return best;
 }
 
-/** The week laid out: the saints on their days, the study in the rest. */
+/**
+ * The week laid out: the saints on their days, the study on three of the rest.
+ * Every study day is the whole of one part — passage, study, then its quiz, in
+ * one sitting (owner, 2026-12-10: "combine the scripture/study and quiz into
+ * one day"). A week with fewer than three saints spreads the study's three
+ * days out (no saints: Monday, Wednesday, Friday); the days left over have
+ * nothing set.
+ */
 export function layOut(sundayDate: string, saints: WeekSaint[]): StudyPlan {
   const taken = new Map(saints.map((s) => [s.before, s] as const));
-  const free = [6, 5, 4, 3, 2, 1].filter((b) => !taken.has(b));
-  const study: Array<{ kind: "read" | "quiz" | "both"; part: StudyPartKey }> = [];
-  const splits = Math.max(0, free.length - PARTS.length);
-  PARTS.forEach((part, i) => {
-    if (i < splits) { study.push({ kind: "read", part }, { kind: "quiz", part }); }
-    else study.push({ kind: "both", part });
-  });
+  const free = [6, 5, 4, 3, 2, 1].filter((b) => !taken.has(b)).map((before) => ({ before }));
+  const studyDays = new Set(pickSaints(free).map((f) => f.before));
   const days: PlanDay[] = [];
-  let si = 0;
+  let pi = 0;
   for (const before of [6, 5, 4, 3, 2, 1]) {
     const saint = taken.get(before);
     if (saint) { days.push({ before, key: `saint-${saint.md}`, kind: "saint", saint }); continue; }
-    const s = study[si++];
-    if (!s) continue;
-    // "both" finishes with the quiz, so it shares the quiz's key: a week begun
-    // on the old six-day plan keeps what it already did.
-    days.push({ before, key: `${s.part}-${s.kind === "read" ? "read" : "quiz"}`, kind: s.kind, part: s.part });
+    if (!studyDays.has(before)) continue;
+    const part = PARTS[pi++];
+    if (!part) continue;
+    // Keyed by its quiz, as the old six-day week's quiz days were, so a week
+    // begun on that plan keeps what it already did.
+    days.push({ before, key: `${part}-quiz`, kind: "both", part });
   }
   return { sundayDate, days };
 }
