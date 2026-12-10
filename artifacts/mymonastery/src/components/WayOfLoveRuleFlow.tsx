@@ -1548,6 +1548,7 @@ export default function WayOfLoveRuleFlow({
       spirituals: homeCardOn(seedLayout(user), "spirituals"),
       compline: homeCardOn(seedLayout(user), "compline"),
       noonday: homeCardOn(seedLayout(user), "noonday"),
+      study: homeCardOn(seedLayout(user), "study"),
       lectio: homeCardOn(seedLayout(user), "lectio"),
       payg: homeCardOn(seedLayout(user), "payg"),
     });
@@ -1570,7 +1571,7 @@ export default function WayOfLoveRuleFlow({
   // ── Contemplative practices (the multi-select step) ────────────────────────
   // Pick any of: Contemplative Prayer (sets a silence goal), Co-Breathe, Audio
   // Divina, the Examen. The latter three slot into the day at a chosen time.
-  const [contemplative, setContemplative] = useState<{ cobreathe: boolean; audio: boolean; examen: boolean; walk: boolean; visio: boolean; icons: boolean; taize: boolean; andrews: boolean; spirituals: boolean; compline: boolean; noonday: boolean; reading: boolean; lectio: boolean; rosary: boolean; payg: boolean }>(() => ({
+  const [contemplative, setContemplative] = useState<{ cobreathe: boolean; audio: boolean; examen: boolean; walk: boolean; visio: boolean; icons: boolean; taize: boolean; andrews: boolean; spirituals: boolean; compline: boolean; noonday: boolean; study: boolean; reading: boolean; lectio: boolean; rosary: boolean; payg: boolean }>(() => ({
     // The Examen is an add-on, seeded from the saved level + the examen home card.
     cobreathe: !creationHeldBySide() && homeCardOn(seedLayout(user), "cobreathe"),
     audio: homeCardOn(seedLayout(user), "listening"),
@@ -1585,6 +1586,7 @@ export default function WayOfLoveRuleFlow({
     // Seeded the same way as every sibling — the layout key IS the switch.
     compline: homeCardOn(seedLayout(user), "compline"),
     noonday: homeCardOn(seedLayout(user), "noonday"),
+    study: homeCardOn(seedLayout(user), "study"),
     // Reading moved here from the unreachable "extras" step — same seeding as
     // its siblings, and now the ONLY writer of the "reading" key (extras no
     // longer carries it, so the two can't disagree).
@@ -1600,7 +1602,7 @@ export default function WayOfLoveRuleFlow({
     // reflection row writes.
     payg: homeCardOn(seedLayout(user), "payg"),
   }));
-  const toggleContemplative = (k: "cobreathe" | "audio" | "examen" | "walk" | "visio" | "icons" | "taize" | "andrews" | "spirituals" | "compline" | "noonday" | "reading" | "lectio" | "rosary" | "payg") => {
+  const toggleContemplative = (k: "cobreathe" | "audio" | "examen" | "walk" | "visio" | "icons" | "taize" | "andrews" | "spirituals" | "compline" | "noonday" | "study" | "reading" | "lectio" | "rosary" | "payg") => {
     touchedRef.current = true;
     setContemplative((c) => ({ ...c, [k]: !c[k] }));
   };
@@ -2473,6 +2475,7 @@ export default function WayOfLoveRuleFlow({
       ...(extras.podcasts ? ["podcasts"] : []),
       ...(wantComplineCard ? ["compline"] : []),
       ...(contemplative.noonday ? ["noonday"] : []),
+      ...(contemplative.study ? ["study"] : []),
       ...(wantExamenCard ? ["examen"] : []),
       ...(contemplative.audio ? ["listening"] : []),
       ...(contemplative.walk ? ["walk"] : []),
@@ -2510,6 +2513,7 @@ export default function WayOfLoveRuleFlow({
       ...(extras.podcasts ? [] : ["podcasts"]),
       ...(wantComplineCard ? [] : ["compline"]),
       ...(contemplative.noonday ? [] : ["noonday"]),
+      ...(contemplative.study ? [] : ["study"]),
       ...(wantExamenCard ? [] : ["examen"]),
       ...(contemplative.audio ? [] : ["listening"]),
       ...(contemplative.walk ? [] : ["walk"]),
@@ -2861,6 +2865,7 @@ export default function WayOfLoveRuleFlow({
       ...(extras.podcasts ? ["podcasts"] : []),
       ...(wantComplineCard ? ["compline"] : []),
       ...(contemplative.noonday ? ["noonday"] : []),
+      ...(contemplative.study ? ["study"] : []),
       ...(wantExamenCard ? ["examen"] : []),
       ...(contemplative.audio ? ["listening"] : []),
       ...(contemplative.walk ? ["walk"] : []),
@@ -2904,6 +2909,7 @@ export default function WayOfLoveRuleFlow({
       ...(extras.podcasts ? [] : ["podcasts"]),
       ...(wantComplineCard ? [] : ["compline"]),
       ...(contemplative.noonday ? [] : ["noonday"]),
+      ...(contemplative.study ? [] : ["study"]),
       ...(wantExamenCard ? [] : ["examen"]),
       ...(contemplative.audio ? [] : ["listening"]),
       ...(contemplative.walk ? [] : ["walk"]),
@@ -3116,7 +3122,7 @@ export default function WayOfLoveRuleFlow({
     // wants Visio Divina and a Contemplative Walk gets exactly those, and
     // nothing survives from the rule being replaced.
     setContemplative({
-      cobreathe: false, audio: false, examen: false, walk: false, visio: false, icons: false, taize: false, andrews: false, spirituals: false, compline: false, noonday: false, reading: false, lectio: false, rosary: false, payg: false,
+      cobreathe: false, audio: false, examen: false, walk: false, visio: false, icons: false, taize: false, andrews: false, spirituals: false, compline: false, noonday: false, study: false, reading: false, lectio: false, rosary: false, payg: false,
       ...(preset.practices ?? {}),
     });
     // WHICH WAY LECTIO IS KEPT, when the rule says (Guided Audio asks for the
@@ -5283,6 +5289,10 @@ export default function WayOfLoveRuleFlow({
               the customizer." Guarded like Visio: a side that already keeps
               the Rosary as its practice is not offered it twice. */}
           {!anchoredAsForm("rosary") && choiceRow(contemplative.rosary, `📿 ${t("wol_rule.cp_rosary", { defaultValue: "The Rosary" })}`, t("wol_rule.cp_rosary_sub", { defaultValue: "The day's mysteries, a decade at a time — or the Anglican beads." }), () => toggleContemplative("rosary"))}
+          {/* THE STUDY WEEK (owner, 2026-12-10: "have the study be aviable in
+              routine customization as an aditional practice"): a card Monday
+              to Saturday that opens that day's step of this Sunday's study. */}
+          {choiceRow(contemplative.study, `📖 ${t("wol_rule.cp_study", { defaultValue: "Bible Study" })}`, t("wol_rule.cp_study_sub", { defaultValue: "This Sunday's study, a little each day — read Monday, Wednesday, Friday; a short quiz the day after." }), () => toggleContemplative("study"))}
           {/* NO READING and NO SPIRITUALS rows (owner, 2026-09-05: "take out
               reading and spirituals from the practices ... both on the main
               practice page and in the customizer"). Their `contemplative.reading`
@@ -7456,6 +7466,7 @@ export default function WayOfLoveRuleFlow({
     // No time-of-day sub-label anymore — these add-ons are just available
     // all day (see the "contemplative" step for the "with your prayer"
     // exception, when Breathing Together IS the side's primary sit style).
+    ...(contemplative.study ? [{ emoji: "📖", label: "Bible Study", sub: "This Sunday's study, Monday to Saturday", step: "contemplative" as Step, editId: "slot:study", remove: () => toggleContemplative("study") }] : []),
     ...(contemplative.noonday ? [{ emoji: "☀️", label: "Midday Prayer", sub: "The noonday office", step: "contemplative" as Step, editId: "slot:noonday", remove: () => toggleContemplative("noonday") }] : []),
     ...(contemplative.compline ? [{ emoji: "🌙", label: "Compline", sub: "Available from 7pm", step: "contemplative" as Step, editId: "slot:compline", remove: () => toggleContemplative("compline") }] : []),
     /**

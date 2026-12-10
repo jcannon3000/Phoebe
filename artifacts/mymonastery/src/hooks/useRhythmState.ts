@@ -73,6 +73,7 @@ import { readCachedHomeLayout } from "@/lib/homeLayoutCache";
 import { NOVENAS_ENABLED } from "@/lib/novenaFlag";
 import { READING_PLANS_ENABLED } from "@/lib/readingPlanFlag";
 import type { ActivePlan } from "@/lib/plans";
+import { useTodaysStudyStep } from "@/lib/studyWeek";
 
 // How the user has chosen to pray the daily office — drives whether the
 // Morning/Evening anchor reads "Prayer", "Devotion", or "Pray together".
@@ -304,6 +305,10 @@ export type RhythmState = {
   complineActive: boolean;
   /** Midday Prayer (the noonday office) as an opt-in routine card. */
   noondayActive: boolean;
+  /** The study week as an opt-in routine card, Monday to Saturday. */
+  studyActive: boolean;
+  /** Today's step of the study week, for its card (title + where it opens). */
+  studyToday: { title: string; emoji: string; href: string; kind: "read" | "quiz" } | null;
   cobreatheActive: boolean;
   prayerListActive: boolean;
   /** The card/dot/count gate — see where it is computed. */
@@ -340,6 +345,7 @@ export type RhythmState = {
   spiritualsDone: boolean;
   complineDone: boolean;
   noondayDone: boolean;
+  studyDone: boolean;
   cobreatheDone: boolean;
   prayerListDone: boolean;
   /** The personal prayer list ("intentions") — real per-item counts for the
@@ -1018,6 +1024,16 @@ export function useRhythmState(): RhythmState {
   // Midday Prayer — the noonday office as an opt-in card, on the same terms as
   // Compline: on when the layout keeps it, never time-gated.
   const noondayActive = homeCardActive(hl, "noonday");
+  // THE STUDY WEEK (owner, 2026-12-10: "have the study be aviable in routine
+  // customization as an aditional practice"). On when the layout keeps it, and
+  // only on a day that HAS a step (Monday–Saturday) — one flag, so the card
+  // and its dot can't disagree. Done = today's step marked done on this device.
+  const studyStep = useTodaysStudyStep();
+  const studyActive = homeCardActive(hl, "study") && !!studyStep;
+  const studyDone = studyActive && !!studyStep?.done;
+  const studyToday = studyStep
+    ? { title: studyStep.step.title, emoji: studyStep.step.emoji, href: studyStep.href, kind: studyStep.step.kind }
+    : null;
   // Co-Breathe as a standalone anchor — added from the customizer's contemplative
   // step at a chosen time of day (separate from picking Co-Breathe as a side's
   // contemplation STYLE). Its done-state comes from /api/breath/today below.
@@ -1045,7 +1061,7 @@ export function useRhythmState(): RhythmState {
   // invisible for every current user, treat it as active unless explicitly
   // hidden — the customizer can still turn it off from here.
   const prayerListActive = COMMUNITY_FEATURES_ENABLED && !(new Set(hl?.hidden ?? []).has("prayer-list"));
-  const anyExtraActive = examenActive || listeningActive || readingActive || podcastsActive || walkActive || visioActive || complineActive || noondayActive || prayerListActive;
+  const anyExtraActive = examenActive || listeningActive || readingActive || podcastsActive || walkActive || visioActive || complineActive || noondayActive || studyActive || prayerListActive;
   // Server filters rows on weekStart >= since, and today's row carries THIS
   // week's Sunday as weekStart — so we ask from the week start, then match the
   // exact localDate below. (Passing today would drop the row on any non-Sunday.)
@@ -2047,6 +2063,7 @@ export function useRhythmState(): RhythmState {
     ...(lectioActive && !(morningContemplationKind === "lectio" || eveningContemplationKind === "lectio") ? [lectioDone] : []),
     ...(complineActive ? [complineDone] : []),
     ...(noondayActive ? [noondayDone] : []),
+    ...(studyActive ? [studyDone] : []),
     // Only an anchor when there IS a list. The layout check alone counted it
     // for everyone — including guests, whose intentions query never runs — so
     // totalAnchors carried a practice with no card and no dot, doneCount
@@ -2185,6 +2202,8 @@ export function useRhythmState(): RhythmState {
     groupReflection,
     complineActive,
     noondayActive,
+    studyActive,
+    studyToday,
     cobreatheActive,
     prayerListActive,
     prayerListCardActive,
@@ -2208,6 +2227,7 @@ export function useRhythmState(): RhythmState {
     spiritualsDone,
     complineDone,
     noondayDone,
+    studyDone,
     cobreatheDone,
     prayerListDone,
     intentionsTotalCount,

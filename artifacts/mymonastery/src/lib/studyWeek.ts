@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { StudyPartKey } from "@/lib/bibleStudy";
+import { nextSundayYmdNY } from "@/lib/sundayDate";
 
 /**
  * THE STUDY WEEK (owner, 2026-12-10). Built admin-only, then opened to
@@ -153,6 +154,27 @@ export function markStudyStepDone(sundayDate: string, stepKey: string): void {
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
   } catch { /* private mode */ }
+}
+
+/**
+ * THE ROUTINE CARD (owner, 2026-12-10: "have the study be aviable in routine
+ * customization as an aditional practice"). Today's step of this week's study
+ * and whether it is done — Monday to Saturday; null on Sunday, when there is
+ * no step and so no card. The href opens today's step itself; the week page
+ * is where earlier days are made up.
+ */
+export function useTodaysStudyStep(): { sundayDate: string; step: StudyStep; done: boolean; href: string } | null {
+  const sundayDate = nextSundayYmdNY();
+  const done = useStudyStepsDone(sundayDate);
+  const key = todaysStepKey(sundayDate);
+  const step = STUDY_STEPS.find((s) => s.key === key);
+  if (!step) return null;
+  return {
+    sundayDate,
+    step,
+    done: done.has(step.key),
+    href: `/study-${step.kind === "read" ? "read" : "quiz"}?date=${sundayDate}&part=${step.part}`,
+  };
 }
 
 export function useStudyStepsDone(sundayDate: string | null): Set<string> {

@@ -1068,7 +1068,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     const stop = window.setTimeout(() => setCelebrating(false), 5000);
     return () => { window.clearTimeout(release); window.clearTimeout(stop); };
   }, [celebrateKey]);
-  const { ready, morningDone, reflectDone, eveningDone, eveningActive, morningActive, silenceActive, morningContemplationActive, eveningContemplationActive, morningContemplationDone, eveningContemplationDone, reflectActive, reflections, prayerKind, contemplationMin, contemplationGoalMin, contemplationStyle, morningContemplationKind, eveningContemplationKind, contemplationLogMethod, examenActive, listeningActive, readingActive, podcastsActive, walkActive, cobreatheActive, visioActive, spiritualsActive, spiritualsDone, taizeActive, taizeShown, taizeDone, taizeWaiting, taizeLatest, andrewsActive, andrewsShown, andrewsDone, andrewsWaiting, andrewsLatest, weeklies, groupReflection, examenDone, listeningDone, readingDone, podcastsDone, walkDone, visioDone, iconsActive, iconsDone, rosaryActive, rosaryDone, lectioActive, lectioDone, cobreatheDone, customAnchors, novenaActive, novenaDone, novenaReplacesMorning, novenaReplacesEvening, novena, readingPlanActive, readingPlanDone, readingPlanReplacesMorning, readingPlanReplacesEvening, readingPlan, complineActive, complineDone, noondayActive, noondayDone, prayerListDone, prayerListCardActive, hagiographyShown, hagiographyDone, hagiographyUrl, hagiographyName, intentionsTotalCount, intentionsPrayedCount, morningExtraLevel, eveningExtraLevel, morningExtraDone, eveningExtraDone } = useRhythmState();
+  const { ready, morningDone, reflectDone, eveningDone, eveningActive, morningActive, silenceActive, morningContemplationActive, eveningContemplationActive, morningContemplationDone, eveningContemplationDone, reflectActive, reflections, prayerKind, contemplationMin, contemplationGoalMin, contemplationStyle, morningContemplationKind, eveningContemplationKind, contemplationLogMethod, examenActive, listeningActive, readingActive, podcastsActive, walkActive, cobreatheActive, visioActive, spiritualsActive, spiritualsDone, taizeActive, taizeShown, taizeDone, taizeWaiting, taizeLatest, andrewsActive, andrewsShown, andrewsDone, andrewsWaiting, andrewsLatest, weeklies, groupReflection, examenDone, listeningDone, readingDone, podcastsDone, walkDone, visioDone, iconsActive, iconsDone, rosaryActive, rosaryDone, lectioActive, lectioDone, cobreatheDone, customAnchors, novenaActive, novenaDone, novenaReplacesMorning, novenaReplacesEvening, novena, readingPlanActive, readingPlanDone, readingPlanReplacesMorning, readingPlanReplacesEvening, readingPlan, complineActive, complineDone, noondayActive, noondayDone, studyActive, studyDone, studyToday, prayerListDone, prayerListCardActive, hagiographyShown, hagiographyDone, hagiographyUrl, hagiographyName, intentionsTotalCount, intentionsPrayedCount, morningExtraLevel, eveningExtraLevel, morningExtraDone, eveningExtraDone } = useRhythmState();
   // On the common (fast, cached) path `ready` flips true well under a beat, so
   // we stay silent rather than flash a skeleton nobody needed. But the
   // rhythm queries this waits on carry NO offline/timeout fallback for a
@@ -1781,6 +1781,16 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     blurb: noondayDone ? kept : t("rhythm.blurb_noonday", { defaultValue: "The noonday office" }),
     cta: t("rhythm.begin", { defaultValue: "Begin" }), later: false,
   };
+  // THE STUDY WEEK (owner, 2026-12-10), an opt-in card Monday to Saturday:
+  // today's step — a reading or a quiz — and it opens that step. Done is
+  // today's step marked done on the device (lib/studyWeek); nothing to unlog.
+  const studyCard = {
+    key: "study", emoji: studyToday?.emoji ?? "📖", rgb: "120,150,120", done: studyDone, href: studyToday?.href ?? "/study-week",
+    title: t("rhythm.card_study", { defaultValue: "Bible Study" }),
+    blurb: studyDone ? kept : (studyToday ? `${studyToday.title}${studyToday.kind === "read" ? " · read" : ""}` : t("rhythm.blurb_study", { defaultValue: "This Sunday's study" })),
+    cta: studyToday?.kind === "quiz" ? t("rhythm.start_quiz", { defaultValue: "Start" }) : t("rhythm.read", { defaultValue: "Read" }),
+    later: false,
+  };
   // Every rhythm card carries the time of day it belongs to (its CustomSlot).
   // We assemble them in a sensible base order, then STABLE-sort by that slot so
   // the list ALWAYS reads morning → midday → afternoon → evening, whatever mix
@@ -2275,6 +2285,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     // — fixed to "evening" since there's no earlier time it could ever show.
     ...(complineActive ? [{ ...complineCard, slot: "evening" as CustomSlot }] : []),
     ...(noondayActive ? [{ ...noondayCard, slot: "midday" as CustomSlot }] : []),
+    ...(studyActive ? [{ ...studyCard, slot: "anytime" as CustomSlot }] : []),
     // `anchorOnDay` — a custom practice can be scoped to weekdays (a community
     // meal, say). On an off day it simply isn't part of the rhythm — no card,
     // and nothing downstream counting a dot it can never fill.

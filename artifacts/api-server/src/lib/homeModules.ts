@@ -31,6 +31,8 @@ export const HOME_MODULE_KEYS = [
   "compline",
   // Midday Prayer — the prayer book's short office for noon (BCP p. 103).
   "noonday",
+  // The study week — this Sunday's Bible study, Monday to Saturday.
+  "study",
   "examen",
   "visio",
   // Praying with Icons — one icon a week, sat with daily.

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { PracticeCard, rhythmGradientRgb } from "@/components/DailyProgressBody";
@@ -27,6 +28,7 @@ const FONT = "'Space Grotesk', sans-serif";
  */
 export default function StudyWeekPage() {
   const [location, setLocation] = useLocation();
+  const [aboutOpen, setAboutOpen] = useState(false);
   const { user } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
   const fromAdmin = location.startsWith("/admin");
@@ -58,20 +60,17 @@ export default function StudyWeekPage() {
             {haveStudy && study ? study.title.replace(/^Bible Study:\s*/i, "") : "This Sunday's Bible study, a day at a time."}
             {haveStudy && doneCount > 0 ? ` · ${doneCount} of 6 done` : ""}
           </p>
+          {/* HOW IT WORKS, behind a link (owner, 2026-12-10: "take the how it
+              works off being a card and have it be link and about button that
+              pulls up something"). */}
+          <button
+            type="button"
+            onClick={() => { studyHaptic("light"); setAboutOpen(true); }}
+            style={{ background: "none", border: "none", padding: 0, margin: "0 0 18px", color: SAGE, fontFamily: FONT, fontSize: 14, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}
+          >
+            ⓘ About the study week
+          </button>
 
-          {/* HOW IT WORKS (owner, 2026-12-10: "there should be some intro about
-              how this works"). */}
-          <div style={{ background: "rgba(9,26,16,0.35)", border: "1px solid rgba(46,107,64,0.35)", borderRadius: 18, padding: "14px 16px", marginBottom: 18 }}>
-            <p style={{ fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 8px" }}>How it works</p>
-            <p style={{ fontSize: 14.5, lineHeight: 1.55, margin: "0 0 8px", color: "rgba(240,237,230,0.9)" }}>
-              Each week walks through the Episcopal Church's Bible study for the coming Sunday, a little each day.
-            </p>
-            <p style={{ fontSize: 14.5, lineHeight: 1.55, margin: 0, color: "rgba(240,237,230,0.9)" }}>
-              <strong style={{ color: WARM }}>Monday, Wednesday and Friday</strong> you read the passage, then one part of the study.{" "}
-              <strong style={{ color: WARM }}>Tuesday, Thursday and Saturday</strong> are four quick questions: three on what you read, one on the passage itself.
-              Fell behind? Past days stay open to catch up.
-            </p>
-          </div>
 
           {!haveStudy ? (
             <p style={{ fontSize: 14, color: SAGE }}>The Episcopal Church hasn't published this Sunday's study yet.</p>
@@ -87,7 +86,7 @@ export default function StudyWeekPage() {
                   ? `Opens ${s.day}`
                   : s.kind === "read"
                     ? (study?.wordRef ? `${study.wordRef}, then the study` : "Read the study")
-                    : (quizReady ? "Three questions" : "Not ready yet");
+                    : (quizReady ? `${quiz!.days[s.part].length} questions` : "Not ready yet");
                 const tag = isToday ? " · Today" : past && !isDone ? " · Catch up" : "";
                 return (
                   <PracticeCard
@@ -121,6 +120,42 @@ export default function StudyWeekPage() {
           )}
         </div>
       </div>
+      {aboutOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="About the study week"
+          onClick={() => setAboutOpen(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(4,12,7,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", animation: "phoebe-about-fade 220ms ease both" }}
+        >
+          <style>{"@keyframes phoebe-about-fade{from{opacity:0}to{opacity:1}}@keyframes phoebe-about-up{from{transform:translateY(24px)}to{transform:none}}"}</style>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: "100%", maxWidth: 560, background: "#0F2918", border: "1px solid rgba(46,107,64,0.5)", borderBottom: "none", borderRadius: "22px 22px 0 0", padding: "22px 22px calc(env(safe-area-inset-bottom) + 22px)", color: WARM, fontFamily: FONT, animation: "phoebe-about-up 260ms ease both" }}
+          >
+            <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>About the study week</p>
+            <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
+              Each week walks through the Episcopal Church's Bible study for the coming Sunday, a little each day.
+            </p>
+            <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
+              <strong>Monday, Wednesday and Friday</strong> you read the passage, then one part of the study.{" "}
+              <strong>Tuesday, Thursday and Saturday</strong> are four quick questions: three on what you read, one on the passage itself.
+            </p>
+            <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
+              Fell behind? Past days stay open to catch up. A quiz opens on its own day.
+              You can add the study to your routine under Additional practices.
+            </p>
+            <button
+              type="button"
+              onClick={() => { studyHaptic("light"); setAboutOpen(false); }}
+              className="rounded-full"
+              style={{ width: "100%", padding: "13px 0", background: "rgba(46,107,64,0.75)", border: "none", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }
