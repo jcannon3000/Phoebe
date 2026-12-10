@@ -66,6 +66,8 @@ Shapes:
 - blank: {"type":"blank","before":"…","after":"…","answer":"oneword","bank":["oneword","…","…","…"],"explain":"one short sentence"}  (YOUR OWN sentence summing up an idea, with one key word missing between "before" and "after"; the answer is a single word; the bank holds the answer plus three plausible single words, in any order)
 - truefalse: {"type":"truefalse","statement":"…","answer":true|false,"explain":"one short sentence"}
 
+Never use the word "should" anywhere — not in a prompt, statement, sentence, option or explanation. Ask what the study or passage says, means or invites, never what a reader should do or think.
+
 Keep every prompt and statement under 25 words. Respond with ONLY this JSON:
 {"big":[q,q,q,q],"deeper":[q,q,q,q],"invitation":[q,q,q,q]}`;
 
@@ -108,6 +110,16 @@ function cleanQuestion(v: any): QuizQuestion | null {
 }
 
 /** Every word a question shows a reader, for the overlap check. */
+/**
+ * NO "SHOULD" (owner, 2026-12-10: "please also dont use \"should\" in
+ * questions"). Asked of the model, and checked here: a question that uses it
+ * anywhere — prompt, options, explanation — is dropped, which makes the set
+ * short and so rejected and written again.
+ */
+export function usesShould(q: QuizQuestion): boolean {
+  return /\bshould\b/i.test(questionText(q));
+}
+
 function questionText(q: QuizQuestion): string {
   switch (q.type) {
     case "choice": return [q.prompt, ...q.options, q.explain].join(" ");
@@ -182,7 +194,7 @@ export async function generateStudyQuiz(sundayDate: string, userId: number | nul
     let borrowed: string | null = null;
     let short = false;
     for (const k of PARTS) {
-      const qs = (Array.isArray(r.data?.[k]) ? r.data[k] : []).map(cleanQuestion).filter(Boolean) as QuizQuestion[];
+      const qs = (Array.isArray(r.data?.[k]) ? r.data[k] : []).map(cleanQuestion).filter((q: QuizQuestion | null): q is QuizQuestion => !!q && !usesShould(q));
       if (qs.length < QUIZ_LENGTH) short = true;
       for (const q of qs) borrowed = borrowed ?? borrowedRun(questionText(q), source);
       days[k] = qs.slice(0, QUIZ_LENGTH);
@@ -245,7 +257,9 @@ export async function ensureWeeklyStudyQuiz(): Promise<void> {
     // Likewise a set from before quizzes grew to four questions. A new set is
     // only ever stored with QUIZ_LENGTH a day, so this can't repeat.
     const tooShort = !!have && Object.values(have.days).some((qs) => qs.length < QUIZ_LENGTH);
-    if (have && !hasOpen && !tooShort) return;
+    // And a set written before "should" was ruled out (owner, 2026-12-10).
+    const saysShould = !!have && Object.values(have.days).some((qs) => qs.some(usesShould));
+    if (have && !hasOpen && !tooShort && !saysShould) return;
     const last = lastTry.get(date) ?? 0;
     if (Date.now() - last < RETRY_MS) return;
     lastTry.set(date, Date.now());
