@@ -150,6 +150,12 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
                   let u = d["url"] as? String, let url = URL(string: u) else { return nil }
             return (title: t, url: url)
         }
+        // The deck's next slide, when it is another page: loaded in place by
+        // the reader's Next (see BibleWebViewController.officeNextReading).
+        let officeNextReading: (url: URL, slideLabel: String?, sectionLabel: String?)? = {
+            guard let n = call.getObject("next"), let u = n["url"] as? String, let nu = URL(string: u) else { return nil }
+            return (url: nu, slideLabel: n["slideLabel"] as? String, sectionLabel: n["sectionLabel"] as? String)
+        }()
         // A snapshot of the office slide already on screen — becomes the
         // loading veil in place of the generic Splash leaf, so the browser
         // opens as a continuation of what the reader was just looking at
@@ -216,6 +222,9 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
             let onOfficeNext: () -> Void = { [weak self] in
                 self?.bridge?.triggerWindowJSEvent(eventName: "phoebe:office-next-slide")
             }
+            let onOfficeAdvancedInPlace: () -> Void = { [weak self] in
+                self?.bridge?.triggerWindowJSEvent(eventName: "phoebe:office-next-in-place")
+            }
             let onOfficeDisplaySettings: () -> Void = { [weak self] in
                 self?.bridge?.triggerWindowJSEvent(eventName: "phoebe:office-display-settings")
             }
@@ -255,6 +264,8 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
                         officeSlideLabel: officeSlideLabel,
                         officeSectionLabel: officeSectionLabel,
                         previousIssues: previousIssues,
+                        officeNextReading: officeNextReading,
+                        onOfficeAdvancedInPlace: onOfficeAdvancedInPlace,
                         snapshotVeilImage: snapshotVeilImage,
                         onOfficePrev: onOfficePrev,
                         onOfficeNext: onOfficeNext,
@@ -283,6 +294,8 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
                 officeSlideLabel: officeSlideLabel,
                 officeSectionLabel: officeSectionLabel,
                 previousIssues: previousIssues,
+                        officeNextReading: officeNextReading,
+                        onOfficeAdvancedInPlace: onOfficeAdvancedInPlace,
                 snapshotVeilImage: snapshotVeilImage,
                 onOfficePrev: onOfficePrev,
                 onOfficeNext: onOfficeNext,

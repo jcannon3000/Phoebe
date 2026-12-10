@@ -51,7 +51,14 @@ export default function StudyReadPage() {
     const s = slides[n];
     if (!s) return;
     if (s.kind === "word" && wordUrl) {
-      openOfficeReading(wordUrl, { officeTitle: "Bible Study", slideLabel: label(n), sectionLabel: "The Word" });
+      // The study rides along, so the reader's Next crossfades straight to it
+      // instead of closing and opening again (owner, 2026-12-10: "it kinda
+      // glitches between loading each slide").
+      const nextSlide = slides[n + 1];
+      const next = nextSlide?.kind === "study" && study && studyPart
+        ? { url: studyPartUrl(study, studyPart), slideLabel: label(n + 1), sectionLabel: PART_TITLE[part] }
+        : undefined;
+      openOfficeReading(wordUrl, { officeTitle: "Bible Study", slideLabel: label(n), sectionLabel: "The Word", next });
     } else if (s.kind === "study" && study && studyPart) {
       openOfficeReading(studyPartUrl(study, studyPart), { officeTitle: "Bible Study", slideLabel: label(n), sectionLabel: PART_TITLE[part] });
     }
@@ -69,11 +76,15 @@ export default function StudyReadPage() {
   useEffect(() => {
     const prev = () => goTo(iRef.current - 1);
     const next = () => goTo(iRef.current + 1);
+    // The reader already loaded the next page itself: just keep count.
+    const movedOn = () => setI((n) => Math.min(slides.length - 1, n + 1));
     window.addEventListener("phoebe:office-prev-slide", prev);
     window.addEventListener("phoebe:office-next-slide", next);
+    window.addEventListener("phoebe:office-next-in-place", movedOn);
     return () => {
       window.removeEventListener("phoebe:office-prev-slide", prev);
       window.removeEventListener("phoebe:office-next-slide", next);
+      window.removeEventListener("phoebe:office-next-in-place", movedOn);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slides, study, studyPart]);
@@ -106,7 +117,7 @@ export default function StudyReadPage() {
   } else if (slide.kind === "done") {
     eyebrow = "Well read";
     title = "That's today";
-    body = `${nextQuizDay}: three short questions on what you read.`;
+    body = `${nextQuizDay}: four short questions on what you read.`;
     action = { label: "Done", onClick: finish };
   }
 
@@ -122,7 +133,10 @@ export default function StudyReadPage() {
           ✕
         </button>
       </div>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", padding: "0 28px" }}>
+      {/* A soft fade from one slide to the next (owner, 2026-12-10: "a smooth
+          transition from one slide to the next"); opacity only, keyed on the slide. */}
+      <style>{"@keyframes phoebe-study-slide{from{opacity:0}to{opacity:1}}"}</style>
+      <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", padding: "0 28px", animation: "phoebe-study-slide 380ms ease both" }}>
         <p style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: SAGE, margin: "0 0 12px", fontWeight: 600 }}>{eyebrow}</p>
         <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 14px", lineHeight: 1.2 }}>{title}</h1>
         <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "0 0 26px", maxWidth: 420 }}>{body}</p>

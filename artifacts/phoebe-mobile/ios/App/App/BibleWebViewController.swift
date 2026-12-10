@@ -116,6 +116,17 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     var snapshotVeilImage: UIImage?
     var onOfficePrev: (() -> Void)?
     var onOfficeNext: (() -> Void)?
+    /**
+     * THE NEXT READING, LOADED IN PLACE (owner, 2026-12-10, of the study
+     * deck: "it kinda glitches between loading each slide … instead having a
+     * smooth transition from one slide to the next"). When the deck's next
+     * slide is another page, Next used to drop this sheet, let the deck step,
+     * and raise a new one. With this set, Next crossfades the same web view to
+     * that page, relabels the pill, and tells the deck it has moved on
+     * (onOfficeAdvancedInPlace). One step only; Back still dismisses.
+     */
+    var officeNextReading: (url: URL, slideLabel: String?, sectionLabel: String?)?
+    var onOfficeAdvancedInPlace: (() -> Void)?
     /** The office's own Display-settings (⚙) sheet — text size, backdrop. */
     var onOfficeDisplaySettings: (() -> Void)?
     // The floating bottom pill itself, built only when officeChrome is set —
@@ -3909,6 +3920,34 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     }
 
     @objc private func officeNavNext() {
+        if let next = officeNextReading {
+            officeNextReading = nil
+            officeSlideLabel = next.slideLabel
+            officeSectionLabel = next.sectionLabel
+            let pillText = [next.slideLabel, next.sectionLabel]
+                .compactMap { $0 }
+                .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                .joined(separator: " · ")
+                .uppercased()
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            UIView.transition(with: webView, duration: 0.35, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+                self.webView.alpha = 0.0
+            } completion: { _ in
+                self.webView.load(URLRequest(url: next.url))
+                self.webView.scrollView.setContentOffset(.zero, animated: false)
+                UIView.animate(withDuration: 0.45, delay: 0.25, options: [.allowUserInteraction]) {
+                    self.webView.alpha = 1.0
+                }
+            }
+            if let label = officeNavLabel {
+                UIView.transition(with: label, duration: 0.3, options: .transitionCrossDissolve) {
+                    label.text = pillText
+                    label.isHidden = pillText.isEmpty
+                }
+            }
+            onOfficeAdvancedInPlace?()
+            return
+        }
         handingOff = true
         dismiss(animated: true) { [weak self] in self?.onOfficeNext?() }
     }
@@ -4283,6 +4322,8 @@ final class BibleBrowser: NSObject {
         officeSlideLabel: String? = nil,
         officeSectionLabel: String? = nil,
         previousIssues: [(title: String, url: URL)] = [],
+        officeNextReading: (url: URL, slideLabel: String?, sectionLabel: String?)? = nil,
+        onOfficeAdvancedInPlace: (() -> Void)? = nil,
         snapshotVeilImage: UIImage? = nil,
         onOfficePrev: (() -> Void)? = nil,
         onOfficeNext: (() -> Void)? = nil,
@@ -4342,7 +4383,9 @@ final class BibleBrowser: NSObject {
                     onChangeFormat: onChangeFormat, onListen: onListen, isArticle: isArticle,
                     backChrome: backChrome, officeChrome: officeChrome, officeTitle: officeTitle,
                     officeSlideLabel: officeSlideLabel, officeSectionLabel: officeSectionLabel,
-                    previousIssues: previousIssues, snapshotVeilImage: snapshotVeilImage,
+                    previousIssues: previousIssues,
+                    officeNextReading: officeNextReading, onOfficeAdvancedInPlace: onOfficeAdvancedInPlace,
+                    snapshotVeilImage: snapshotVeilImage,
                     onOfficePrev: onOfficePrev, onOfficeNext: onOfficeNext,
                     onOfficeDisplaySettings: onOfficeDisplaySettings,
                     onOpenReaderView: onOpenReaderView, retryOnDismissal: false,
@@ -4393,6 +4436,8 @@ final class BibleBrowser: NSObject {
         vc.snapshotVeilImage = snapshotVeilImage
         vc.onOfficePrev = onOfficePrev
         vc.onOfficeNext = onOfficeNext
+        vc.officeNextReading = officeNextReading
+        vc.onOfficeAdvancedInPlace = onOfficeAdvancedInPlace
         vc.onOfficeDisplaySettings = onOfficeDisplaySettings
         vc.onOpenReaderView = onOpenReaderView
         vc.onJournal = onJournal

@@ -4,7 +4,8 @@
  * The coming Sunday's Bible study is walked through across the week: Big
  * Picture on Monday, Deeper Meaning on Wednesday, Invitation on Friday, each
  * read on the publisher's own page in Phoebe's reader. Tuesday, Thursday and
- * Saturday are a three-question quiz on the day before.
+ * Saturday are a four-question quiz on the day before (was three; owner,
+ * 2026-12-10: "lets see what happens if you do 4 questions").
  *
  * "us ai to come up with quiz questions" · "i think you should use the open ai
  * version" · "dont use any of their language in the quiz".
@@ -20,7 +21,8 @@
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { askOpenAi } from "../routes/routine-interview";
-import { bibleStudyTextsFor, type StudyPartKey } from "./bibleStudy";
+import { bibleStudyFor, bibleStudyTextsFor, type StudyPartKey } from "./bibleStudy";
+import { lookupLessonVerses } from "./scriptureService";
 import { logger } from "./logger";
 
 export type QuizQuestion =
@@ -47,14 +49,17 @@ export type StudyQuiz = {
 const STUDY_QUIZ_MODEL = process.env.STUDY_QUIZ_MODEL || "gpt-5.6-sol";
 
 const PARTS: StudyPartKey[] = ["big", "deeper", "invitation"];
+/** Questions per quiz day. */
+export const QUIZ_LENGTH = 4;
+
 const PART_NAME: Record<StudyPartKey, string> = { big: "Big Picture", deeper: "Deeper Meaning", invitation: "Invitation" };
 
 const SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each quiz follows one section of a weekly Bible study and checks that the reader understood it. The readers are thoughtful adults who just read the section, so make the questions a little demanding: ask about WHY something matters, how ideas connect, what the passage implies, or how the study interprets it, not just what a word or name was. Wrong options must be plausible to someone who skimmed. Still never trivia, never trick questions, never shaming.
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the study. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own simple words. Bible book names and well-known names (Mary, Gabriel, Jesus) are fine.
 
-For each of the three sections write exactly three questions:
-- every section: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question. Every question has one right answer; never ask an open-ended or personal question.
+For each of the three sections write exactly four questions:
+- every section: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question, 4) a "choice" question about THE PASSAGE ITSELF (the Bible text given under "### passage"), not the study: what happens in it, who says what, what an image or promise in it means. Ask a different thing in each of the three sections. If no passage is given, make the fourth question a second "choice" question on a different idea in the section. Every question has one right answer; never ask an open-ended or personal question.
 
 Shapes:
 - choice: {"type":"choice","prompt":"…?","options":["…","…","…"],"answer":<index of the correct option>,"explain":"one short sentence"}  (3 options, each under 12 words, only one clearly right)
@@ -62,7 +67,7 @@ Shapes:
 - truefalse: {"type":"truefalse","statement":"…","answer":true|false,"explain":"one short sentence"}
 
 Keep every prompt and statement under 25 words. Respond with ONLY this JSON:
-{"big":[q,q,q],"deeper":[q,q,q],"invitation":[q,q,q]}`;
+{"big":[q,q,q,q],"deeper":[q,q,q,q],"invitation":[q,q,q,q]}`;
 
 // ─── validation ──────────────────────────────────────────────────────────────
 
@@ -160,19 +165,27 @@ export async function generateStudyQuiz(sundayDate: string, userId: number | nul
   const study = await bibleStudyTextsFor(sundayDate).catch(() => null);
   if (!study) return { ok: false, error: "no_study" };
   const source = runsOf(PARTS.map((k) => study.texts[k]).join(" "));
-  const user = PARTS.map((k) => `### ${k} — ${PART_NAME[k]}\n${study.texts[k] || "(missing)"}`).join("\n\n");
+  // THE PASSAGE ITSELF (owner, 2026-12-10: "could there also be a question in
+  // each about the passage itself?"). Read from the local Bible, in memory —
+  // a public-domain text, so it is not held to the no-borrowing rule the
+  // study's own words are.
+  const wordRef = (await bibleStudyFor(sundayDate).catch(() => null))?.wordRef ?? null;
+  const verses = wordRef ? lookupLessonVerses(wordRef) : null;
+  const passage = verses && verses.length ? verses.map((v) => v.text).join(" ") : "";
+  const user = (passage ? `### passage — ${wordRef}\n${passage}\n\n` : "")
+    + PARTS.map((k) => `### ${k} — ${PART_NAME[k]}\n${study.texts[k] || "(missing)"}`).join("\n\n");
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await askOpenAi(SYSTEM, user, 3000, STUDY_QUIZ_MODEL);
+    const r = await askOpenAi(SYSTEM, user, 4000, STUDY_QUIZ_MODEL);
     if (!r.ok) return { ok: false, error: r.error };
     const days = {} as Record<StudyPartKey, QuizQuestion[]>;
     let borrowed: string | null = null;
     let short = false;
     for (const k of PARTS) {
       const qs = (Array.isArray(r.data?.[k]) ? r.data[k] : []).map(cleanQuestion).filter(Boolean) as QuizQuestion[];
-      if (qs.length < 3) short = true;
+      if (qs.length < QUIZ_LENGTH) short = true;
       for (const q of qs) borrowed = borrowed ?? borrowedRun(questionText(q), source);
-      days[k] = qs.slice(0, 3);
+      days[k] = qs.slice(0, QUIZ_LENGTH);
     }
     if (borrowed || short) {
       logger.warn({ sundayDate, attempt, borrowed, short }, "[study-quiz] rejected a generated set");
@@ -229,7 +242,10 @@ export async function ensureWeeklyStudyQuiz(): Promise<void> {
     // A set written before open-ended questions were taken out is written
     // again, once — the one exception to one call a week.
     const hasOpen = !!have && Object.values(have.days).some((qs) => qs.some((q) => q.type === "reflect"));
-    if (have && !hasOpen) return;
+    // Likewise a set from before quizzes grew to four questions. A new set is
+    // only ever stored with QUIZ_LENGTH a day, so this can't repeat.
+    const tooShort = !!have && Object.values(have.days).some((qs) => qs.length < QUIZ_LENGTH);
+    if (have && !hasOpen && !tooShort) return;
     const last = lastTry.get(date) ?? 0;
     if (Date.now() - last < RETRY_MS) return;
     lastTry.set(date, Date.now());

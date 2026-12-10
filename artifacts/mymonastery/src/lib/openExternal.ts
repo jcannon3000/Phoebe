@@ -22,6 +22,7 @@ type PhoebeNative = {
       slideLabel?: string;
       sectionLabel?: string;
       previous?: { title: string; url: string }[];
+      next?: { url: string; slideLabel?: string; sectionLabel?: string };
     },
   ) => Promise<void>;
   preloadInAppBrowser?: (url: string) => Promise<void>;
@@ -321,7 +322,12 @@ export function hasNativeBrowser(): boolean {
 
 export function openOfficeReading(
   url: string,
-  ctx: { officeTitle: string; slideLabel: string; sectionLabel: string; savedHtml?: string },
+  ctx: {
+    officeTitle: string; slideLabel: string; sectionLabel: string; savedHtml?: string;
+    /** The deck's next slide when it is another page: the reader's Next loads
+     *  it in place and fires `phoebe:office-next-in-place` (iOS only). */
+    next?: { url: string; slideLabel?: string; sectionLabel?: string };
+  },
 ): boolean {
   if (!url) return false;
   const native = (window as unknown as { PhoebeNative?: PhoebeNative }).PhoebeNative;
@@ -332,6 +338,7 @@ export function openOfficeReading(
       officeTitle: ctx.officeTitle,
       slideLabel: ctx.slideLabel,
       sectionLabel: ctx.sectionLabel,
+      ...(ctx.next ? { next: ctx.next } : {}),
       ...(ctx.savedHtml ? { savedHtml: ctx.savedHtml } : {}),
     });
     return true;

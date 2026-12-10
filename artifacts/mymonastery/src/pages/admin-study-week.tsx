@@ -68,7 +68,7 @@ export default function StudyWeekPage() {
             </p>
             <p style={{ fontSize: 14.5, lineHeight: 1.55, margin: 0, color: "rgba(240,237,230,0.9)" }}>
               <strong style={{ color: WARM }}>Monday, Wednesday and Friday</strong> you read the passage, then one part of the study.{" "}
-              <strong style={{ color: WARM }}>Tuesday, Thursday and Saturday</strong> are three quick questions on what you read.
+              <strong style={{ color: WARM }}>Tuesday, Thursday and Saturday</strong> are four quick questions: three on what you read, one on the passage itself.
               Fell behind? Past days stay open to catch up.
             </p>
           </div>

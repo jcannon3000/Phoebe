@@ -1503,7 +1503,7 @@ declare global {
       // got blocked. Calling Browser.open directly from the click
       // handler keeps it within the gesture, so SFSafariViewController
       // is allowed to present.
-      openInAppBrowser?: (url: string, opts?: { savedHtml?: string; lightChrome?: boolean; backChrome?: boolean; officeChrome?: boolean; officeTitle?: string; slideLabel?: string; sectionLabel?: string; previous?: { title: string; url: string }[] }) => Promise<void>;
+      openInAppBrowser?: (url: string, opts?: { savedHtml?: string; lightChrome?: boolean; backChrome?: boolean; officeChrome?: boolean; officeTitle?: string; slideLabel?: string; sectionLabel?: string; previous?: { title: string; url: string }[]; next?: { url: string; slideLabel?: string; sectionLabel?: string } }) => Promise<void>;
       // SFSafariViewController with entersReaderIfAvailable — shares Safari's
       // system-wide cookie jar (unlike openInAppBrowser's own WKWebView data
       // store). See lib/openExternal.ts's `reader` option on the web side.
@@ -1674,7 +1674,7 @@ function exposePublicApi() {
       return Capacitor.getPlatform() === "android"
         && /sdk_gphone|Android SDK built for|google_sdk|\bEmulator\b/i.test(navigator.userAgent);
     },
-    async openInAppBrowser(url: string, opts?: { savedHtml?: string; lightChrome?: boolean; backChrome?: boolean; officeChrome?: boolean; officeTitle?: string; slideLabel?: string; sectionLabel?: string; previous?: { title: string; url: string }[] }) {
+    async openInAppBrowser(url: string, opts?: { savedHtml?: string; lightChrome?: boolean; backChrome?: boolean; officeChrome?: boolean; officeTitle?: string; slideLabel?: string; sectionLabel?: string; previous?: { title: string; url: string }[]; next?: { url: string; slideLabel?: string; sectionLabel?: string } }) {
       if (!url) return;
       // Prefer the native BibleBrowser plugin (custom WKWebView wrapped
       // in a UINavigationController) — its Done button stays pinned at
@@ -1685,7 +1685,7 @@ function exposePublicApi() {
       // the SFSafariViewController path via Browser.open, then to
       // window.open as a last resort.
       try {
-        const cap = (window as { Capacitor?: { Plugins?: Record<string, { open?: (opts: { url: string } & { lightChrome?: boolean; backChrome?: boolean; officeChrome?: boolean; officeTitle?: string; slideLabel?: string; sectionLabel?: string; previous?: { title: string; url: string }[] }) => Promise<void> }> } }).Capacitor;
+        const cap = (window as { Capacitor?: { Plugins?: Record<string, { open?: (opts: { url: string } & { lightChrome?: boolean; backChrome?: boolean; officeChrome?: boolean; officeTitle?: string; slideLabel?: string; sectionLabel?: string; previous?: { title: string; url: string }[]; next?: { url: string; slideLabel?: string; sectionLabel?: string } }) => Promise<void> }> } }).Capacitor;
         const biblePlugin = cap?.Plugins?.BibleBrowser;
         if (biblePlugin?.open) {
           await biblePlugin.open({
@@ -1709,6 +1709,8 @@ function exposePublicApi() {
             officeChrome: !!opts?.officeChrome,
             // The reader's "Previous" menu — the last issues of a newsletter.
             ...(opts?.previous?.length ? { previous: opts.previous } : {}),
+            // The deck's next page, loaded in place by the reader's Next.
+            ...(opts?.next?.url ? { next: opts.next } : {}),
             officeTitle: opts?.officeTitle,
             slideLabel: opts?.slideLabel,
             sectionLabel: opts?.sectionLabel,
