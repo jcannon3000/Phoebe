@@ -7,6 +7,8 @@ import { COMMUNITY_FEATURES_ENABLED } from "@/lib/communityFlag";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth, useLogout } from "@/hooks/useAuth";
+import { isDeviceLocalGuest } from "@/lib/guestFlag";
+import { preloadReflectionCounts } from "@/lib/reflectionViews";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { X, LogOut, LogIn, ChevronRight, ChevronDown, Plus } from "lucide-react";
@@ -1528,6 +1530,11 @@ export function Layout({ children, bgPhoto, bgOpacity = 0.4, chromeless = false,
     return () => cancelAnimationFrame(id1);
   }, []);
   const { user } = useAuth();
+  // Reflections opens already in its order (owner, 2026-12-10): fetch the
+  // account's counts once per launch, in the background, for that page.
+  useEffect(() => {
+    if (user && !isDeviceLocalGuest(user)) preloadReflectionCounts();
+  }, [user]);
   // Water home theme: tint the browser toolbar / status bar blue to match the
   // page (the meta must be a literal hex — CSS var() is ignored there). Restore
   // the app green when the theme is off / on unmount.

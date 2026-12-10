@@ -7,8 +7,57 @@
 // the page also asks the server (/api/me/reflection-counts), which remembers
 // reads from before this existed and from other devices.
 
+import { apiRequest } from "@/lib/queryClient";
+
 const KEY = "phoebe:reflection-views";
-export const REFLECTION_VIEW_WINDOW_DAYS = 90;
+// 14 days (was 90; owner, 2026-12-10: "have the order based on consumption in
+// the last 14 days"). The server query takes the same window (`since`).
+export const REFLECTION_VIEW_WINDOW_DAYS = 14;
+
+/**
+ * THE ACCOUNT'S COUNTS, KEPT FOR NEXT TIME (owner, 2026-12-10: "When you go to
+ * reflections, it shows the default order, then it just flash changes to the
+ * ranked order … dont change the order, have the order … preloaded").
+ *
+ * The page used to sort by this device's record, then re-sort when the
+ * server's counts arrived. Now the server's answer is saved here and only
+ * used on the NEXT visit; the order a visit opens with is the order it keeps.
+ */
+const SERVER_KEY = "phoebe:reflection-rank";
+
+export function cachedServerReflectionCounts(): Record<string, number> {
+  try {
+    const v = JSON.parse(localStorage.getItem(SERVER_KEY) ?? "{}");
+    return v && typeof v === "object" && v.counts && typeof v.counts === "object" ? v.counts : {};
+  } catch { return {}; }
+}
+
+export function cacheServerReflectionCounts(counts: Record<string, number>): void {
+  try { localStorage.setItem(SERVER_KEY, JSON.stringify({ at: Date.now(), counts })); } catch { /* quota */ }
+}
+
+/**
+ * PRELOAD, once per launch: ask for the account's counts in the background so
+ * Reflections opens already ranked, even on the first visit after a launch.
+ * Signed-in accounts only — the endpoint needs one.
+ */
+let preloaded = false;
+export function preloadReflectionCounts(): void {
+  if (preloaded) return;
+  preloaded = true;
+  void apiRequest<{ counts?: Record<string, number> }>("GET", `/api/me/reflection-counts?since=${reflectionViewsSince()}`)
+    .then((j) => { if (j && j.counts && typeof j.counts === "object") cacheServerReflectionCounts(j.counts); })
+    .catch(() => { /* offline: last visit's counts stand */ });
+}
+
+/** The ranking a visit opens with, and keeps: this device's record and the account's last-known counts. */
+export function reflectionRankSnapshot(): Record<string, number> {
+  const local = localReflectionViewCounts();
+  const server = cachedServerReflectionCounts();
+  const out: Record<string, number> = { ...server };
+  for (const [k, n] of Object.entries(local)) out[k] = Math.max(out[k] ?? 0, n);
+  return out;
+}
 
 function ymdOf(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");

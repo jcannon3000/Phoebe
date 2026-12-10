@@ -887,6 +887,7 @@ export function resetDeviceRuleForLogout(): void {
        */
       "phoebe:reflection-views",  // which reflections this person opens most
       "phoebe:study-week",        // which study-week days this person finished
+      "phoebe:reflection-rank",   // the account's reflection counts, for the next visit's order
       "phoebe:listening-",        // Audio Divina: goal, log, songs, artists, history
       "phoebe:podcast:pos:",      // per-episode playback position
       "phoebe:podcast-home-shows",// followed podcast shows

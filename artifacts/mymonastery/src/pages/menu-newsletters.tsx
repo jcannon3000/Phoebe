@@ -19,7 +19,7 @@ import { isDeviceLocalGuest } from "@/lib/guestFlag";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { openExternal, openExternalThenMarkRead } from "@/lib/openExternal";
 import { apiRequest } from "@/lib/queryClient";
-import { localReflectionViewCounts, noteReflectionView, reflectionViewsSince } from "@/lib/reflectionViews";
+import { cacheServerReflectionCounts, noteReflectionView, reflectionRankSnapshot, reflectionViewsSince } from "@/lib/reflectionViews";
 import { markInboxRead, type InboxItem, type InboxSource } from "@/lib/taizeInbox";
 import { usePreviousIssues, usePreviousIssuesFor } from "@/hooks/usePreviousIssues";
 import { useWeeklies, useWeeklyLatest, useSetWeeklySubscription, weeklySourceId, openWeeklyIssue } from "@/lib/weeklies";
@@ -132,7 +132,12 @@ export default function MenuNewslettersPage() {
   const online = useOnline();
   const rs = useRhythmState();
   // How often each has been opened: this device's record, and the account's.
-  const [localViews] = useState(localReflectionViewCounts);
+  // ONE ORDER PER VISIT (owner, 2026-12-10: "dont change the order, have the
+  // order based on consumption in the last 14 days preloaded"): taken once, as
+  // the page opens, from this device's record and the account's counts as of
+  // the last visit. The fresh server answer is saved for the next visit and
+  // never re-sorts this one — that re-sort was the flash.
+  const [rank] = useState(reflectionRankSnapshot);
   const since = reflectionViewsSince();
   const serverViews = useQuery<{ counts: Record<string, number> }>({
     queryKey: ["/api/me/reflection-counts", since],
@@ -140,7 +145,8 @@ export default function MenuNewslettersPage() {
     staleTime: 30 * 60_000,
     enabled: !!user && !isDeviceLocalGuest(user),
   }).data?.counts;
-  const viewsOf = (key: string) => Math.max(localViews[key] ?? 0, serverViews?.[key] ?? 0);
+  useEffect(() => { if (serverViews) cacheServerReflectionCounts(serverViews); }, [serverViews]);
+  const viewsOf = (key: string) => rank[key] ?? 0;
   const bgPhoto = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
 
   // Newest issue of each weekly source, for its card's sub-line. The home
@@ -360,9 +366,15 @@ export default function MenuNewslettersPage() {
   const readVerb = (key: string) => (key === "payg"
     ? t("rhythm.listen", { defaultValue: "Listen" })
     : t("rhythm.read", { defaultValue: "Read" }));
+  /**
+   * THE CASCADE (owner, 2026-12-10: "have it cascade"). Each card fades in
+   * where it stands, a beat after the one above — opacity only, never a rise
+   * (reference_page_rise_end_snap). Once per visit: the order is fixed above,
+   * so nothing re-runs it.
+   */
   const card = (e: Entry, i: number, n: number) => (
+    <div key={e.key} style={{ animation: `phoebe-reflections-in 420ms ease ${Math.min(i, 12) * 60}ms both` }}>
     <PracticeCard
-      key={e.key}
       emoji={e.emoji}
       title={e.title}
       blurb={blurbFor(e)}
@@ -383,6 +395,7 @@ export default function MenuNewslettersPage() {
       onClick={() => { noteReflectionView(e.key); e.open(); }}
       pulseOnLoad={false}
     />
+    </div>
   );
   /**
    * TWO SECTIONS, DAILY AND PERIODICAL (owner, 2026-12-09: "In reflections lets
@@ -507,6 +520,7 @@ export default function MenuNewslettersPage() {
   const groupLabel = group ? groupTitle(group) : t("menu.newsletters", { defaultValue: "Reflections" });
   return (
     <Layout bgPhoto={bgPhoto}>
+      <style>{"@keyframes phoebe-reflections-in{from{opacity:0}to{opacity:1}}"}</style>
       <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)" }}>
         <div style={{ maxWidth: 640, width: "100%", margin: "0 auto", color: WARM, fontFamily: FONT, paddingBottom: 48 }}>
           {/* No "← Menu" on the top level (owner, 2026-12-10: "take out the back
