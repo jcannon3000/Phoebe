@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
-import { BCP_PRAYERS, localizeBcpPrayer } from "@/lib/bcp-prayers";
+import { BCP_PRAYERS, isEverydayBcpPrayer, localizeBcpPrayer } from "@/lib/bcp-prayers";
 import { BCP_COLLECTS, localizeBcpCollect } from "@/lib/bcp-collects";
-import { useWitnessPrayers } from "@/lib/publicWitness";
+import { useWitnessPrayers, type WitnessPrayer } from "@/lib/publicWitness";
 
 /**
  * ONE LIBRARY OF PRAYERS — the Book of Common Prayer's prayers, all its
@@ -110,6 +110,53 @@ export function useCollectSections() {
   });
 }
 
+/**
+ * HOW MUCH OF THE WEEKLY INTERCESSIONS THE LIBRARY HOLDS.
+ *
+ * Owner, 2026-12-10: weed out the prayers "writen for certian events and times
+ * where they are not evergreen."
+ *
+ * This series is written for the week it is published in, and it says so:
+ * "as the U.S. Supreme Court deliberates on challenges to two state and local
+ * assault weapons bans", "in the wake of the earthquake", "thanksgiving for
+ * peaceful elections". The table goes back to March 2025 — 312 prayers, most
+ * of them pegged to a proceeding that has since concluded. Searching the
+ * library for "children" should not return an intercession for a vote taken
+ * last autumn.
+ *
+ * So the library shelves the last 8 weeks and leaves the archive on the
+ * publisher's page, which is where these are read anyway. This reverses the
+ * note on useWitnessPrayers about keeping them "long after the week they were
+ * written for": the server still ingests and holds every week — nothing is
+ * thrown away — and raising this number brings them straight back.
+ */
+const WITNESS_WEEKS = 8;
+
+const DAY_MS = 86_400_000;
+
+/** The weeks still current, newest first as the table gives them. */
+export function currentWitnessPrayers(prayers: WitnessPrayer[], nowMs: number): WitnessPrayer[] {
+  const stamp = (p: WitnessPrayer) => (p.published ? Date.parse(p.published) : NaN);
+  const cutoff = nowMs - WITNESS_WEEKS * 7 * DAY_MS;
+  const current = prayers.filter((p) => {
+    const t = stamp(p);
+    return Number.isFinite(t) && t >= cutoff;
+  });
+  if (current.length) return current;
+
+  // NEVER EMPTY. A stalled ingest, a clock set wrong, or rows that arrived
+  // without a date would otherwise take the week's prayers out of the library
+  // altogether — and the one surface that matters most, the pause in the
+  // office, reads this series. Fall back to the newest week we hold.
+  let newest: WitnessPrayer | null = null;
+  for (const p of prayers) {
+    const t = stamp(p);
+    if (Number.isFinite(t) && (!newest || t > stamp(newest))) newest = p;
+  }
+  if (newest) return prayers.filter((p) => p.week === newest!.week);
+  return prayers.slice(0, 3);
+}
+
 /** Everything, in one shape. */
 export function usePrayerLibrary() {
   const { i18n } = useTranslation();
@@ -121,6 +168,12 @@ export function usePrayerLibrary() {
     const out: PrayerEntry[] = [];
 
     for (const [i, p] of BCP_PRAYERS.entries()) {
+      // NOT EVERY PRAYER IN THE BOOK BELONGS IN A LIST SOMEONE SCROLLS — the
+      // occasional ones (a convention, an election, a drought) are left in
+      // the book. `i` is still the row's own index, because `prayer_<i>` is
+      // the id a device remembers. See bcp-prayers for what is left out, and
+      // why nothing is deleted.
+      if (!isEverydayBcpPrayer(p)) continue;
       const loc = localizeBcpPrayer(p, lang);
       out.push({
         id: `prayer_${i}`,
@@ -163,7 +216,7 @@ export function usePrayerLibrary() {
       });
     }
 
-    for (const p of witness.data?.prayers ?? []) {
+    for (const p of currentWitnessPrayers(witness.data?.prayers ?? [], Date.now())) {
       out.push({
         id: `witness_${p.id}`,
         source: "witness",

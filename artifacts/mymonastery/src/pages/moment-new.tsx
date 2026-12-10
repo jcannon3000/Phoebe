@@ -9,7 +9,7 @@ import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { useAuth } from "@/hooks/useAuth";
 import { InviteStep } from "@/components/InviteStep";
 import { useCommunityAdminToggle } from "@/hooks/useDemo";
-import { BCP_PRAYERS, type BcpPrayer } from "@/lib/bcp-prayers";
+import { EVERYDAY_BCP_PRAYERS, type BcpPrayer } from "@/lib/bcp-prayers";
 import { CtaArrow } from "@/components/CtaArrow";
 
 // ─── DrumPicker ───────────────────────────────────────────────────────────────
@@ -462,7 +462,10 @@ function bcpCategoryEmoji(cat: string): string {
 
 function BcpPrayerList({ onSelect }: { onSelect: (prayer: BcpPrayer) => void }) {
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
-  const grouped = BCP_PRAYERS.reduce<Record<string, BcpPrayer[]>>((acc, p) => {
+  // The same list the prayers page shelves — the book's occasional prayers (a
+  // convention, an election, a drought) are not what someone is choosing to
+  // pray with here either. See bcp-prayers.
+  const grouped = EVERYDAY_BCP_PRAYERS.reduce<Record<string, BcpPrayer[]>>((acc, p) => {
     if (!acc[p.category]) acc[p.category] = [];
     acc[p.category].push(p);
     return acc;
