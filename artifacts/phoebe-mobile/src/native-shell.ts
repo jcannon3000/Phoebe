@@ -102,10 +102,37 @@ function scheduleSplashHide() {
   const hide = () => {
     if (done) return;
     done = true;
-    SplashScreen.hide({ fadeOutDuration: 180 }).catch(() => {});
+    // Say so once it's down: OpeningSplash starts its beat from here, not from
+    // its own mount, so the beat and the home's cascade after it happen where
+    // they can be seen (components/layout.tsx).
+    const announce = () => {
+      (window as unknown as { __phoebeNativeSplashHidden?: boolean }).__phoebeNativeSplashHidden = true;
+      try { window.dispatchEvent(new Event("phoebe:native-splash-hidden")); } catch { /* ignore */ }
+    };
+    SplashScreen.hide({ fadeOutDuration: 180 }).then(announce, announce);
   };
-  window.addEventListener("phoebe:app-first-paint", hide, { once: true });
-  setTimeout(hide, 2500);
+  /**
+   * …AND ITS PHOTO (owner, 2026-12-10: "the splash didnt stay long enough for
+   * the backround to load"). First paint means React has drawn OpeningSplash,
+   * not that its leaf photo has decoded: on a cold launch (a fresh TestFlight
+   * install) the native splash lifted onto the plain colour and the photo
+   * arrived after. So once painted, wait for every image on screen to finish,
+   * for at most 1.5s more; the overall net is 4s, so a photo that never loads
+   * can't hold the app.
+   */
+  const hideWhenPhotosReady = () => {
+    const pending = Array.from(document.images).filter((img) => !img.complete);
+    if (pending.length === 0) { hide(); return; }
+    let left = pending.length;
+    const one = () => { left -= 1; if (left <= 0) requestAnimationFrame(() => requestAnimationFrame(hide)); };
+    for (const img of pending) {
+      img.addEventListener("load", one, { once: true });
+      img.addEventListener("error", one, { once: true });
+    }
+    setTimeout(hide, 1500);
+  };
+  window.addEventListener("phoebe:app-first-paint", hideWhenPhotosReady, { once: true });
+  setTimeout(hide, 4000);
 }
 
 // ─── Keyboard behavior ─────────────────────────────────────────────────────

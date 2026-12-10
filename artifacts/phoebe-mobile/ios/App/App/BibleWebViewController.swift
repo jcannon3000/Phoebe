@@ -836,6 +836,12 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         'article.single-entry,article.single-entry *{background-color:transparent!important;}',
         'article.single-entry{max-width:none!important;width:auto!important;margin:0!important;padding:0 20px 24px!important;',
         'box-shadow:none!important;border:none!important;}',
+        /* LESS MARGIN (owner, 2026-12-10: "have the margins be less on the
+           reader"). The theme's containers around the article added their own
+           side gutters on top of the article's 20px; isolate() marks each one
+           it clears, so flatten those, as the Living Church arm does. */
+        '[data-phoebe-cleared]{width:auto!important;max-width:none!important;margin-left:0!important;margin-right:0!important;',
+        'padding-left:0!important;padding-right:0!important;}',
         '.single-entry .entry-meta,.single-entry .entry-taxonomies,.single-entry .entry-footer,.single-entry .post-thumbnail,',
         '.single-entry .wp-block-image,.single-entry .wp-block-file,.kt_simple_share_container{display:none!important;}',
         /* The study's own title, as the eyebrow over the movement. */

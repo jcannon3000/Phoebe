@@ -4,7 +4,8 @@ import { apiRequest } from "@/lib/queryClient";
 import type { StudyPartKey } from "@/lib/bibleStudy";
 
 /**
- * THE STUDY WEEK — ADMIN ONLY FOR NOW (owner, 2026-12-10).
+ * THE STUDY WEEK (owner, 2026-12-10). Built admin-only, then opened to
+ * everyone the same day; quizzes ahead of their day are locked (isStepLocked).
  *
  * "guide the user through these three pieces of content each week. One on
  * monday, one on wednesday and friday. Then on tuesday thursday and saturday
@@ -68,22 +69,61 @@ export function stepDateLabel(sundayDate: string, before: number): string {
   return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-/** Today's step for this Sunday, on the New York calendar; null outside Mon–Sat. */
-export function todaysStepKey(sundayDate: string): string | null {
+/** Days from today (New York) to the Sunday: 6 on its Monday, 1 on its Saturday. */
+export function daysToSunday(sundayDate: string): number {
   const todayNY = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const [y, m, d] = sundayDate.split("-").map(Number);
   const [ty, tm, td] = todayNY.split("-").map(Number);
-  const days = Math.round((Date.UTC(y!, m! - 1, d!) - Date.UTC(ty!, tm! - 1, td!)) / 86_400_000);
+  return Math.round((Date.UTC(y!, m! - 1, d!) - Date.UTC(ty!, tm! - 1, td!)) / 86_400_000);
+}
+
+/** Today's step for this Sunday, on the New York calendar; null outside Mon–Sat. */
+export function todaysStepKey(sundayDate: string): string | null {
+  const days = daysToSunday(sundayDate);
   return STUDY_STEPS.find((s) => s.before === days)?.key ?? null;
+}
+
+/** A step whose day has already gone by. */
+export function isStepPast(sundayDate: string, step: StudyStep): boolean {
+  return step.before > daysToSunday(sundayDate);
+}
+
+/**
+ * THE ONE LOCK (owner, 2026-12-10: "let typical users see the full week, they
+ * just cant do the quizes ahead"): a quiz whose day hasn't come. Readings are
+ * open any day, and a day gone by can always be made up ("if someone is
+ * behind in the week they can make up past ones"). Admins aren't locked.
+ */
+export function isStepLocked(sundayDate: string, step: StudyStep, isAdmin: boolean): boolean {
+  if (isAdmin || step.kind !== "quiz") return false;
+  return step.before < daysToSunday(sundayDate);
 }
 
 export function useStudyQuiz(sundayDate: string | null) {
   return useQuery<{ quiz: StudyQuiz | null }>({
-    queryKey: ["/api/admin/study-quiz", sundayDate],
-    queryFn: () => apiRequest("GET", `/api/admin/study-quiz?date=${sundayDate}`),
+    queryKey: ["/api/study-quiz", sundayDate],
+    queryFn: async () => {
+      const r = await apiRequest<{ quiz: StudyQuiz | null }>("GET", `/api/study-quiz?date=${sundayDate}`);
+      // No open-ended questions (owner, 2026-12-10), whatever an older set holds.
+      if (r?.quiz) {
+        for (const k of Object.keys(r.quiz.days) as StudyPartKey[]) {
+          r.quiz.days[k] = (r.quiz.days[k] ?? []).filter((q) => q.type !== "reflect");
+        }
+      }
+      return r;
+    },
     enabled: !!sundayDate,
     staleTime: 60_000,
   });
+}
+
+/**
+ * HAPTICS (owner, 2026-12-10: "also make sure there are haptics"), through the
+ * shell's one door (components/GlobalButtonHaptics). "light" for a tap or a
+ * pick, "success" for a right answer or a finished day, "error" for a miss.
+ */
+export function studyHaptic(style: "light" | "medium" | "success" | "error" | "warning" | "celebration"): void {
+  try { window.dispatchEvent(new CustomEvent("phoebe:haptic", { detail: { style } })); } catch { /* old shell */ }
 }
 
 // ─── progress, on this device ────────────────────────────────────────────────

@@ -11,7 +11,8 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useSundayCommentaries } from "@/lib/sundayCommentaries";
 import { sundayLectionaryQuery, type SundayLectionary as Sunday, type SundayTrack as Track } from "@/lib/sundayLectionary";
 import { useBibleStudy, hasStudy, studyPartUrl } from "@/lib/bibleStudy";
-import { openExternal } from "@/lib/openExternal";
+import { openExternalThenMarkRead } from "@/lib/openExternal";
+import { markStudyStepDone, useStudyStepsDone } from "@/lib/studyWeek";
 
 /**
  * /this-sunday — under Learn (owner, 2026-09-04): "a menu option that says
@@ -122,6 +123,7 @@ export default function ThisSundayPage() {
   const studyDate = sunday?.sundayDate ?? savedSunday?.date ?? null;
   const { data: study } = useBibleStudy(studyDate);
   const studyParts = hasStudy(study) ? (study?.parts ?? []) : [];
+  const studyDone = useStudyStepsDone(studyDate);
   const readingsLine = chosen
     ? [chosen.ot, chosen.psalm, chosen.nt, chosen.gospel].filter(Boolean).join(" · ")
     : (savedSunday?.readings ?? "");
@@ -211,8 +213,12 @@ export default function ThisSundayPage() {
               list just the same. New layers are painted whole where they land:
               measured on the Simulator, the right blurb in every frame after
               the move, card to card still 231 device px. */}
+          {/* ORDER (owner, 2026-12-10: "Lets have sunday readings first, then
+              have these three, then a little gap and the rest of these"):
+              Sunday readings and the study's three movements together, then
+              a gap, then Lectio, Visio and the commentaries. */}
           <div key={sunday ? "live" : savedSunday ? "saved" : "loading"} style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
-            {cards.map((c, i) => (
+            {cards.slice(0, 1).map((c) => (
               <PracticeCard
                 key={c.key}
                 emoji={c.emoji}
@@ -221,27 +227,11 @@ export default function ThisSundayPage() {
                 cta={c.cta}
                 done={false}
                 doneCta={c.cta}
-                rgb={rhythmGradientRgb(i, cards.length)}
+                rgb={rhythmGradientRgb(0, 1 + studyParts.length)}
                 onClick={c.open}
                 pulseOnLoad={false}
               />
             ))}
-          </div>
-
-          {studyParts.length > 0 && (
-            <>
-              <h2 style={{ fontSize: 16, fontWeight: 700, margin: "30px 0 4px", color: SAGE, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                {t("this_sunday.study", { defaultValue: "Study" })}
-              </h2>
-              <p style={{ fontSize: 13.5, color: SAGE, margin: "0 0 14px", lineHeight: 1.5, opacity: 0.85 }}>
-                {t("this_sunday.study_sub", {
-                  defaultValue: "This week's Bible study, read on episcopalchurch.org",
-                })}
-              </p>
-              {/* Its own compositing layer, as the list above has: three cards
-                  that arrive together after a fetch, laid on the pixel grid
-                  together ([[reference_card_spacing_exact]]). */}
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
                 {studyParts.map((p, i) => (
                   <PracticeCard
                     key={p.key}
@@ -249,22 +239,47 @@ export default function ThisSundayPage() {
                     title={p.title}
                     blurb={p.minutes ? `${p.minutes} min` : "The Episcopal Church"}
                     cta={t("rhythm.read", { defaultValue: "Read" })}
-                    done={false}
-                    doneCta={t("rhythm.read", { defaultValue: "Read" })}
-                    rgb={rhythmGradientRgb(i, studyParts.length)}
+                    // CHECKED ONCE READ (owner, 2026-12-10: "when they have
+                    // read one of the studies, have it checked"). Marked when
+                    // the reader closes; kept on this device with the study
+                    // week's own progress (lib/studyWeek), so both agree.
+                    done={!!studyDate && studyDone.has(`${p.key}-read`)}
+                    doneCta={t("rhythm.read_again", { defaultValue: "Read again" })}
+                    rgb={rhythmGradientRgb(i + 1, 1 + studyParts.length)}
                     /**
                      * THE TAIZÉ MODEL (owner, 2026-12-09): the publisher's own
                      * page, in Phoebe's reader, landed on this movement — not
                      * their words re-set inside the app. "Back", not "Done":
                      * this is a step sideways, not something completed.
                      */
-                    onClick={() => { if (study) openExternal(studyPartUrl(study, p), { reader: true, back: true }); }}
+                    onClick={() => {
+                      if (!study) return;
+                      openExternalThenMarkRead(studyPartUrl(study, p), () => {
+                        if (studyDate) markStudyStepDone(studyDate, `${p.key}-read`);
+                      }, { reader: true, back: true });
+                    }}
                     pulseOnLoad={false}
                   />
                 ))}
-              </div>
-            </>
-          )}
+          </div>
+
+          {/* The gap, then everything else. */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform", marginTop: 28 }}>
+            {cards.slice(1).map((c, i) => (
+              <PracticeCard
+                key={c.key}
+                emoji={c.emoji}
+                title={c.title}
+                blurb={c.blurb}
+                cta={c.cta}
+                done={false}
+                doneCta={c.cta}
+                rgb={rhythmGradientRgb(i, cards.length - 1)}
+                onClick={c.open}
+                pulseOnLoad={false}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </Layout>

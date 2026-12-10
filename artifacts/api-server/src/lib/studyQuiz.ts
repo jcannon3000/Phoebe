@@ -49,19 +49,17 @@ const STUDY_QUIZ_MODEL = process.env.STUDY_QUIZ_MODEL || "gpt-5.6-sol";
 const PARTS: StudyPartKey[] = ["big", "deeper", "invitation"];
 const PART_NAME: Record<StudyPartKey, string> = { big: "Big Picture", deeper: "Deeper Meaning", invitation: "Invitation" };
 
-const SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each quiz follows one section of a weekly Bible study and checks that the reader understood its main ideas. It is gentle: never trivia, never trick questions, never shaming.
+const SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each quiz follows one section of a weekly Bible study and checks that the reader understood it. The readers are thoughtful adults who just read the section, so make the questions a little demanding: ask about WHY something matters, how ideas connect, what the passage implies, or how the study interprets it, not just what a word or name was. Wrong options must be plausible to someone who skimmed. Still never trivia, never trick questions, never shaming.
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the study. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own simple words. Bible book names and well-known names (Mary, Gabriel, Jesus) are fine.
 
 For each of the three sections write exactly three questions:
-- "big" and "deeper": 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question.
-- "invitation": 1) a "choice" question, 2) a "truefalse" question, 3) a "reflect" question (an open, personal question to answer in a sentence; nothing is graded).
+- every section: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question. Every question has one right answer; never ask an open-ended or personal question.
 
 Shapes:
 - choice: {"type":"choice","prompt":"…?","options":["…","…","…"],"answer":<index of the correct option>,"explain":"one short sentence"}  (3 options, each under 12 words, only one clearly right)
 - blank: {"type":"blank","before":"…","after":"…","answer":"oneword","bank":["oneword","…","…","…"],"explain":"one short sentence"}  (YOUR OWN sentence summing up an idea, with one key word missing between "before" and "after"; the answer is a single word; the bank holds the answer plus three plausible single words, in any order)
 - truefalse: {"type":"truefalse","statement":"…","answer":true|false,"explain":"one short sentence"}
-- reflect: {"type":"reflect","prompt":"…?"}
 
 Keep every prompt and statement under 25 words. Respond with ONLY this JSON:
 {"big":[q,q,q],"deeper":[q,q,q],"invitation":[q,q,q]}`;
@@ -98,10 +96,9 @@ function cleanQuestion(v: any): QuizQuestion | null {
     if (!statement || typeof v.answer !== "boolean") return null;
     return { type: "truefalse", statement, answer: v.answer, explain: str(v.explain, 240) };
   }
-  if (v.type === "reflect") {
-    const prompt = str(v.prompt, 240);
-    return prompt ? { type: "reflect", prompt } : null;
-  }
+  // No "reflect" any more (owner, 2026-12-10: "dont have open ended
+  // questions"): one the model writes anyway is dropped, and a set left short
+  // is asked for again.
   return null;
 }
 
@@ -228,7 +225,11 @@ function comingSundayYmd(now = new Date()): string {
 export async function ensureWeeklyStudyQuiz(): Promise<void> {
   const date = comingSundayYmd();
   try {
-    if (await storedStudyQuiz(date)) return;
+    const have = await storedStudyQuiz(date);
+    // A set written before open-ended questions were taken out is written
+    // again, once — the one exception to one call a week.
+    const hasOpen = !!have && Object.values(have.days).some((qs) => qs.some((q) => q.type === "reflect"));
+    if (have && !hasOpen) return;
     const last = lastTry.get(date) ?? 0;
     if (Date.now() - last < RETRY_MS) return;
     lastTry.set(date, Date.now());

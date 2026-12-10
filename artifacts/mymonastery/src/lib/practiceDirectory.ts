@@ -55,6 +55,8 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // that there isnt a second line of intercessions"). The search box is the
     // first thing on the page anyway; it did not need announcing.
     { emoji: "🕊️", label: "Intercessions", sub: "Every prayer, collect and intercession", href: "/prayers" },
+    // The study week, open to everyone (owner, 2026-12-10).
+    { emoji: "📖", label: "Study week", sub: "This Sunday's Bible study, a day at a time", href: "/study-week" },
     // Owner: put Lectio Divina under Scripture Reading — same
     // lectionary source (today's Old Testament / New Testament /
     // Gospel), a different, slower way to sit with one of them.

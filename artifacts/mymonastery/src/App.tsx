@@ -1098,6 +1098,11 @@ const GUEST_ALLOWED_PREFIX = [
    */
   "/prayers", "/public-witness",
   /**
+   * THE STUDY WEEK (owner, 2026-12-10: "let typical users see the full week").
+   * Its quizzes answer without a session and its progress is on the device.
+   */
+  "/study-week", "/study-read", "/study-quiz",
+  /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
    * pilot groups get bounced").
    *
@@ -1396,6 +1401,7 @@ function Router() {
       <Route path="/admin/reports" component={ReportsAdminPage} />
       <Route path="/admin/tools" component={AdminToolsPage} />
       <Route path="/admin/study-week" component={AdminStudyWeekPage} />
+      <Route path="/study-week" component={AdminStudyWeekPage} />
       <Route path="/study-read" component={StudyReadPage} />
       <Route path="/study-quiz" component={StudyQuizPage} />
       <Route path="/admin/art-library" component={AdminArtLibraryPage} />

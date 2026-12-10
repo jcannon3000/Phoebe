@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudyPartKey } from "@/lib/bibleStudy";
-import { markStudyStepDone, PART_TITLE, STUDY_STEPS, useStudyQuiz, type QuizQuestion } from "@/lib/studyWeek";
+import {
+  markStudyStepDone, PART_TITLE, STUDY_STEPS, useStudyQuiz, useStudyStepsDone, isStepLocked, studyHaptic,
+  type QuizQuestion,
+} from "@/lib/studyWeek";
 
-/** The shell's one haptic door (components/GlobalButtonHaptics). */
 function phoebeHaptic(ok: boolean): void {
-  try { window.dispatchEvent(new CustomEvent("phoebe:haptic", { detail: { style: ok ? "success" : "light" } })); } catch { /* old shell */ }
+  studyHaptic(ok ? "success" : "error");
 }
 
 const WARM = "#F0EDE6";
@@ -43,6 +45,36 @@ const KIND_LABEL: Record<QuizQuestion["type"], string> = {
   truefalse: "True or false?",
   reflect: "Reflect",
 };
+
+/**
+ * PHOEBE ASKS (owner, 2026-12-10: "have the phoeve figure apear too … like
+ * duolingo"). The figure beside a speech bubble, the way Duolingo's owl puts
+ * each question: she asks, the reader answers.
+ */
+function PhoebeSays({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 10, margin: "0 0 22px" }}>
+      <img
+        src="/brand/phoebe-character-420.png"
+        alt=""
+        aria-hidden
+        style={{ width: 78, height: "auto", flexShrink: 0, filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.35))" }}
+      />
+      <div style={{
+        position: "relative", flex: 1, padding: "14px 16px", borderRadius: 18, marginBottom: 14,
+        background: "rgba(240,237,230,0.08)", border: "2px solid rgba(240,237,230,0.18)",
+        fontSize: 19, fontWeight: 700, lineHeight: 1.38, color: WARM,
+      }}>
+        {/* The bubble's tail, toward her. */}
+        <span aria-hidden style={{
+          position: "absolute", left: -9, bottom: 16, width: 14, height: 14, transform: "rotate(45deg)",
+          background: "#13301E", borderLeft: "2px solid rgba(240,237,230,0.18)", borderBottom: "2px solid rgba(240,237,230,0.18)",
+        }} />
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function Tile({ children, selected, onClick, disabled }: { children: React.ReactNode; selected: boolean; onClick: () => void; disabled?: boolean }) {
   return (
@@ -82,11 +114,15 @@ export default function StudyQuizPage() {
   const part = (params.get("part") || "big") as StudyPartKey;
   const { user, isLoading } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
-  useEffect(() => { if (!isLoading && !isAdmin) setLocation("/"); }, [isLoading, isAdmin, setLocation]);
-
-  const { data, isLoading: quizLoading } = useStudyQuiz(isAdmin && sundayDate ? sundayDate : null);
-  const questions: QuizQuestion[] = data?.quiz?.days?.[part] ?? [];
   const step = STUDY_STEPS.find((s) => s.kind === "quiz" && s.part === part)!;
+  // A quiz ahead of its day goes back to the week (owner: "they just cant do
+  // the quizes ahead"); admins aren't locked.
+  const locked = !!sundayDate && !isLoading && isStepLocked(sundayDate, step, isAdmin);
+  useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
+
+  const { data, isLoading: quizLoading } = useStudyQuiz(sundayDate || null);
+  const questions: QuizQuestion[] = (data?.quiz?.days?.[part] ?? []).filter((q) => q.type !== "reflect");
+  const weekDone = useStudyStepsDone(sundayDate || null);
 
   const [i, setI] = useState(0);
   const [answer, setAnswer] = useState<Answer>(null);
@@ -111,14 +147,21 @@ export default function StudyQuizPage() {
     phoebeHaptic(ok);
   };
   const next = () => {
-    if (i + 1 >= questions.length) { setFinished(true); markStudyStepDone(sundayDate, step.key); return; }
+    if (i + 1 >= questions.length) {
+      setFinished(true);
+      markStudyStepDone(sundayDate, step.key);
+      studyHaptic("celebration");
+      return;
+    }
+    studyHaptic("light");
     setI(i + 1);
     setAnswer(null);
     setChecked(false);
   };
-  const close = () => setLocation("/admin/study-week");
+  const close = () => { studyHaptic("light"); setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
+  const pick = (a: Answer) => { studyHaptic("light"); setAnswer(a); };
 
-  if (!isAdmin) return null;
+  if (locked) return null;
   const shell = (children: React.ReactNode, footer?: React.ReactNode) => (
     <div style={{ minHeight: "var(--app-dvh)", background: "radial-gradient(120% 80% at 50% 0%, #163a24 0%, #091A10 60%)", color: WARM, fontFamily: FONT, display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "calc(var(--safe-top, env(safe-area-inset-top)) + 16px) 18px 0" }}>
@@ -154,7 +197,13 @@ export default function StudyQuizPage() {
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 10 }}>
         {/* THE CLOSING SLIDE (owner, 2026-12-10: "have a closing slide
             showing how many they got right"). */}
-        <div style={{ fontSize: 60, lineHeight: 1 }}>{graded > 0 && right === graded ? "🎉" : "🌿"}</div>
+        <img
+          src="/brand/phoebe-character-420.png"
+          alt=""
+          aria-hidden
+          style={{ width: 132, height: "auto", filter: "drop-shadow(0 10px 22px rgba(0,0,0,0.4))", animation: "phoebe-quiz-hop 700ms ease-out 1" }}
+        />
+        <style>{"@keyframes phoebe-quiz-hop{0%{transform:translateY(18px) scale(.92);opacity:0}60%{transform:translateY(-6px) scale(1.03);opacity:1}100%{transform:none}}"}</style>
         <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "10px 0 0" }}>
           {PART_TITLE[part]} · Quiz complete
         </p>
@@ -179,6 +228,31 @@ export default function StudyQuizPage() {
             </p>
           </>
         )}
+        {/* THE WEEK'S QUIZZES (owner, 2026-12-10: "on the second and third
+            quiz for the qeek it should show the other quizes from that week …
+            progress … that they have beeen completed"). This one counts as
+            done: it was marked as the slide opened. */}
+        {STUDY_STEPS.filter((s) => s.kind === "quiz").findIndex((s) => s.part === part) > 0 && (
+          <div style={{ marginTop: 22, width: "100%", maxWidth: 360 }}>
+            <p style={{ fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>This week's quizzes</p>
+            <div style={{ display: "flex", justifyContent: "center", gap: 18 }}>
+              {STUDY_STEPS.filter((s) => s.kind === "quiz").map((s) => {
+                const isDone = weekDone.has(s.key) || s.part === part;
+                return (
+                  <div key={s.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 92 }}>
+                    <div style={{
+                      width: 36, height: 36, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 16, fontWeight: 800,
+                      background: isDone ? GOOD : "transparent", color: "#0B2414",
+                      border: isDone ? "none" : "2px dashed rgba(240,237,230,0.35)",
+                    }}>{isDone ? "✓" : ""}</div>
+                    <span style={{ fontSize: 12, lineHeight: 1.3, color: isDone ? WARM : SAGE }}>{s.title.replace(/ quiz$/, "")}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>,
       <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
         <button type="button" onClick={close} className="w-full"
@@ -198,10 +272,10 @@ export default function StudyQuizPage() {
 
       {q!.type === "choice" && (
         <>
-          <h2 style={{ fontSize: 23, fontWeight: 700, lineHeight: 1.35, margin: "0 0 22px" }}>{q!.prompt}</h2>
+          <PhoebeSays>{q!.prompt}</PhoebeSays>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {q!.options.map((o, n) => (
-              <Tile key={n} selected={answer === n} disabled={checked} onClick={() => setAnswer(n)}>{o}</Tile>
+              <Tile key={n} selected={answer === n} disabled={checked} onClick={() => pick(n)}>{o}</Tile>
             ))}
           </div>
         </>
@@ -209,10 +283,10 @@ export default function StudyQuizPage() {
 
       {q!.type === "truefalse" && (
         <>
-          <h2 style={{ fontSize: 23, fontWeight: 700, lineHeight: 1.35, margin: "0 0 22px" }}>{q!.statement}</h2>
+          <PhoebeSays>{q!.statement}</PhoebeSays>
           <div style={{ display: "flex", gap: 12 }}>
-            <Tile selected={answer === true} disabled={checked} onClick={() => setAnswer(true)}>True</Tile>
-            <Tile selected={answer === false} disabled={checked} onClick={() => setAnswer(false)}>False</Tile>
+            <Tile selected={answer === true} disabled={checked} onClick={() => pick(true)}>True</Tile>
+            <Tile selected={answer === false} disabled={checked} onClick={() => pick(false)}>False</Tile>
           </div>
         </>
       )}
@@ -221,12 +295,13 @@ export default function StudyQuizPage() {
         const bq = q as Extract<QuizQuestion, { type: "blank" }>;
         return (
           <>
+            <PhoebeSays>Finish the sentence with one word.</PhoebeSays>
             <p style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.7, margin: "0 0 30px" }}>
               {bq.before}{" "}
               <button
                 type="button"
                 disabled={checked || answer === null}
-                onClick={() => setAnswer(null)}
+                onClick={() => pick(null)}
                 style={{
                   display: "inline-block", minWidth: 96, padding: "2px 12px", margin: "0 2px", borderRadius: 12, fontFamily: FONT, fontSize: 21, fontWeight: 600,
                   color: WARM, cursor: "pointer", verticalAlign: "baseline",
@@ -243,7 +318,7 @@ export default function StudyQuizPage() {
               {bq.bank.map((w) => {
                 const used = answer === w;
                 return (
-                  <button key={w} type="button" disabled={checked || used} onClick={() => setAnswer(w)}
+                  <button key={w} type="button" disabled={checked || used} onClick={() => pick(w)}
                     style={{
                       padding: "11px 18px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer",
                       color: used ? "transparent" : WARM, background: used ? "rgba(240,237,230,0.06)" : "rgba(9,26,16,0.5)",
@@ -258,23 +333,6 @@ export default function StudyQuizPage() {
         );
       })()}
 
-      {q!.type === "reflect" && (
-        <>
-          <h2 style={{ fontSize: 23, fontWeight: 700, lineHeight: 1.35, margin: "0 0 18px" }}>{q!.prompt}</h2>
-          <textarea
-            value={typeof answer === "string" ? answer : ""}
-            onChange={(e) => setAnswer(e.target.value)}
-            disabled={checked}
-            rows={5}
-            placeholder="A sentence or two, just for you."
-            style={{
-              width: "100%", padding: "14px 16px", borderRadius: 16, fontFamily: FONT, fontSize: 16, lineHeight: 1.5,
-              color: WARM, background: "rgba(9,26,16,0.45)", border: "2px solid rgba(46,107,64,0.5)", resize: "none", outline: "none",
-            }}
-          />
-          <p style={{ fontSize: 12.5, color: SAGE, margin: "8px 2px 0" }}>Not saved anywhere and not graded.</p>
-        </>
-      )}
     </>,
     <div style={{
       padding: "18px 22px calc(env(safe-area-inset-bottom) + 24px)",

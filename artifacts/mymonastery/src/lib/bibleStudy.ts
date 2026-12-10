@@ -58,7 +58,11 @@ export function studyPartUrl(study: BibleStudy, part: StudyPart): string {
 export function bibleStudyQuery(sundayDate?: string | null) {
   const date = sundayDate || nextSundayYmdNY();
   return {
-    queryKey: ["/api/bible-study/sunday", date] as const,
+    // "v2": the answer gained `wordRef` (the passage). A copy cached before
+    // then has none, and the study week's decks silently lost their scripture
+    // slide (owner, 2026-12-10: "on the study the friday is not loading … the
+    // scripture"). A new key leaves that copy behind.
+    queryKey: ["/api/bible-study/sunday", date, "v2"] as const,
     queryFn: async () =>
       ((await apiRequest("GET", `/api/bible-study/sunday?date=${date}`)) as BibleStudy | null) ?? null,
     staleTime: 60 * 60_000,

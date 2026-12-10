@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { PracticeCard, rhythmGradientRgb } from "@/components/DailyProgressBody";
@@ -7,7 +6,8 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
 import {
-  STUDY_STEPS, stepDateLabel, todaysStepKey, useStudyQuiz, useStudyStepsDone, type StudyQuiz,
+  STUDY_STEPS, stepDateLabel, todaysStepKey, isStepPast, isStepLocked, studyHaptic,
+  useStudyQuiz, useStudyStepsDone, type StudyQuiz,
 } from "@/lib/studyWeek";
 
 const WARM = "#F0EDE6";
@@ -15,93 +15,109 @@ const SAGE = "#8FAF96";
 const FONT = "'Space Grotesk', sans-serif";
 
 /**
- * THE STUDY WEEK, IN THE ADMIN PORTAL (owner, 2026-12-10: "on the admin view
- * lets have a card for each day of this week" · "no we want them to be able to
- * see every day in their admin portal"). Every day opens, whatever today is;
- * today's card says so. See lib/studyWeek.
+ * THE STUDY WEEK — a card for each day, Monday to Saturday (owner,
+ * 2026-12-10: "a card for each day of this week").
+ *
+ * Built admin-only in the admin portal, then opened to everyone the same day
+ * ("let typical users see the full week, they just cant do the quizes
+ * ahead"). It answers at /study-week, and at /admin/study-week for the admin
+ * portal's link. Readings open on any day; a day gone by can be made up ("if
+ * someone is behind in the week they can make up past ones"); a quiz ahead of
+ * its day is locked, except for admins. See lib/studyWeek.
  */
-export default function AdminStudyWeekPage() {
-  const [, setLocation] = useLocation();
-  const { user, isLoading } = useAuth();
+export default function StudyWeekPage() {
+  const [location, setLocation] = useLocation();
+  const { user } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
-  useEffect(() => {
-    if (!isLoading && !isAdmin) setLocation("/");
-  }, [isLoading, isAdmin, setLocation]);
+  const fromAdmin = location.startsWith("/admin");
 
   const sundayDate = nextSundayYmdNY();
   const { data: study } = useBibleStudy(sundayDate);
-  const quizQ = useStudyQuiz(isAdmin ? sundayDate : null);
+  const quizQ = useStudyQuiz(sundayDate);
   const quiz: StudyQuiz | null = quizQ.data?.quiz ?? null;
   const done = useStudyStepsDone(sundayDate);
   const today = todaysStepKey(sundayDate);
-
-  if (!isAdmin) return <Layout><div /></Layout>;
   const haveStudy = hasStudy(study);
+  const doneCount = STUDY_STEPS.filter((s) => done.has(s.key)).length;
 
   return (
     <Layout>
       <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)" }}>
         <div style={{ maxWidth: 640, width: "100%", margin: "0 auto", color: WARM, fontFamily: FONT, paddingBottom: 48 }}>
-          <button
-            type="button"
-            onClick={() => setLocation("/admin/tools")}
-            style={{ background: "none", border: "none", color: SAGE, fontFamily: FONT, fontSize: 13, lineHeight: "20px", cursor: "pointer", padding: 0, marginBottom: 14, display: "flex", alignItems: "center", gap: 6 }}
-          >
-            ← Admin Tools
-          </button>
+          {fromAdmin && (
+            <button
+              type="button"
+              onClick={() => setLocation("/admin/tools")}
+              style={{ background: "none", border: "none", color: SAGE, fontFamily: FONT, fontSize: 13, lineHeight: "20px", cursor: "pointer", padding: 0, marginBottom: 14, display: "flex", alignItems: "center", gap: 6 }}
+            >
+              ← Admin Tools
+            </button>
+          )}
           <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>Study week 📖</h1>
-          <p style={{ fontSize: 14, color: SAGE, margin: "0 0 6px", lineHeight: 1.5 }}>
-            {haveStudy && study ? study.title : "This Sunday's Bible study, a day at a time."}
+          <p style={{ fontSize: 14, color: SAGE, margin: "0 0 16px", lineHeight: 1.5 }}>
+            {haveStudy && study ? study.title.replace(/^Bible Study:\s*/i, "") : "This Sunday's Bible study, a day at a time."}
+            {haveStudy && doneCount > 0 ? ` · ${doneCount} of 6 done` : ""}
           </p>
-          <p style={{ fontSize: 13, color: SAGE, margin: "0 0 18px", lineHeight: 1.5, opacity: 0.8 }}>
-            Read on Monday, Wednesday and Friday; a short quiz the day after each. Admins only.
-          </p>
+
+          {/* HOW IT WORKS (owner, 2026-12-10: "there should be some intro about
+              how this works"). */}
+          <div style={{ background: "rgba(9,26,16,0.35)", border: "1px solid rgba(46,107,64,0.35)", borderRadius: 18, padding: "14px 16px", marginBottom: 18 }}>
+            <p style={{ fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 8px" }}>How it works</p>
+            <p style={{ fontSize: 14.5, lineHeight: 1.55, margin: "0 0 8px", color: "rgba(240,237,230,0.9)" }}>
+              Each week walks through the Episcopal Church's Bible study for the coming Sunday, a little each day.
+            </p>
+            <p style={{ fontSize: 14.5, lineHeight: 1.55, margin: 0, color: "rgba(240,237,230,0.9)" }}>
+              <strong style={{ color: WARM }}>Monday, Wednesday and Friday</strong> you read the passage, then one part of the study.{" "}
+              <strong style={{ color: WARM }}>Tuesday, Thursday and Saturday</strong> are three quick questions on what you read.
+              Fell behind? Past days stay open to catch up.
+            </p>
+          </div>
 
           {!haveStudy ? (
             <p style={{ fontSize: 14, color: SAGE }}>The Episcopal Church hasn't published this Sunday's study yet.</p>
           ) : (
-            <>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
-                {STUDY_STEPS.map((s, i) => {
-                  const isToday = s.key === today;
-                  const quizReady = !!quiz?.days?.[s.part]?.length;
-                  const detail = s.kind === "read"
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+              {STUDY_STEPS.map((s, i) => {
+                const isToday = s.key === today;
+                const isDone = done.has(s.key);
+                const past = isStepPast(sundayDate, s);
+                const locked = isStepLocked(sundayDate, s, isAdmin);
+                const quizReady = !!quiz?.days?.[s.part]?.length;
+                const detail = locked
+                  ? `Opens ${s.day}`
+                  : s.kind === "read"
                     ? (study?.wordRef ? `${study.wordRef}, then the study` : "Read the study")
-                    : (quizReady ? "Three questions" : "Not written yet");
-                  // The DAY leads each card ("a card for each day of this week").
-                  return (
-                    <PracticeCard
-                      key={s.key}
-                      emoji={s.emoji}
-                      title={`${s.day}${isToday ? " · Today" : ""}`}
-                      blurb={`${stepDateLabel(sundayDate, s.before).replace(/^\w+, /, "")} · ${s.title} · ${detail}`}
-                      cta={s.kind === "read" ? "Read" : "Start"}
-                      doneCta={s.kind === "read" ? "Read again" : "Retake"}
-                      done={done.has(s.key)}
-                      rgb={rhythmGradientRgb(i, STUDY_STEPS.length)}
-                      pulseOnLoad={false}
-                      onClick={() => {
-                        if (s.kind === "quiz" && !quizReady) {
-                          toast({ title: "No quiz yet", description: "This week's quizzes haven't been written yet." });
-                          return;
-                        }
-                        setLocation(`/study-${s.kind === "read" ? "read" : "quiz"}?date=${sundayDate}&part=${s.part}`);
-                      }}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* NO BUTTON (owner, 2026-12-10: "we just want the ai api call
-                  once a week to make the questions"). The server writes them
-                  itself, once per study — lib/studyQuiz's weekly job. */}
-              <p style={{ fontSize: 12.5, color: SAGE, margin: "18px 4px 0", lineHeight: 1.5, opacity: 0.8 }}>
-                {quiz
-                  ? `Quizzes written ${new Date(quiz.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. `
-                  : "The quizzes are written automatically once the study is published, usually by the Sunday before. "}
-                Once a week, AI reads the study and writes the questions in Phoebe's own words; none of the study's wording is used.
-              </p>
-            </>
+                    : (quizReady ? "Three questions" : "Not ready yet");
+                const tag = isToday ? " · Today" : past && !isDone ? " · Catch up" : "";
+                return (
+                  <PracticeCard
+                    key={s.key}
+                    emoji={locked ? "🔒" : s.emoji}
+                    title={`${s.day}${tag}`}
+                    blurb={`${stepDateLabel(sundayDate, s.before).replace(/^\w+, /, "")} · ${s.title} · ${detail}`}
+                    cta={locked ? "Locked" : s.kind === "read" ? "Read" : "Start"}
+                    doneCta={s.kind === "read" ? "Read again" : "Retake"}
+                    done={isDone}
+                    rgb={rhythmGradientRgb(i, STUDY_STEPS.length)}
+                    pulseOnLoad={false}
+                    onClick={() => {
+                      if (locked) {
+                        studyHaptic("warning");
+                        toast({ title: `This quiz opens ${s.day}`, description: `Read ${s.title.replace(/ quiz$/, "")} first; the questions come the day after.` });
+                        return;
+                      }
+                      if (s.kind === "quiz" && !quizReady) {
+                        studyHaptic("warning");
+                        toast({ title: "Not ready yet", description: "This week's questions are still being written." });
+                        return;
+                      }
+                      studyHaptic("light");
+                      setLocation(`/study-${s.kind === "read" ? "read" : "quiz"}?date=${sundayDate}&part=${s.part}`);
+                    }}
+                  />
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

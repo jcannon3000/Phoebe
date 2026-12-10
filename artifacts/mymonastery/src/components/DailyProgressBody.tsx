@@ -2930,7 +2930,9 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     let id = window.setTimeout(function fb() {
       if (isFirstOpenOnboardingActive()) { id = window.setTimeout(fb, 4000); return; }
       clear();
-    }, 3500);
+      // 6.5s (was 3.5s), 2026-12-10: the native splash now holds until its
+      // photo decodes (up to 4.5s), and the beat and fade start after it.
+    }, 6500);
     return () => { window.removeEventListener("phoebe:splash-done", clear); window.removeEventListener(FIRST_OPEN_ONBOARDING_CLOSED_EVENT, clear); window.clearTimeout(id); };
   }, [splashCleared]);
 

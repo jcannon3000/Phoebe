@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { useAuth } from "@/hooks/useAuth";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { openOfficeReading } from "@/lib/openExternal";
-import { markStudyStepDone, PART_TITLE, STUDY_STEPS } from "@/lib/studyWeek";
+import { markStudyStepDone, PART_TITLE, STUDY_STEPS, studyHaptic } from "@/lib/studyWeek";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -22,7 +21,7 @@ type Slide = { kind: "intro" | "word" | "study" | "done" };
  * reader, as Lectio opens it); the day's movement of the study (the
  * publisher's page in the reader, dressed by readerJS's studyPick); done. The
  * reader's own Back / Next pill moves this deck, the same events Lectio
- * listens to. Admin only for now — see lib/studyWeek.
+ * listens to. See lib/studyWeek.
  */
 export default function StudyReadPage() {
   const [, setLocation] = useLocation();
@@ -30,9 +29,6 @@ export default function StudyReadPage() {
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const sundayDate = params.get("date") || "";
   const part = (params.get("part") || "big") as StudyPartKey;
-  const { user, isLoading } = useAuth();
-  const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
-  useEffect(() => { if (!isLoading && !isAdmin) setLocation("/"); }, [isLoading, isAdmin, setLocation]);
 
   const { data: study } = useBibleStudy(sundayDate || null);
   const step = STUDY_STEPS.find((s) => s.kind === "read" && s.part === part)!;
@@ -62,6 +58,7 @@ export default function StudyReadPage() {
   };
   const goTo = (n: number) => {
     const t = Math.max(0, Math.min(total - 1, n));
+    if (t !== iRef.current) studyHaptic("light");
     setI(t);
     openFor(t);
   };
@@ -83,7 +80,8 @@ export default function StudyReadPage() {
 
   const finish = () => {
     markStudyStepDone(sundayDate, step.key);
-    setLocation("/admin/study-week");
+    studyHaptic("success");
+    setLocation("/study-week");
   };
 
   const slide = slides[i]!;
@@ -112,14 +110,13 @@ export default function StudyReadPage() {
     action = { label: "Done", onClick: finish };
   }
 
-  if (!isAdmin) return null;
   return (
     <div style={{ minHeight: "var(--app-dvh)", background: "radial-gradient(120% 80% at 50% 0%, #163a24 0%, #091A10 60%)", color: WARM, fontFamily: FONT, display: "flex", flexDirection: "column" }}>
       <div style={{ display: "flex", justifyContent: "flex-end", padding: "calc(var(--safe-top, env(safe-area-inset-top)) + 14px) 18px 0" }}>
         <button
           type="button"
           aria-label="Close"
-          onClick={() => setLocation("/admin/study-week")}
+          onClick={() => { studyHaptic("light"); setLocation("/study-week"); }}
           style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}
         >
           ✕

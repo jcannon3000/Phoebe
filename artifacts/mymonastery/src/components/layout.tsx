@@ -1174,8 +1174,30 @@ function OpeningSplash() {
   // loads; stamping the once-per-launch flag then would burn the splash
   // before it ever renders (the render guard needs `user`). startedRef makes
   // it fire exactly once, the moment user first appears.
+  /**
+   * THE BEAT STARTS WHEN THE NATIVE SPLASH LIFTS (owner, 2026-12-10: "the
+   * splash didnt stay long enough for the backround to load … then once we
+   * got to the home it didnt cascade in order"). native-shell now holds the
+   * launch image until the photo here has decoded, so timers counted from
+   * mount could run out underneath it: the beat, the fade, and the home's
+   * cascade after them, all behind the launch image, and the Enter button
+   * flashing. native-shell announces "phoebe:native-splash-hidden"; every
+   * timer below starts from that. 4.5s is the net if it never comes.
+   */
+  const [nativeLifted, setNativeLifted] = useState(
+    () => !!(window as unknown as { __phoebeNativeSplashHidden?: boolean }).__phoebeNativeSplashHidden,
+  );
+  useEffect(() => {
+    if (nativeLifted || !native) return;
+    const lift = () => setNativeLifted(true);
+    window.addEventListener("phoebe:native-splash-hidden", lift);
+    const net = window.setTimeout(lift, 4500);
+    return () => { window.removeEventListener("phoebe:native-splash-hidden", lift); window.clearTimeout(net); };
+  }, [nativeLifted, native]);
+
   const startedRef = useRef(false);
   useEffect(() => {
+    if (!nativeLifted) return;
     // No longer gated on `user` (owner, 2026-09-04: "it took like 5 seconds
     // of the flash … this is CRUCIAL"). Waiting for /api/auth/me made the
     // sign-in round trip part of the splash on every first launch of the day
@@ -1195,7 +1217,7 @@ function OpeningSplash() {
       setPhase("out");
     }, 700);
     return () => window.clearTimeout(id);
-  }, [phase, native]);
+  }, [phase, native, nativeLifted]);
   /**
    * Failsafe dismissal — the reason the splash gets stuck.
    *
@@ -1211,7 +1233,7 @@ function OpeningSplash() {
    * broken?" threshold. Three seconds (was six): owner, 2026-09-04.
    */
   useEffect(() => {
-    if (phase !== "in" || !native) return;
+    if (phase !== "in" || !native || !nativeLifted) return;
     const id = setTimeout(() => {
       // Stamp on the way out, exactly as the normal path does. Without it the
       // once-per-launch flag is never written, and a remount later this
@@ -1222,7 +1244,7 @@ function OpeningSplash() {
       setPhase((cur) => (cur === "in" ? "out" : cur));
     }, 3000);
     return () => clearTimeout(id);
-  }, [phase, native]);
+  }, [phase, native, nativeLifted]);
 
   /**
    * The manual way out. Owner: "have an Enter button at the bottom ... in case
@@ -1238,10 +1260,10 @@ function OpeningSplash() {
    */
   const [showEnter, setShowEnter] = useState(false);
   useEffect(() => {
-    if (phase !== "in" || !native) { setShowEnter(false); return; }
+    if (phase !== "in" || !native || !nativeLifted) { setShowEnter(false); return; }
     const id = setTimeout(() => setShowEnter(true), 1600);
     return () => clearTimeout(id);
-  }, [phase, native]);
+  }, [phase, native, nativeLifted]);
 
   // Dismiss by hand, down the SAME path as the automatic one: stamp the
   // once-per-launch flag (so a remount this session doesn't show it again) and
