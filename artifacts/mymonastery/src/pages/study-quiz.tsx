@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { StudyPartKey } from "@/lib/bibleStudy";
 import {
   markStudyStepDone, PART_TITLE, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
@@ -131,15 +133,37 @@ export default function StudyQuizPage() {
   const weekDone = useStudyStepsDone(sundayDate || null);
   const quizDays = (week.plan?.days ?? []).filter((d) => dayInfo(sundayDate, d).hasQuiz);
 
-  const [i, setI] = useState(0);
+  /**
+   * THE MISSED ONES COME BACK (owner, 2026-12-10: "2 points for getting it
+   * right the first time, and then 1 point for going back and getting it after
+   * trying it once before"). The queue starts as every question in order; a
+   * question missed on its first try joins the end once, after a short "the
+   * ones you missed" card. The server grades the tries (lib/studyScores).
+   */
+  const [queue, setQueue] = useState<number[] | null>(null);
+  const [pos, setPos] = useState(0);
+  const [tries, setTries] = useState<Record<number, Answer[]>>({});
+  const [retryIntro, setRetryIntro] = useState(false);
   const [answer, setAnswer] = useState<Answer>(null);
   const [checked, setChecked] = useState(false);
-  const [right, setRight] = useState(0);
-  /** One mark per graded question, for the closing slide. */
-  const [marks, setMarks] = useState<boolean[]>([]);
   const [finished, setFinished] = useState(false);
-  const q = questions[i];
+  const [score, setScore] = useState<{ earned: number; weekPoints: number } | null>(null);
+  const qc = useQueryClient();
+  const order = queue ?? questions.map((_, n) => n);
+  const qi = order[pos] ?? 0;
+  const q = questions[qi];
   const graded = questions.filter((x) => x.type !== "reflect").length;
+  const onRetry = pos >= questions.length;
+  /** Per question: 2 right first time, 1 right on the second try, 0 missed. */
+  const pointsOf = (n: number): number => {
+    const t = tries[n] ?? [];
+    const qq = questions[n];
+    if (!qq || !t.length) return 0;
+    return isRight(qq, t[0] ?? null) ? 2 : t.slice(1).some((x) => isRight(qq, x)) ? 1 : 0;
+  };
+  const marks = questions.map((_, n) => pointsOf(n));
+  const right = marks.filter((m) => m === 2).length;
+  const localPoints = marks.reduce((a, b) => a + b, 0);
 
   const canCheck = q
     ? q.type === "reflect" ? typeof answer === "string" && answer.trim().length > 0 : answer !== null
@@ -148,20 +172,34 @@ export default function StudyQuizPage() {
   const check = () => {
     if (!q || !canCheck) return;
     const ok = isRight(q, answer);
-    if (ok && q.type !== "reflect") setRight((n) => n + 1);
-    if (q.type !== "reflect") setMarks((m) => [...m, ok]);
+    const first = !(tries[qi]?.length);
+    setTries((t) => ({ ...t, [qi]: [...(t[qi] ?? []), answer] }));
+    // Missed the first time: it comes back once, at the end.
+    if (!ok && first) setQueue([...order, qi]);
     setChecked(true);
     phoebeHaptic(ok);
   };
+  const submit = (all: Record<number, Answer[]>) => {
+    if (!user || !step || !sundayDate) return;
+    const answers = Object.entries(all).map(([n, t]) => ({ q: Number(n), tries: t }));
+    apiRequest<{ ok: boolean; earned: number; weekPoints: number }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
+      .then((r) => {
+        if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints });
+        void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
+      })
+      .catch(() => { /* points are a bonus; the day is still kept on the device */ });
+  };
   const next = () => {
-    if (i + 1 >= questions.length) {
+    if (pos + 1 >= order.length) {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
+      submit(tries);
       studyHaptic("celebration");
       return;
     }
     studyHaptic("light");
-    setI(i + 1);
+    if (pos + 1 === questions.length) setRetryIntro(true);
+    setPos(pos + 1);
     setAnswer(null);
     setChecked(false);
   };
@@ -177,7 +215,7 @@ export default function StudyQuizPage() {
         <div style={{ flex: 1, height: 14, borderRadius: 999, background: "rgba(240,237,230,0.12)", overflow: "hidden" }}>
           <div style={{
             height: "100%", borderRadius: 999, background: GOOD,
-            width: `${questions.length ? ((finished ? questions.length : i + (checked ? 1 : 0)) / questions.length) * 100 : 0}%`,
+            width: `${order.length ? ((finished ? order.length : pos + (checked ? 1 : 0)) / order.length) * 100 : 0}%`,
             transition: "width 300ms ease",
           }} />
         </div>
@@ -217,17 +255,20 @@ export default function StudyQuizPage() {
         {graded > 0 && (
           <>
             <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "14px 0 0", letterSpacing: "-0.02em" }}>
-              {right}<span style={{ color: SAGE, fontWeight: 600 }}> / {graded}</span>
+              +{score?.earned ?? localPoints}<span style={{ color: SAGE, fontWeight: 600, fontSize: 30 }}> points</span>
             </div>
             <p style={{ fontSize: 19, fontWeight: 600, margin: "4px 0 0" }}>
-              {right === graded ? "You got every one right" : right === 0 ? "None right this time" : `You got ${right} of ${graded} right`}
+              {right === graded ? "Every one right the first time" : `${right} of ${graded} right the first time`}
             </p>
+            {score && (
+              <p style={{ fontSize: 15, color: SAGE, margin: "4px 0 0" }}>{score.weekPoints} this week</p>
+            )}
             <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
               {marks.map((m, n) => (
-                <div key={n} aria-label={m ? "Right" : "Missed"} style={{
+                <div key={n} aria-label={m === 2 ? "Right first time, 2 points" : m === 1 ? "Right on the second try, 1 point" : "Missed"} style={{
                   width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 18, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m ? GOOD : MISS,
-                }}>{m ? "✓" : "✗"}</div>
+                  fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
+                }}>{m === 2 ? "+2" : m === 1 ? "+1" : "✗"}</div>
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
@@ -263,6 +304,12 @@ export default function StudyQuizPage() {
         )}
       </div>,
       <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
+        {score && (
+          <button type="button" onClick={() => { studyHaptic("light"); setLocation("/study-week#leaderboard"); }}
+            style={{ width: "100%", padding: "12px", marginBottom: 10, borderRadius: 16, border: "2px solid rgba(46,107,64,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+            🏆 Leaderboard
+          </button>
+        )}
         <button type="button" onClick={close} className="w-full"
           style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
           Done
@@ -271,11 +318,27 @@ export default function StudyQuizPage() {
     );
   }
 
+  if (retryIntro) {
+    return shell(
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <PhoebeSays>Let's go back to the ones you missed. Get one now for a point.</PhoebeSays>
+      </div>,
+      <div style={{ padding: "18px 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
+        <button type="button" onClick={() => { studyHaptic("light"); setRetryIntro(false); }}
+          style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
+          Try again
+        </button>
+      </div>,
+    );
+  }
+
   const ok = checked && q ? isRight(q, answer) : false;
+  // A first miss keeps the answer back, so the second try is a real one.
+  const reveal = checked && !ok && onRetry;
   return shell(
     <>
       <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "0 0 12px" }}>
-        {KIND_LABEL[q!.type]}
+        {onRetry ? "Second try · " : ""}{KIND_LABEL[q!.type]}
       </p>
 
       {q!.type === "choice" && (
@@ -351,10 +414,11 @@ export default function StudyQuizPage() {
         {checked && q && (
           <div style={{ marginBottom: 14 }}>
             <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 4px", color: ok ? "#CFEFD3" : "#F6D2CE" }}>
-              {q.type === "reflect" ? "Thank you" : ok ? "Nicely done!" : "Not quite"}
+              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? "Got it! +1" : "Nicely done! +2") : "Not quite"}
             </p>
-            {!ok && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>Answer: {rightAnswer(q)}</p>}
-            {q.type !== "reflect" && q.explain && <p style={{ fontSize: 15, lineHeight: 1.45, margin: 0, color: "rgba(240,237,230,0.9)" }}>{q.explain}</p>}
+            {!ok && !reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>It comes back at the end for another try.</p>}
+            {reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>Answer: {rightAnswer(q)}</p>}
+            {q.type !== "reflect" && q.explain && (ok || reveal) && <p style={{ fontSize: 15, lineHeight: 1.45, margin: 0, color: "rgba(240,237,230,0.9)" }}>{q.explain}</p>}
           </div>
         )}
         <button

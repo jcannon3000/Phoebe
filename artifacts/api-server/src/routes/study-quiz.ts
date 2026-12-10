@@ -13,6 +13,10 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { storedStudyQuiz } from "../lib/studyQuiz";
 import { planFor } from "../lib/studyWeekPlan";
+import { recordQuiz, leaderboards, type Submission } from "../lib/studyScores";
+import { perUserRateLimit } from "../lib/rate-limit";
+
+type SessionUser = { id: number } | undefined;
 
 const router: IRouter = Router();
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -44,5 +48,45 @@ async function serve(req: Request, res: Response): Promise<void> {
 router.get("/study-quiz", serve);
 // The admin-only path it started on; older bundles still ask here.
 router.get("/admin/study-quiz", serve);
+
+/**
+ * POINTS AND THE GROUP LEADERBOARD (owner, 2026-12-10) — lib/studyScores.
+ * Signed-in only: a score belongs to a person, and a board to their groups.
+ */
+// POST /api/study-quiz/answers { date, stepKey, answers: [{ q, tries: [...] }] }
+router.post(
+  "/study-quiz/answers",
+  perUserRateLimit("study-quiz-answers", { max: 60, windowMs: 60 * 60 * 1000 }),
+  async (req: Request, res: Response): Promise<void> => {
+    const user = req.user as SessionUser;
+    if (!user) { res.status(401).json({ error: "not_authenticated" }); return; }
+    const date = String(req.body?.date ?? "");
+    const stepKey = String(req.body?.stepKey ?? "");
+    if (!YMD.test(date) || !/^[a-z0-9-]{1,40}$/.test(stepKey)) { res.status(400).json({ error: "bad_request" }); return; }
+    try {
+      const r = await recordQuiz(user.id, date, stepKey, (req.body?.answers ?? []) as Submission[]);
+      if (!r.ok) { res.status(409).json(r); return; }
+      res.json(r);
+    } catch (err) {
+      console.warn("[study-quiz] answers failed:", err);
+      res.status(500).json({ error: "save_failed" });
+    }
+  },
+);
+
+// GET /api/study-quiz/leaderboard?date= — my points this week + each of my groups' boards.
+router.get("/study-quiz/leaderboard", async (req: Request, res: Response): Promise<void> => {
+  const user = req.user as SessionUser;
+  if (!user) { res.status(401).json({ error: "not_authenticated" }); return; }
+  const date = String(req.query["date"] ?? "");
+  if (!YMD.test(date)) { res.status(400).json({ error: "bad_date" }); return; }
+  try {
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await leaderboards(user.id, date));
+  } catch (err) {
+    console.warn("[study-quiz] leaderboard failed:", err);
+    res.status(500).json({ error: "read_failed" });
+  }
+});
 
 export default router;

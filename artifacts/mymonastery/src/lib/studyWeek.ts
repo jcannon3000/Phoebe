@@ -153,6 +153,22 @@ export function useStudyWeek(sundayDate: string | null) {
   return { ...q, quiz: q.data?.quiz ?? null, saintDays: q.data?.saintDays ?? {}, plan };
 }
 
+export type BoardRow = { name: string; avatarUrl: string | null; points: number; rank: number; isMe: boolean };
+export type GroupBoard = { slug: string; name: string; emoji: string | null; rows: BoardRow[] };
+
+/**
+ * THE GROUP LEADERBOARD (owner, 2026-12-10): my points this week and a board
+ * for each of my groups — api-server lib/studyScores. Signed-in only.
+ */
+export function useStudyLeaderboard(sundayDate: string | null, enabled: boolean) {
+  return useQuery<{ myPoints: number; groups: GroupBoard[] }>({
+    queryKey: ["/api/study-quiz/leaderboard", sundayDate],
+    queryFn: () => apiRequest("GET", `/api/study-quiz/leaderboard?date=${sundayDate}`),
+    enabled: !!sundayDate && enabled,
+    staleTime: 30_000,
+  });
+}
+
 /** The questions for one day of the plan. */
 export function questionsFor(data: { quiz: StudyQuiz | null; saintDays: Record<string, QuizQuestion[]> }, d: PlanDay | null | undefined): QuizQuestion[] {
   if (!d) return [];

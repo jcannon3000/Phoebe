@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { PracticeCard, rhythmGradientRgb } from "@/components/DailyProgressBody";
@@ -8,7 +8,7 @@ import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
 import {
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
-  useStudyWeek, useStudyStepsDone, questionsFor,
+  useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, type GroupBoard,
 } from "@/lib/studyWeek";
 
 const WARM = "#F0EDE6";
@@ -171,6 +171,8 @@ export default function StudyWeekPage() {
               );
             })}
           </div>
+
+          {user && <Leaderboard sundayDate={sundayDate} />}
         </div>
       </div>
       {aboutOpen && (
@@ -195,6 +197,9 @@ export default function StudyWeekPage() {
               The <strong>other days</strong> walk through the Bible study, one part a day — the passage, the study, then four questions (three on the study, one on the passage).
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
+              <strong>Points:</strong> 2 for each answer right the first time, 1 for one you get on a second try. Whoever in your group has the most by Saturday night is at the top.
+            </p>
+            <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
               Fell behind? Past days stay open to catch up. A quiz opens on its own day.
               You can add the study to your routine under Additional practices.
             </p>
@@ -210,5 +215,65 @@ export default function StudyWeekPage() {
         </div>
       )}
     </Layout>
+  );
+}
+
+/**
+ * THE GROUP LEADERBOARD (owner, 2026-12-10: "a group leaderboard where …
+ * people score points … whoever's by the end of the week is at the top").
+ * One board for each group the reader belongs to: its members who have scored
+ * this week, and the reader. With no group, just the reader's own points.
+ */
+function Leaderboard({ sundayDate }: { sundayDate: string }) {
+  const { data } = useStudyLeaderboard(sundayDate, true);
+  useEffect(() => {
+    if (data && window.location.hash === "#leaderboard") {
+      document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [data]);
+  if (!data) return null;
+  return (
+    <section id="leaderboard" style={{ marginTop: 28, scrollMarginTop: 80 }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "0 0 10px" }}>
+        <h2 style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: 0 }}>🏆 Leaderboard</h2>
+        <span style={{ fontSize: 14, color: WARM, fontWeight: 700 }}>You: {data.myPoints} {data.myPoints === 1 ? "point" : "points"}</span>
+      </div>
+      {data.groups.length === 0 ? (
+        <p style={{ fontSize: 14, color: SAGE, lineHeight: 1.5, margin: 0 }}>
+          2 points for each answer right the first time, 1 on a second try. In a group, you'll see how everyone's week is going here.
+        </p>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {data.groups.map((g) => <Board key={g.slug} g={g} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Board({ g }: { g: GroupBoard }) {
+  const medal = (rank: number, points: number) => (points > 0 && rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank));
+  return (
+    <div style={{ borderRadius: 18, border: "1.5px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.4)", padding: "12px 14px" }}>
+      <p style={{ fontSize: 15, fontWeight: 700, color: WARM, margin: "0 0 8px" }}>{g.emoji ? `${g.emoji} ` : ""}{g.name}</p>
+      {g.rows.length <= 1 && (g.rows[0]?.points ?? 0) === 0 && (
+        <p style={{ fontSize: 13, color: SAGE, margin: "0 0 6px" }}>No one has scored yet this week.</p>
+      )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {g.rows.map((r, n) => (
+          <div key={n} style={{
+            display: "flex", alignItems: "center", gap: 10, padding: "7px 8px", borderRadius: 12,
+            background: r.isMe ? "rgba(46,107,64,0.32)" : "transparent",
+          }}>
+            <span style={{ width: 26, textAlign: "center", fontSize: r.points > 0 && r.rank <= 3 ? 18 : 14, color: SAGE, fontWeight: 700 }}>{medal(r.rank, r.points)}</span>
+            {r.avatarUrl
+              ? <img src={r.avatarUrl} alt="" style={{ width: 28, height: 28, borderRadius: 999, objectFit: "cover" }} />
+              : <span aria-hidden style={{ width: 28, height: 28, borderRadius: 999, background: "rgba(143,175,150,0.25)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, color: WARM }}>{r.name[0]}</span>}
+            <span style={{ flex: 1, fontSize: 15, color: WARM, fontWeight: r.isMe ? 700 : 500 }}>{r.isMe ? `${r.name} (you)` : r.name}</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: WARM }}>{r.points}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
