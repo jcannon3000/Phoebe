@@ -369,6 +369,20 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          class, set here at document start, before the stylesheet matters. */
       var isSaint = isFdd && /\\/calendar\\//.test(location.pathname || '');
       if (isSaint && document.documentElement) { document.documentElement.className += ' phoebe-saint'; }
+      /* THE COLLECT ALONE (owner, 2026-12-10: "When we show the lesser feasts
+         prayers, limit the reader just to collect").
+         A commemoration's page carries the name, the collect, then the life,
+         then Forward Movement's permission notice. Reached from the PRAYER
+         catalogue it is a prayer, and the life under it is a different thing
+         to have come for; reached as the day's hagiography it is the life that
+         is the point. Same page, two errands — so the caller says which, in
+         the fragment, and only the catalogue's link carries this.
+         The notice always stays: it is their permission the page rests on.
+         A class and a stylesheet rule, nothing hidden element by element, so
+         Standard hands the whole page back by itself. */
+      if (isSaint && document.documentElement && /[#&]phoebe-collect\b/.test(location.hash || '')) {
+        document.documentElement.className += ' phoebe-collect-only';
+      }
       /* Sojourners' Verse and Voice — verse, voice and prayer of the day. */
       var isSojo = (h === 'sojo.net' || h.slice(-9) === '.sojo.net');
       /* Substack — any *.substack.com publication (owner, 2026-09-04: "a
@@ -428,7 +442,16 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          isReaderPage() in Swift scopes it the same way. */
       var isEc = (h === 'episcopalchurch.org' || h.slice(-20) === '.episcopalchurch.org')
         && /witness-weekly-prayers/.test(location.pathname || '');
-      if (!isOremus && !isSsje && !isNouwen && !isFdd && !isSojo && !isSubstack && !isTlc && !isTaize && !isEc) return;
+      /* THE COMING SUNDAY'S BIBLE STUDY, same site (owner, 2026-12-10: "The
+         big picture and other things are not coming up in reader view" ·
+         "yeah they need a different ui"). This Sunday's three study cards
+         open the week's study at the movement they name
+         (#phoebe-part=big|deeper|invitation); studyPick keeps that movement
+         and hides the rest of the study, the way taizePick keeps today's
+         card. isReaderPage() in Swift scopes it the same way. */
+      var isEcStudy = (h === 'episcopalchurch.org' || h.slice(-20) === '.episcopalchurch.org')
+        && /\\/bible_study\\/./.test(location.pathname || '');
+      if (!isOremus && !isSsje && !isNouwen && !isFdd && !isSojo && !isSubstack && !isTlc && !isTaize && !isEc && !isEcStudy) return;
 
       /**
        * KEEP ONE BLOCK, HIDE ITS SIBLINGS — the technique three of these five
@@ -458,6 +481,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                          : isTlc ? '.tdb_single_content'
                          : isTaize ? '.phoebe-taize-today'
                          : isEc ? 'article.news-article'
+                         : isEcStudy ? 'article.single-entry'
                          : null;
 
       /**
@@ -794,6 +818,46 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;font-size:22px!important;line-height:1.7!important;',
         'font-weight:400!important;color:#F0EDE6!important;}',
         'a,a:visited{color:#A8C5A0!important;}',
+      ] : isEcStudy ? [
+        /* ---- The Episcopal Church · the coming Sunday's Bible study -------
+           Measured on episcopalchurch.org/bible_study posts (Kadence on
+           WordPress): article.single-entry holds .entry-header (the study's
+           title) and .entry-content, a flat run of paragraphs in which each
+           movement opens with a marker line, "BIG PICTURE | <15 MINS".
+           studyPick() keeps the movement asked for; its marker becomes the
+           heading through ::before, so Standard shows the marker as printed.
+           Nothing is copied into Phoebe. */
+        'html,body{background:transparent!important;margin:0!important;padding:0!important;',
+        'padding-top:calc(env(safe-area-inset-top) + 8px)!important;color:#F0EDE6!important;}',
+        '[data-phoebe-cleared]{float:none!important;width:auto!important;max-width:none!important;min-width:0!important;',
+        'margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;background:transparent!important;',
+        'box-shadow:none!important;border:none!important;border-radius:0!important;}',
+        '[data-phoebe-cleared]:not(body){display:block!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;}',
+        'article.single-entry,article.single-entry *{background-color:transparent!important;}',
+        'article.single-entry{max-width:none!important;width:auto!important;margin:0!important;padding:0 20px 24px!important;',
+        'box-shadow:none!important;border:none!important;}',
+        '.single-entry .entry-meta,.single-entry .entry-taxonomies,.single-entry .entry-footer,.single-entry .post-thumbnail,',
+        '.single-entry .wp-block-image,.single-entry .wp-block-file,.kt_simple_share_container{display:none!important;}',
+        /* The study's own title, as the eyebrow over the movement. */
+        '.single-entry .entry-header{margin:0!important;padding:0!important;border:none!important;}',
+        '.single-entry .entry-title.entry-title{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
+        'font-size:13px!important;letter-spacing:.16em!important;text-transform:uppercase!important;font-weight:600!important;',
+        'line-height:1.5!important;color:#A8C5A0!important;margin:0!important;padding:18px 0 14px!important;text-align:left!important;}',
+        '.single-entry .entry-content{margin:0!important;padding:0!important;}',
+        '.single-entry .entry-content p,.single-entry .entry-content li{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
+        'font-size:22px!important;line-height:1.7!important;color:#F0EDE6!important;margin:0 0 1.15em!important;}',
+        '.single-entry .entry-content ul,.single-entry .entry-content ol{margin:0 0 1.15em!important;padding-left:1.1em!important;}',
+        '.single-entry .entry-content strong,.single-entry .entry-content b{color:#F0EDE6!important;}',
+        /* The movement's name. The marker's own words ("BIG PICTURE | <15
+           MINS") are zeroed and the name drawn from data-phoebe-title, so the
+           page itself is never rewritten. */
+        /* Scoped past `.single-entry .entry-content p` above and the aA's
+           mirrored rule (two ancestors deeper), which both set a size. */
+        '.single-entry .entry-content p.phoebe-study-head.phoebe-study-head{font-size:0!important;line-height:0!important;margin:0 0 16px!important;padding:0!important;}',
+        '.single-entry .entry-content p.phoebe-study-head.phoebe-study-head *{font-size:0!important;}',
+        '.single-entry .entry-content p.phoebe-study-head.phoebe-study-head::before{content:attr(data-phoebe-title);display:block;',
+        'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;font-size:25px;line-height:1.25;font-weight:700;color:#F0EDE6;}',
+        'a,a:visited{color:#A8C5A0!important;}',
       ] : isEc ? [
         /* ---- The Episcopal Church · the week's prayers for the world -----
            Measured on episcopalchurch.org's weekly-prayer posts (Kadence on
@@ -962,6 +1026,10 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         'html.phoebe-saint .pray-container ldf-liturgical-document,html.phoebe-saint .pray-container ldf-liturgical-document *{color:#F0EDE6!important;',
         'font-family:Georgia,"Times New Roman",serif!important;font-size:21px!important;line-height:1.6!important;}',
         'html.phoebe-saint .pray-container hr{border:0!important;border-top:1px solid rgba(200,212,192,0.18)!important;margin:18px 0!important;}',
+        /* Collect only — the life goes, and with it the rule that divided it
+           from the prayer. The second rule, above the copyright, stays. */
+        'html.phoebe-collect-only .pray-container .bio{display:none!important;}',
+        'html.phoebe-collect-only .pray-container hr:first-of-type{display:none!important;}',
         'html.phoebe-saint .pray-container em.copyright{display:block!important;font-style:normal!important;font-size:14px!important;',
         'line-height:1.6!important;color:rgba(200,212,192,0.72)!important;}',
         /* WHOSE LIFE THIS IS, over their copyright line (owner, 2026-09-29:
@@ -1309,6 +1377,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                 : isTlc    ? 'The Living Church'
                 : isTaize  ? 'the Taiz\\u00e9 Community'
                 : isEc     ? 'The Episcopal Church'
+                : isEcStudy ? 'The Episcopal Church'
                            : 'Benetvision';
         var note = document.createElement('div');
         note.className = 'phoebe-reader-note';
@@ -1388,6 +1457,47 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
        * Both land here and read as the whole week, dressed — which is a
        * worse answer than one prayer and a much better one than nothing.
        */
+      /**
+       * ONE MOVEMENT OUT OF THE STUDY (owner, 2026-12-10: "The big picture and
+       * other things are not coming up in reader view" · "they need a
+       * different ui").
+       *
+       * The card names the movement in the fragment (#phoebe-part=big, deeper
+       * or invitation). Its marker paragraph and everything up to the next
+       * marker are kept; the rest of the study is hidden through
+       * hideForReader, so Standard hands back the whole study as printed.
+       * No part, or a marker the page no longer carries: the whole study,
+       * dressed, rather than a blank page.
+       */
+      function studyPick() {
+        var body = document.querySelector('.single-entry .entry-content');
+        if (!body || body.getAttribute('data-phoebe-study')) return;
+        var m = /[#&]phoebe-part=([a-z]+)/.exec(location.hash || '');
+        var names = { big: ['BIG PICTURE', 'Big Picture'], deeper: ['DEEPER MEANING', 'Deeper Meaning'], invitation: ['INVITATION', 'Invitation'] };
+        var want = m ? names[m[1]] : null;
+        if (!want) return;
+        var kids = body.children, start = -1, end = kids.length;
+        for (var i = 0; i < kids.length; i++) {
+          if (kids[i].tagName !== 'P') continue;
+          var txt = (kids[i].textContent || '').replace(/\\u00a0/g, ' ').trim();
+          var mk = /^([A-Z][A-Z ]*[A-Z])\\s*\\|/.exec(txt);
+          if (!mk) continue;
+          if (start < 0) { if (mk[1] === want[0]) start = i; }
+          else { end = i; break; }
+        }
+        if (start < 0) return;
+        var head = kids[start];
+        head.className += ' phoebe-study-head';
+        head.setAttribute('data-phoebe-title', want[1]);
+        for (var k = 0; k < kids.length; k++) {
+          if (k < start || k >= end) hideForReader(kids[k]);
+        }
+        body.setAttribute('data-phoebe-study', '1');
+        /* The text fragment may already have scrolled to the marker, which
+           now sits near the top; start the reader at the top of the page. */
+        try { window.scrollTo(0, 0); } catch (e) {}
+      }
+
       function ecNorm(s) {
         return String(s || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ')
           .trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -1886,6 +1996,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          */
         if (isTaize) taizePick();
         if (isEc) ecPick();
+        if (isEcStudy) studyPick();
         var sheet = document.getElementById('phoebe-reader');
         if (!isOremus && ISOLATE_TARGET && !document.querySelector(ISOLATE_TARGET)) {
           if (sheet) sheet.media = 'not all';
@@ -3259,6 +3370,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            newer one, which would have left a third of the archive plain.
            Scoped identically in readerJS (isEc). */
         let isEc = host == "episcopalchurch.org" || host.hasSuffix(".episcopalchurch.org")
+        /* …and its Bible study, whose three movements open from This Sunday
+           (readerJS's isEcStudy, the same test). */
+        if isEc && url.path.range(of: "/bible_study/.", options: .regularExpression) != nil { return true }
         return isEc && url.path.contains("witness-weekly-prayers")
     }
 
@@ -3584,6 +3698,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // keep their size.
         ([".phoebe-ec-text.phoebe-ec-text", ".phoebe-ec-text.phoebe-ec-text *",
           ".news-article-body p", ".news-article-body li"], 22),
+        // The Bible study's movement, 22px in readerJS. Its heading and the
+        // study's title above it are furniture and keep their size.
+        ([".single-entry .entry-content p", ".single-entry .entry-content li"], 22),
     ]
     private static let readerFamilySelectors: [String] = [
         ".bible", ".bibletext", ".bibletext *",
@@ -3597,6 +3714,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         ".phoebe-taize-text.phoebe-taize-text", ".phoebe-taize-text.phoebe-taize-text *",
         ".phoebe-ec-text.phoebe-ec-text", ".phoebe-ec-text.phoebe-ec-text *",
         ".news-article-body p", ".news-article-body li",
+        ".single-entry .entry-content p", ".single-entry .entry-content li",
     ]
     /** The same selector, two ancestors deeper — so it outranks the readerJS
      *  rule it mirrors whatever order the two stylesheets land in. A selector

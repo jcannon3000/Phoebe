@@ -35,8 +35,15 @@ export type BibleStudy = {
  * text fragments opens the page at the top, which is where a plain link
  * would have opened it.
  */
+/**
+ * `#phoebe-part=` names the movement for the app's reader, which shows that
+ * movement alone (readerJS studyPick, owner 2026-12-10: "they need a different
+ * ui"). The `:~:text=` directive after it still lands an ordinary browser on
+ * the marker; a browser drops the directive from location.hash, so the reader
+ * reads only the part before it.
+ */
 export function studyPartUrl(study: BibleStudy, part: StudyPart): string {
-  return `${study.url}#:~:text=${encodeURIComponent(part.anchor)}`;
+  return `${study.url}#phoebe-part=${part.key}:~:text=${encodeURIComponent(part.anchor)}`;
 }
 
 /**
