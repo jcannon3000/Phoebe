@@ -19,7 +19,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2 } from "lucide-react";
 import { clearVideoPosition, readVideoPosition, saveVideoPosition } from "@/lib/videoPositions";
-import { usesVideoBridge, VIDEO_BRIDGE_URL, WEB_ORIGIN } from "@/lib/videoEmbed";
 import { isNativeShell } from "@/lib/isNativeShell";
 
 const BORDER = "rgba(46,107,64,0.38)";
@@ -44,68 +43,6 @@ function loadYouTubeApi(): Promise<any> {
     document.head.appendChild(tag);
   });
   return ytApiPromise;
-}
-
-// ─── The iOS relay (public/yt-bridge.html) ───────────────────────────────────
-//
-// On iOS the app's own origin is capacitor://, which YouTube refuses (Error
-// 153), so the player is an iframe of OUR page on withphoebe.app, and that page
-// holds the real YT.Player. This object answers the same calls the component
-// makes on a YT.Player, from the state the relay reports once a second, so
-// everything below runs unchanged on both paths.
-
-const BRIDGE_TAG = "phoebe-yt";
-
-function createBridgePlayer(host: HTMLElement, opts: { videoId: string; playerVars: Record<string, any>; events: Record<string, (e: any) => void> }) {
-  const iframe = document.createElement("iframe");
-  const params = new URLSearchParams({
-    v: opts.videoId,
-    autoplay: opts.playerVars.autoplay ? "1" : "0",
-    start: String(opts.playerVars.start || 0),
-  });
-  iframe.src = `${VIDEO_BRIDGE_URL}?${params.toString()}`;
-  iframe.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
-  iframe.setAttribute("allowfullscreen", "");
-  iframe.className = host.className;
-  iframe.style.border = "0";
-  host.replaceWith(iframe);
-
-  let time = 0;
-  let duration = 0;
-  let state = -1;
-  const post = (m: Record<string, unknown>) => {
-    try { iframe.contentWindow?.postMessage({ ...m, [BRIDGE_TAG]: 1 }, WEB_ORIGIN); } catch { /* gone */ }
-  };
-  const api = {
-    loadVideoById: ({ videoId, startSeconds }: { videoId: string; startSeconds?: number }) => {
-      time = 0; duration = 0;
-      post({ cmd: "load", videoId, start: startSeconds ?? 0 });
-    },
-    cueVideoById: ({ videoId, startSeconds }: { videoId: string; startSeconds?: number }) => {
-      time = 0; duration = 0;
-      post({ cmd: "cue", videoId, start: startSeconds ?? 0 });
-    },
-    getCurrentTime: () => time,
-    getDuration: () => duration,
-    getPlayerState: () => state,
-    destroy: () => {
-      window.removeEventListener("message", onMessage);
-      iframe.remove();
-    },
-  };
-  function onMessage(e: MessageEvent) {
-    if (e.origin !== WEB_ORIGIN || e.source !== iframe.contentWindow) return;
-    const d = e.data;
-    if (!d || d[BRIDGE_TAG] !== 1) return;
-    if (typeof d.time === "number") time = d.time;
-    if (typeof d.duration === "number") duration = d.duration;
-    if (typeof d.state === "number") state = d.state;
-    if (d.ev === "ready") opts.events.onReady?.({ target: api });
-    else if (d.ev === "state") { state = Number(d.data); opts.events.onStateChange?.({ data: state, target: api }); }
-    else if (d.ev === "error") opts.events.onError?.({ data: d.data });
-  }
-  window.addEventListener("message", onMessage);
-  return api;
 }
 
 // ─── In-app player ───────────────────────────────────────────────────────────
@@ -198,11 +135,9 @@ export function YouTubePlayer({
   useEffect(() => {
     let cancelled = false;
     const initial = desiredRef.current;
-    const bridged = usesVideoBridge();
-    (bridged ? Promise.resolve(null) : loadYouTubeApi()).then((YT) => {
+    loadYouTubeApi().then((YT) => {
       if (cancelled || !hostRef.current) return;
-      const make = (host: HTMLElement, opts: any) => (bridged ? createBridgePlayer(host, opts) : new YT.Player(host, opts));
-      playerRef.current = make(hostRef.current, {
+      playerRef.current = new YT.Player(hostRef.current, {
         videoId: initial,
         playerVars: {
           rel: 0,
