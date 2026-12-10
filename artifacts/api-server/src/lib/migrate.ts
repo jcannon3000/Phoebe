@@ -4917,6 +4917,40 @@ export async function migrate() {
     await run(client, `ALTER TABLE witness_prayers ADD COLUMN IF NOT EXISTS parser_version INTEGER NOT NULL DEFAULT 1`);
     await run(client, `CREATE INDEX IF NOT EXISTS witness_prayers_published_idx ON witness_prayers (published DESC NULLS LAST, position)`);
 
+    /**
+     * THE LESSER FEASTS' COLLECTS — HELD SO THEY CAN BE FOUND, NEVER SHOWN.
+     *
+     * Owner, 2026-12-10: "What we want to do is also catalouge the lesser
+     * feast prayers. Though we cant display them in phoebe but show them in
+     * the reader view, we could have them saved in the backend so when someone
+     * searches they would come up."
+     *
+     * The collects of Lesser Feasts and Fasts are published by Forward
+     * Movement under permission from the Domestic and Foreign Missionary
+     * Society, and that permission is theirs, not ours — lib/commemorations
+     * has said so since the catalogue was built, and a tap has always opened
+     * THEIR page. What changes is only that a reader can now find one by the
+     * words of the prayer rather than only by the saint's name.
+     *
+     * SO THE TEXT STAYS ON THIS SIDE. It is a search index, not content: the
+     * route over this table takes a query and answers with names, dates and
+     * links. `body` has no path to a screen.
+     */
+    await run(client, `
+      CREATE TABLE IF NOT EXISTS feast_prayers (
+        id SERIAL PRIMARY KEY,
+        slug TEXT NOT NULL,
+        name TEXT NOT NULL,
+        mmdd TEXT,
+        url TEXT NOT NULL,
+        body TEXT NOT NULL,
+        parser_version INTEGER NOT NULL DEFAULT 1,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS feast_prayers_slug_key ON feast_prayers (slug)`);
+    await run(client, `CREATE INDEX IF NOT EXISTS feast_prayers_name_idx ON feast_prayers (name)`);
+
     await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS newsletter_issues_slug_message_key ON newsletter_issues (slug, message_id)`);
     await run(client, `CREATE INDEX IF NOT EXISTS newsletter_issues_slug_idx ON newsletter_issues (slug, received_at DESC)`);
 

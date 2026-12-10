@@ -380,7 +380,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          The notice always stays: it is their permission the page rests on.
          A class and a stylesheet rule, nothing hidden element by element, so
          Standard hands the whole page back by itself. */
-      if (isSaint && document.documentElement && /[#&]phoebe-collect\b/.test(location.hash || '')) {
+      if (isSaint && document.documentElement && /[#&]phoebe-collect\\b/.test(location.hash || '')) {
         document.documentElement.className += ' phoebe-collect-only';
       }
       /* Sojourners' Verse and Voice — verse, voice and prayer of the day. */
@@ -2019,6 +2019,13 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
       var tries = 0;
       var limit = isOremus ? 6 : 20;
       var iv = setInterval(function () { run(); if (++tries > limit) clearInterval(iv); }, 350);
+      /* The donation ask arrives several seconds in, well after the settle
+         interval above has stopped — its own slower, longer watch. */
+      if (isFdd) {
+        var asks = 0;
+        var askIv = setInterval(function () { fddNoThanks(); if (++asks > 30) clearInterval(askIv); }, 900);
+        fddNoThanks();
+      }
       /**
        * AND KEEP WATCHING <body> AFTER THE SETTLE ENDS. Substack raises its
        * subscribe panel on scroll — often well past the seven seconds above —
@@ -2031,7 +2038,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
        * of the kept block for as long as the reader is on.
        */
       if (!isOremus && window.MutationObserver) {
-        var lateObserver = new MutationObserver(function () { if (readerOn) run(); killOverlays(); });
+        var lateObserver = new MutationObserver(function () { if (readerOn) run(); killOverlays(); fddNoThanks(); });
         var armLate = function () { if (document.body) lateObserver.observe(document.body, { childList: true }); };
         if (document.body) armLate(); else document.addEventListener('DOMContentLoaded', armLate);
       }
@@ -2044,6 +2051,39 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
        * both directions go: a sticky site header or a cookie strip is neither.
        * Substack only — every other host keeps its own furniture.
        */
+      /**
+       * FORWARD MOVEMENT'S DONATION ASK, DECLINED (owner, 2026-12-10: "if the
+       * support our ministry comes up have it auto click no thanks").
+       *
+       * An Ionic alert raises itself a few seconds into a calendar page —
+       * "Support our Ministry", with "No, thanks." and "Okay!" — and in a
+       * reader opened to pray one collect it lands on top of the prayer. The
+       * CANCEL button is the one taken, never the other: declining an ask on
+       * someone's behalf costs them nothing, and accepting one would be a
+       * choice that is not ours to make.
+       *
+       * Matched by the alert's own cancel ROLE and by the words on the button,
+       * so an alert that is telling the reader something (an error, a prompt
+       * they raised themselves) is left alone. Marked once, so a reader who
+       * reopens the ask deliberately is not fought with.
+       */
+      function fddNoThanks() {
+        if (!isFdd || !document.body) return;
+        var alerts = document.querySelectorAll('ion-alert');
+        for (var i = 0; i < alerts.length; i++) {
+          var a = alerts[i];
+          if (a.hasAttribute('data-phoebe-declined')) continue;
+          if (!/support our ministry/i.test(a.textContent || '')) continue;
+          var btns = a.querySelectorAll('button.alert-button-role-cancel, button.alert-button');
+          for (var b = 0; b < btns.length; b++) {
+            if (!/^\\s*no,?\\s*thanks/i.test(btns[b].textContent || '')) continue;
+            a.setAttribute('data-phoebe-declined', '1');
+            btns[b].click();
+            break;
+          }
+        }
+      }
+
       function killOverlays() {
         if (!isSubstack || !document.body) return;
         var kids = document.body.children;

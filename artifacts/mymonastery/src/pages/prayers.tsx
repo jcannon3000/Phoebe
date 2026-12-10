@@ -3,6 +3,7 @@ import { MenuHub } from "@/components/MenuHub";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { PrayerSlide } from "@/components/PrayerSlide";
 import { openExternal } from "@/lib/openExternal";
+import { useFeastPrayerSearch, feastCollectUrl } from "@/lib/feastPrayers";
 import {
   usePrayerLibrary, searchPrayers, teaser, emojiFor, SOURCE_LABEL,
   type PrayerEntry, type PrayerSource,
@@ -81,6 +82,19 @@ export default function PrayersPage() {
 
   const q = query.trim();
   const hits = useMemo(() => (q ? searchPrayers(entries, q) : []), [entries, q]);
+  /**
+   * THE LESSER FEASTS' COLLECTS, SEARCHED ON THE SERVER.
+   *
+   * Owner, 2026-12-10: "we cant display them in phoebe but show them in the
+   * reader view, we could have them saved in the backend so when someone
+   * searches they would come up." Every other shelf is matched here because
+   * Phoebe holds the words; these it does not hold, on purpose — the collects
+   * are Forward Movement's to publish. The query goes up and a name, a date
+   * and a link come back, so a result can be shown without the prayer being
+   * in the app at all.
+   */
+  const feasts = useFeastPrayerSearch(q);
+  const feastHits = q ? feasts.data?.hits ?? [] : [];
 
   const readingEntry = reading ? entries.find((e) => e.id === reading) ?? null : null;
 
@@ -219,9 +233,12 @@ export default function PrayersPage() {
           {search}
           {q && (
             <div style={{ marginTop: 18 }}>
-              {hits.length === 0 ? (
+              {/* "Nothing" means nothing on EITHER side — the feasts are
+                  searched on the server and arrive a beat later, and this
+                  line used to sit above them saying they weren't there. */}
+              {hits.length === 0 && feastHits.length === 0 ? (
                 <p style={{ fontSize: 14, color: SAGE, fontFamily: FONT }}>
-                  Nothing matches “{q}” yet.
+                  {feasts.isLoading ? "Searching…" : `Nothing matches “${q}” yet.`}
                 </p>
               ) : (
                 hits.map(({ entry }) => (
@@ -248,6 +265,40 @@ export default function PrayersPage() {
                     </span>
                   </button>
                 ))
+              )}
+              {feastHits.length > 0 && (
+                <div style={{ marginTop: hits.length ? 18 : 0 }}>
+                  {/* A HEADING OF THEIR OWN, because these do not open like
+                      the rest: the row goes out to Forward Movement's page in
+                      the reader, cut to the collect, with their permission
+                      notice at its foot. The row carries the feast and its
+                      day — never the prayer's words, which Phoebe does not
+                      have and should not show. */}
+                  <p style={{ fontSize: 9.5, fontWeight: 700, color: FAINT, textTransform: "uppercase", letterSpacing: "0.14em", margin: "0 0 8px", fontFamily: FONT }}>
+                    Lesser Feasts and Fasts
+                  </p>
+                  {feastHits.map((f) => (
+                    <button
+                      key={f.slug}
+                      type="button"
+                      onClick={() => openExternal(feastCollectUrl(f), { reader: true, back: true })}
+                      style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
+                    >
+                      <FrostLayers border={CARD_BORDER} />
+                      <span style={{ position: "relative", display: "block" }}>
+                        <span style={{ display: "block", fontSize: 9.5, fontWeight: 700, color: FAINT, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 6, fontFamily: FONT }}>
+                          Forward Movement{f.when ? ` · ${f.when}` : ""}
+                        </span>
+                        <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: WARM, fontFamily: FONT, lineHeight: "22px" }}>
+                          {f.name}
+                        </span>
+                        <span style={{ display: "block", fontSize: 13, color: "#C8D4C0", fontFamily: FONT, lineHeight: "20px", marginTop: 4 }}>
+                          The collect for this commemoration, on Forward Movement's page
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           )}

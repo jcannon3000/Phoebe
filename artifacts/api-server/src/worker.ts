@@ -40,6 +40,7 @@ import { startMinistrySyncScheduler } from "./lib/ministryScraper";
 import { startOfficeAlignmentScheduler } from "./lib/officeAlignmentScheduler";
 import { startNewsletterIssueNotifier } from "./lib/newsletterIssueNotifier";
 import { startWitnessPrayerIngest } from "./lib/publicWitness";
+import { startFeastPrayerIngest } from "./lib/feastPrayers";
 
 // Sentry first so any boot-time scheduler failure (DB pool exhausted,
 // invalid env var, missing seed file) lands as a Sentry issue rather
@@ -69,6 +70,7 @@ startOfficeAlignmentScheduler();
 // web is safe either way.
 startNewsletterIssueNotifier();
 startWitnessPrayerIngest();
+startFeastPrayerIngest();
 logger.info("[worker] schedulers running — process will stay alive on setIntervals");
 
 // We don't open an HTTP port — the worker is internal-only. Railway's
