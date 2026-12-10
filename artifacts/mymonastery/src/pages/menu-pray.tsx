@@ -84,9 +84,12 @@ export default function MenuPrayPage() {
            * is the book.
            */
           {
-            emoji: "🕯️", label: "Prayers for the world",
-            sub: "This week's prayers for the vulnerable among us — The Episcopal Church",
-            onClick: () => go("/public-witness"),
+            emoji: "🕯️", label: "Prayers",
+            // The whole library, not only this week's: the Book of Common
+            // Prayer's prayers and collects and The Episcopal Church's weekly
+            // intercessions are one searchable set now (pages/prayers).
+            sub: "The prayer book, the collects, and this week's prayers for the world",
+            onClick: () => go("/prayers"),
           },
           // BREATHING TOGETHER (owner, 2026-09-30: "have breathing together be
           // one of the practices that if someone doesn't have a routine and

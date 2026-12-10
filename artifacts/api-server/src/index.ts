@@ -9,6 +9,7 @@ import { startPrayerHeldScanner } from "./lib/prayerHeldScanner";
 import { startMinistrySyncScheduler } from "./lib/ministryScraper";
 import { startOfficeAlignmentScheduler } from "./lib/officeAlignmentScheduler";
 import { startNewsletterIssueNotifier } from "./lib/newsletterIssueNotifier";
+import { startWitnessPrayerIngest } from "./lib/publicWitness";
 import { captureError } from "./lib/sentry";
 // Bell system uses calendar events, not email cron — no scheduler needed
 
@@ -70,6 +71,7 @@ migrate()
       // weekly newsletter has a new issue. Claims are atomic, so safe beside
       // a worker.
       startNewsletterIssueNotifier();
+      startWitnessPrayerIngest();
       // Hourly (morning/evening windows): transcribe + align the day's office
       // and FDD audio so the read-aloud word-highlighting / skip markers are
       // BUILT IN THE MORNING and ready the moment someone opens the office —

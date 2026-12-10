@@ -1,0 +1,216 @@
+import { useMemo, useState } from "react";
+import { MenuHub } from "@/components/MenuHub";
+import { FrostLayers, frostBox } from "@/components/FrostRing";
+import { PrayerSlide } from "@/components/PrayerSlide";
+import {
+  usePrayerLibrary, searchPrayers, teaser, emojiFor, SOURCE_LABEL,
+  type PrayerEntry, type PrayerSource,
+} from "@/lib/prayerLibrary";
+
+/**
+ * PRAYERS — one searchable library, not three pages.
+ *
+ * Owner, 2026-12-09: "lets reimagine the prayers page, have it be a database
+ * of all bcp prayers, collects, and these prayers, we want it search able."
+ *
+ * What was here before was the Book of Common Prayer's Prayers and
+ * Thanksgivings alone, with its own search box; the collects had another page
+ * with another box, and the week's prayers for the world a third. Someone
+ * looking for a prayer for the sick had to know which of the three the book's
+ * editors had filed it under. Now one field searches all of them — 86 prayers,
+ * 110 collects, and every week of intercessions the server has ingested — and
+ * the browse list below is three headed groups rather than three pages.
+ *
+ * A PRAYER OPENS AS A SLIDE (components/PrayerSlide), not as a card on a page
+ * with a title: owner, same day, "when you click on any of the prayers it
+ * should come up like a slide or like the taize reader". The foot of the slide
+ * says where it comes from, which lib/prayerLibrary builds so that the same
+ * prayer is attributed identically however it was found.
+ */
+
+const WARM = "#F0EDE6";
+const SAGE = "#8FAF96";
+const FAINT = "rgba(143,175,150,0.55)";
+const FONT = "'Space Grotesk', system-ui, sans-serif";
+const CARD_BG = "rgba(9,26,16, 0.297)";
+const CARD_BORDER = "rgba(46,107,64,0.38)";
+
+/** The browse list, in the order the sources are offered. */
+const SOURCE_ORDER: PrayerSource[] = ["witness", "prayer", "collect"];
+
+export default function PrayersPage() {
+  const { entries, loading } = usePrayerLibrary();
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
+
+  /** Groups, keyed source→category, each in the order the data gives them. */
+  const groups = useMemo(() => {
+    const m = new Map<string, PrayerEntry[]>();
+    for (const e of entries) {
+      const key = `${e.source}|${e.group}`;
+      m.set(key, [...(m.get(key) ?? []), e]);
+    }
+    return m;
+  }, [entries]);
+
+  const groupKeys = useMemo(() => {
+    const seen: string[] = [];
+    for (const e of entries) {
+      const key = `${e.source}|${e.group}`;
+      if (!seen.includes(key)) seen.push(key);
+    }
+    return seen;
+  }, [entries]);
+
+  const q = query.trim();
+  const hits = useMemo(() => (q ? searchPrayers(entries, q) : []), [entries, q]);
+
+  const readingEntry = reading ? entries.find((e) => e.id === reading) ?? null : null;
+
+  /**
+   * THE PRAYER ITSELF. Back goes where it came from — a prayer reached by
+   * searching returns to the search rather than to a category nobody opened.
+   */
+  if (readingEntry) {
+    return (
+      <PrayerSlide
+        title={readingEntry.title}
+        eyebrow={readingEntry.group}
+        text={readingEntry.text}
+        provenance={readingEntry.provenance}
+        backLabel={open ? open.split("|")[1] : q ? "Search" : "Prayers"}
+        onBack={() => setReading(null)}
+      />
+    );
+  }
+
+  if (open) {
+    const list = groups.get(open) ?? [];
+    const label = open.split("|")[1] ?? "Prayers";
+    return (
+      <MenuHub
+        title={label}
+        emoji={emojiFor({ group: label, source: (open.split("|")[0] as PrayerSource) })}
+        subtitle={`${list.length} ${list.length === 1 ? "prayer" : "prayers"}`}
+        backLabel="Prayers"
+        onBack={() => setOpen(null)}
+        groups={[{
+          items: list.map((e) => ({
+            emoji: emojiFor(e),
+            label: e.title,
+            // Its own opening words: half the Book of Common Prayer's prayers
+            // are called "For the Parish" or something just as general.
+            sub: teaser(e.text),
+            onClick: () => setReading(e.id),
+          })),
+        }]}
+      />
+    );
+  }
+
+  // SIXTEEN PIXELS. Below 16 iOS Safari zooms the page on focus and does not
+  // zoom back ([[reference_mobile_safari_web]]).
+  const search = (
+    <div style={{ position: "relative" }}>
+      <input
+        type="text"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search every prayer and collect"
+        autoComplete="off"
+        style={{
+          width: "100%", fontSize: 16, lineHeight: "24px", padding: "11px 38px 11px 16px",
+          borderRadius: 14, background: "rgba(9,26,16,0.55)", border: `1px solid ${CARD_BORDER}`,
+          color: WARM, fontFamily: FONT, outline: "none",
+        }}
+      />
+      {query && (
+        <button
+          type="button"
+          onClick={() => setQuery("")}
+          aria-label="Clear search"
+          style={{
+            position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)",
+            width: 22, height: 22, borderRadius: 999, border: "none", cursor: "pointer",
+            color: SAGE, background: "rgba(200,212,192,0.12)", fontSize: 13, lineHeight: "22px", padding: 0,
+          }}
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  );
+
+  const browse = SOURCE_ORDER.flatMap((source) => {
+    const keys = groupKeys.filter((k) => k.startsWith(`${source}|`));
+    if (keys.length === 0) return [];
+    return [{
+      header: SOURCE_LABEL[source],
+      items: keys.map((k) => {
+        const label = k.split("|")[1] ?? "";
+        const list = groups.get(k) ?? [];
+        return {
+          emoji: emojiFor({ group: label, source }),
+          label,
+          sub: `${list.length} ${list.length === 1 ? "prayer" : "prayers"}`,
+          onClick: () => setOpen(k),
+        };
+      }),
+    }];
+  });
+
+  return (
+    <MenuHub
+      title="Prayers"
+      emoji="🙏🏽"
+      subtitle={
+        loading
+          ? "Gathering the library…"
+          : `${entries.length} prayers and collects — search by what you need`
+      }
+      backLabel="Book of Common Prayer"
+      backHref="/menu/bcp"
+      headerSlot={
+        <div>
+          {search}
+          {q && (
+            <div style={{ marginTop: 18 }}>
+              {hits.length === 0 ? (
+                <p style={{ fontSize: 14, color: SAGE, fontFamily: FONT }}>
+                  Nothing matches “{q}” yet.
+                </p>
+              ) : (
+                hits.map(({ entry }) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => setReading(entry.id)}
+                    style={{ ...frostBox(CARD_BG), borderRadius: 16, padding: "14px 16px", marginBottom: 10, width: "100%", textAlign: "left", cursor: "pointer", border: "none", display: "block" }}
+                  >
+                    <FrostLayers border={CARD_BORDER} />
+                    <span style={{ position: "relative", display: "block" }}>
+                      <span style={{ display: "block", fontSize: 9.5, fontWeight: 700, color: FAINT, textTransform: "uppercase", letterSpacing: "0.14em", marginBottom: 6, fontFamily: FONT }}>
+                        {/* Which of the three it came from, then where in it —
+                            so a search result says what it is, not only what
+                            it is called. */}
+                        {SOURCE_LABEL[entry.source]} · {entry.group}
+                      </span>
+                      <span style={{ display: "block", fontSize: 16, fontWeight: 700, color: WARM, fontFamily: FONT, lineHeight: "22px" }}>
+                        {entry.title}
+                      </span>
+                      <span style={{ display: "block", fontSize: 13, color: "#C8D4C0", fontFamily: FONT, lineHeight: "20px", marginTop: 4 }}>
+                        {teaser(entry.text)}
+                      </span>
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      }
+      groups={q ? [] : browse}
+    />
+  );
+}

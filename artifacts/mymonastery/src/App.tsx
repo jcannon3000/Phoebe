@@ -349,7 +349,7 @@ const MenuLearnPage = lazy(() => import("./pages/menu-learn"));
 const MenuNewslettersPage = lazy(() => import("./pages/menu-newsletters"));
 const PublicationIssuePage = lazy(() => import("./pages/publication"));
 const BibleStudyPartPage = lazy(() => import("./pages/bible-study"));
-const PublicWitnessPage = lazy(() => import("./pages/public-witness"));
+const PrayersPage = lazy(() => import("./pages/prayers"));
 const ReflectionReadPage = lazy(() => import("./pages/reflection-read"));
 const MenuResourcesPage = lazy(() => import("./pages/menu-resources"));
 const MenuSermonsPage = lazy(() => import("./pages/menu-sermons"));
@@ -435,7 +435,6 @@ const RoutineInterviewPage = lazy(() => import("./pages/routine-interview"));
 const RoutineAuditPage = lazy(() => import("./pages/routine-audit"));
 const RoutineHistoryPage = lazy(() => import("./pages/routine-history"));
 const SpotifyCallbackPage = lazy(() => import("./pages/spotify-callback"));
-const BcpIntercessionsPage = lazy(() => import("./pages/bcp-intercessions"));
 const BcpDailyOfficePage = lazy(() => import("./pages/bcp-daily-office"));
 /**
  * THE OFFICE DECK'S CHUNK IS WARMED WHILE NOBODY IS WAITING.
@@ -1094,7 +1093,7 @@ const GUEST_ALLOWED_PREFIX = [
    * endpoints behind them answer without a session — so a guest who reaches
    * This Sunday or the Pray menu must not be bounced out of them.
    */
-  "/bible-study", "/public-witness",
+  "/bible-study", "/prayers", "/public-witness",
   /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
    * pilot groups get bounced").
@@ -1316,7 +1315,8 @@ function Router() {
           invitation), and the week's prayers for the world — both are readers
           over The Episcopal Church's own pages, fetched and parsed server-side. */}
       <Route path="/bible-study" component={BibleStudyPartPage} />
-      <Route path="/public-witness" component={PublicWitnessPage} />
+      <Route path="/prayers" component={PrayersPage} />
+      <Route path="/public-witness" component={PrayersPage} />
       <Route path="/menu/newsletters" component={MenuNewslettersPage} />
       <Route path="/menu/newsletters/:group" component={MenuNewslettersPage} />
       <Route path="/menu/newsletters/:group/manage" component={MenuNewslettersPage} />
@@ -1527,7 +1527,7 @@ function Router() {
       <Route path="/routine-history" component={RoutineHistoryPage} />
       <Route path="/spotify-callback" component={SpotifyCallbackPage} />
       <Route path="/bcp" component={BcpPage} />
-      <Route path="/bcp/intercessions" component={BcpIntercessionsPage} />
+      <Route path="/bcp/intercessions" component={PrayersPage} />
       {/* Office-only Settings — focused subset of /settings that
           only carries the office-relevant prefs (daily reminder,
           Confession of Sin, closing pills, Gratitude slide).

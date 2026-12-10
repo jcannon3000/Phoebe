@@ -25,7 +25,9 @@
  * name, and the paragraphs after it are that prayer.
  */
 
-import { ecFetchText, articleBody, blocks, readerText, oneLine, isBoldOnly, feedItems, TtlCache } from "./ecPage";
+import { sql } from "drizzle-orm";
+import { db } from "@workspace/db";
+import { ecFetchText, articleBody, blocks, readerText, oneLine, isBoldOnly, feedItems } from "./ecPage";
 import { logger } from "./logger";
 
 const TAG_FEED = "https://www.episcopalchurch.org/tag/public-policy-and-witness-weekly-prayers/feed/";
@@ -41,13 +43,6 @@ export type WitnessWeek = {
   about: string | null;
   prayers: WitnessPrayer[];
 };
-
-/* Two hours. A week's prayers are posted on a Wednesday for the Monday after,
-   and are not edited; this is short enough that a correction lands the same
-   morning and long enough that the publisher sees one request a week per
-   process. */
-const cache = new TtlCache<WitnessWeek[]>(2 * 60 * 60 * 1000);
-const KEY = "weeks";
 
 /** A stable id for a prayer within its week — its read-state key. */
 function prayerId(title: string): string {
@@ -109,60 +104,117 @@ export function parseWitnessPost(html: string, title: string, url: string, publi
   return { title, url, published, about, prayers: kept };
 }
 
-/**
- * The recent weeks, newest first — the newest is the one on offer, and the
- * rest are what "earlier weeks" lists.
+/* ── THE DATABASE ────────────────────────────────────────────────────────
  *
- * Only the newest post is PARSED on a cold cache: each one is a 300KB page,
- * and nobody is reading three weeks back on first open. The others arrive as
- * title and link, and are parsed when asked for by url.
+ * Owner, 2026-12-09: "we want not replicating the page on the episcopal
+ * website, but to put these prayers in the database".
+ *
+ * So the fetching above is an INGEST, not a view. Everything a reader sees
+ * comes out of `witness_prayers`, one row per prayer, which means they are
+ * searchable beside the Book of Common Prayer's and they outlive the week
+ * they were written for.
  */
-export async function witnessWeeks(limit = 6): Promise<WitnessWeek[]> {
-  const hit = cache.get(KEY);
-  if (hit) return hit.slice(0, limit);
-  try {
-    const items = feedItems(await ecFetchText(TAG_FEED)).slice(0, limit);
-    if (items.length === 0) return cache.stale(KEY) ?? [];
-    const weeks: WitnessWeek[] = [];
-    for (const [i, it] of items.entries()) {
-      if (i > 0) {
-        // Listed, not read. `prayers: []` is what tells a caller it is a stub.
-        weeks.push({ title: it.title, url: it.url, published: it.published, about: null, prayers: [] });
-        continue;
-      }
-      const html = await ecFetchText(it.url, 15_000);
-      const parsed = parseWitnessPost(html, it.title, it.url, it.published);
-      if (parsed) weeks.push(parsed);
-    }
-    if (weeks.length === 0 || (weeks[0]?.prayers.length ?? 0) === 0) return cache.stale(KEY) ?? weeks;
-    cache.set(KEY, weeks);
-    return weeks;
-  } catch (err) {
-    logger.warn({ err: err instanceof Error ? err.message : String(err) }, "[public-witness] fetch failed");
-    return cache.stale(KEY) ?? [];
-  }
+
+/** "Public Witness Weekly Prayers – December 4" → "December 4". */
+export function weekLabel(title: string): string {
+  const m = /[–—-]\s*(.+)$/.exec(title.trim());
+  return (m?.[1] ?? title).trim();
 }
 
-/** One week in full, by its url — for an earlier week opened from the list. */
-export async function witnessWeekByUrl(url: string): Promise<WitnessWeek | null> {
-  if (!/^https:\/\/www\.episcopalchurch\.org\//i.test(url)) return null;
-  const weeks = await witnessWeeks();
-  const known = weeks.find((w) => w.url === url);
-  if (known && known.prayers.length > 0) return known;
-  const listed = weeks.find((w) => w.url === url);
-  /**
-   * ONLY A URL THE FEED GAVE US is fetched.
-   *
-   * The url arrives from the client, and a server that fetches whatever it is
-   * handed is a request-forgery tool pointed at this machine's network. The
-   * feed is the allowlist.
-   */
-  if (!listed) return null;
+export type StoredPrayer = {
+  id: number;
+  title: string;
+  text: string;
+  week: string;
+  weekUrl: string;
+  published: string | null;
+};
+
+/**
+ * Walk the feed and store what isn't held yet.
+ *
+ * Every week is re-read, not just the new one: a post is sometimes corrected
+ * after publication, and `ON CONFLICT DO NOTHING` means a re-read costs
+ * nothing. The first run fills the backlog — the tag feed carries ten weeks,
+ * which is about thirty prayers.
+ */
+export async function ingestWitnessPrayers(weeks = 10): Promise<{ weeks: number; added: number }> {
+  let added = 0;
+  let seen = 0;
+  let items: { title: string; url: string; published: string | null }[];
   try {
-    const html = await ecFetchText(url, 15_000);
-    return parseWitnessPost(html, listed.title, url, listed.published);
+    items = feedItems(await ecFetchText(TAG_FEED)).slice(0, weeks);
   } catch (err) {
-    logger.warn({ err: err instanceof Error ? err.message : String(err), url }, "[public-witness] week fetch failed");
-    return null;
+    logger.warn({ err: err instanceof Error ? err.message : String(err) }, "[public-witness] feed read failed");
+    return { weeks: 0, added: 0 };
   }
+  for (const it of items) {
+    /**
+     * A WEEK ALREADY HELD IS NOT RE-FETCHED.
+     *
+     * Without this the daily walk would pull ten 300KB pages off the
+     * publisher every single day to learn nothing. The newest week is always
+     * re-read anyway because it won't be in the table yet.
+     */
+    const held = await db.execute<{ n: number }>(sql`
+      SELECT COUNT(*)::int AS n FROM witness_prayers WHERE week_url = ${it.url}`);
+    if ((held.rows[0]?.n ?? 0) > 0) continue;
+
+    let parsed;
+    try {
+      parsed = parseWitnessPost(await ecFetchText(it.url, 15_000), it.title, it.url, it.published);
+    } catch (err) {
+      logger.warn({ err: err instanceof Error ? err.message : String(err), url: it.url }, "[public-witness] week read failed");
+      continue;
+    }
+    if (!parsed) continue;
+    seen += 1;
+    for (const [i, p] of parsed.prayers.entries()) {
+      const res = await db.execute<{ id: number }>(sql`
+        INSERT INTO witness_prayers (week_url, week_title, week_label, published, slug, title, body, position)
+        VALUES (${it.url}, ${it.title}, ${weekLabel(it.title)}, ${it.published},
+                ${p.id}, ${p.title}, ${p.text}, ${i})
+        ON CONFLICT (week_url, slug) DO NOTHING
+        RETURNING id`);
+      if (res.rows[0]) added += 1;
+    }
+  }
+  if (added > 0 || seen > 0) logger.info({ weeks: seen, added }, "[public-witness] ingest");
+  return { weeks: seen, added };
+}
+
+/** Every stored prayer, newest week first. */
+export async function listWitnessPrayers(limit = 400): Promise<StoredPrayer[]> {
+  const res = await db.execute<{
+    id: number; title: string; body: string; week_label: string; week_url: string; published: string | null;
+  }>(sql`
+    SELECT id, title, body, week_label, week_url,
+           to_char(published, 'YYYY-MM-DD') AS published
+    FROM witness_prayers
+    ORDER BY published DESC NULLS LAST, position ASC
+    LIMIT ${limit}`);
+  return res.rows.map((r) => ({
+    id: Number(r.id), title: r.title, text: r.body,
+    week: r.week_label, weekUrl: r.week_url, published: r.published,
+  }));
+}
+
+/**
+ * A DAILY WALK, started with the server.
+ *
+ * The prayers are posted midweek for the Monday after, so a day's resolution
+ * is plenty — this is not a feed anyone is waiting on by the minute, and the
+ * publisher sees one request a day plus one page per genuinely new week.
+ */
+const INGEST_EVERY_MS = 24 * 60 * 60 * 1000;
+const INGEST_DELAY_MS = 90 * 1000;
+
+export function startWitnessPrayerIngest(): void {
+  const tick = () => { void ingestWitnessPrayers().catch((err) => {
+    logger.warn({ err: err instanceof Error ? err.message : String(err) }, "[public-witness] ingest tick failed");
+  }); };
+  // Not at boot: a cold start has a database to connect and an app to serve
+  // before it pulls ten pages off someone else's site.
+  setTimeout(() => { tick(); setInterval(tick, INGEST_EVERY_MS); }, INGEST_DELAY_MS);
+  logger.info("[public-witness] ingest scheduled");
 }

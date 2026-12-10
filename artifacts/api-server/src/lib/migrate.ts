@@ -4873,6 +4873,40 @@ export async function migrate() {
         received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `);
+    /**
+     * ── PRAYERS FOR THE WORLD, IN THE DATABASE ───────────────────────────
+     *
+     * Owner, 2026-12-09: "we want not replicating the page on the episcopal
+     * website, but to put these prayers in the database".
+     *
+     * The Episcopal Church's Office of Government Relations publishes three
+     * or four intercessions a week. Read live, they are a mirror of someone
+     * else's page and they vanish when the week turns. Stored, they are
+     * prayers in Phoebe's own library — searchable beside the Book of Common
+     * Prayer's, and still there in a year when the week they were written for
+     * is long past.
+     *
+     * ONE ROW PER PRAYER, not per week: a prayer is the thing a person opens.
+     * Unique on (week_url, slug) so the weekly walk can re-read a week it
+     * already holds — which it does every day — without duplicating it.
+     */
+    await run(client, `
+      CREATE TABLE IF NOT EXISTS witness_prayers (
+        id SERIAL PRIMARY KEY,
+        week_url TEXT NOT NULL,
+        week_title TEXT NOT NULL,
+        week_label TEXT NOT NULL,
+        published DATE,
+        slug TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS witness_prayers_week_slug_key ON witness_prayers (week_url, slug)`);
+    await run(client, `CREATE INDEX IF NOT EXISTS witness_prayers_published_idx ON witness_prayers (published DESC NULLS LAST, position)`);
+
     await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS newsletter_issues_slug_message_key ON newsletter_issues (slug, message_id)`);
     await run(client, `CREATE INDEX IF NOT EXISTS newsletter_issues_slug_idx ON newsletter_issues (slug, received_at DESC)`);
 

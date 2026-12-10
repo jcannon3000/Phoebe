@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MenuHub } from "@/components/MenuHub";
-import { BcpTextReader } from "@/components/BcpTextReader";
+import { PrayerSlide } from "@/components/PrayerSlide";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { BCP_COLLECTS, localizeBcpCollect } from "@/lib/bcp-collects";
-import { apiRequest } from "@/lib/queryClient";
+import { useCollectSections } from "@/lib/prayerLibrary";
 
 /**
  * COLLECTS — the whole book's worth, not just the office's.
@@ -60,22 +60,14 @@ export default function BcpCollectsPage() {
   /** The collect being read, by row key — the third level (owner, 2026-12-09:
    *  "And same thing with the collects"). */
   const [reading, setReading] = useState<string | null>(null);
-  const [sections, setSections] = useState<Section[] | null>(null);
-  const [todayKey, setTodayKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    const localDate = new Date().toLocaleDateString("en-CA");
-    apiRequest<{ sections: Section[]; todayKey: string | null }>(
-      "GET",
-      `/api/bcp/collects?date=${encodeURIComponent(localDate)}`,
-    )
-      .then((r) => { if (alive) { setSections(r.sections ?? []); setTodayKey(r.todayKey ?? null); } })
-      // Never an error where a prayer should be — the bundled office collects
-      // below are a complete, useful page on their own.
-      .catch(() => { if (alive) setSections([]); });
-    return () => { alive = false; };
-  }, []);
+  /**
+   * ONE FETCH for the Collects of the Church Year, shared with the Prayers
+   * library (lib/prayerLibrary) — both surfaces read the same cache rather
+   * than each pulling 89 collects off the server on arrival.
+   */
+  const collectsQuery = useCollectSections();
+  const sections: Section[] | null = collectsQuery.data?.sections ?? (collectsQuery.isLoading ? null : []);
+  const todayKey = collectsQuery.data?.todayKey ?? null;
 
   /** Every collect, both sources, in one shape. */
   const rows = useMemo<Row[]>(() => {
@@ -169,15 +161,21 @@ export default function BcpCollectsPage() {
   // ── One collect, read on its own ──────────────────────────────────────────
   const readingRow = reading ? rows.find((r) => r.key === reading) ?? null : null;
   if (readingRow) {
+    /**
+     * A SLIDE, not a card on a page with a title (owner, 2026-12-09) — and
+     * the same slide the Prayers library opens, so a collect found there and
+     * the same collect found here are one screen, not two that drift
+     * ([[reference_second_renderer_drift]]).
+     */
     return (
-      <BcpTextReader
+      <PrayerSlide
         title={readingRow.title}
-        emoji="📜"
         eyebrow={readingRow.group}
+        text={readingRow.text}
+        provenance={["The Book of Common Prayer", readingRow.ref ?? readingRow.group]
+          .filter(Boolean).join(" · ")}
         backLabel={open ?? t("bcp_collects.title")}
         onBack={() => setReading(null)}
-        text={readingRow.text}
-        footnote={readingRow.ref ?? undefined}
       />
     );
   }

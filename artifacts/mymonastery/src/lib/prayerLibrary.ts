@@ -1,0 +1,264 @@
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { apiRequest } from "@/lib/queryClient";
+import { BCP_PRAYERS, localizeBcpPrayer } from "@/lib/bcp-prayers";
+import { BCP_COLLECTS, localizeBcpCollect } from "@/lib/bcp-collects";
+import { useWitnessPrayers } from "@/lib/publicWitness";
+
+/**
+ * ONE LIBRARY OF PRAYERS — the Book of Common Prayer's prayers, all its
+ * collects, and the week's prayers for the world, in a single searchable set.
+ *
+ * Owner, 2026-12-09: "lets reimagine the prayers page, have it be a database
+ * of all bcp prayers, collects, and these prayers, we want it search able."
+ *
+ * Until now each lived on its own page with its own search box, so looking for
+ * a prayer about the sick meant knowing in advance whether the book files it
+ * under Prayers or under the Collects of the Church Year — a distinction that
+ * matters to the book's editors and to nobody holding a phone.
+ *
+ * FOUR SOURCES, THREE PLACES THEY COME FROM:
+ *   • BCP_PRAYERS       86, bundled, with the Libro de Oración Común Spanish
+ *   • BCP_COLLECTS      21 office collects, bundled, likewise translated
+ *   • /api/bcp/collects 89 Collects of the Church Year, seeded server-side,
+ *                       English only — see pages/bcp-collects for why the two
+ *                       collect sources are deliberately separate
+ *   • /api/public-witness/prayers  every week of prayers for the world, which
+                       the server ingests into its own table rather than
+                       reading the publisher per request
+ *
+ * The first two are the reason search works offline: they are in the bundle,
+ * so a phone with no connection still finds 107 of the prayers. The other two
+ * simply aren't in the index when they can't be fetched.
+ */
+
+export type PrayerSource = "prayer" | "collect" | "witness";
+
+export type PrayerEntry = {
+  /** Stable within a session — the row key, and what the reader is opened by. */
+  id: string;
+  source: PrayerSource;
+  /** The category or season it sits in, as the browse list shows it. */
+  group: string;
+  title: string;
+  text: string;
+  /**
+   * WHERE IT COMES FROM, for the foot of the reader (owner, 2026-12-09: "make
+   * sure on the bottom of the reader it says where it is coming from").
+   *
+   * Built here rather than at each surface so a prayer found by searching and
+   * the same prayer found by browsing are attributed identically.
+   */
+  provenance: string;
+};
+
+type CollectSection = {
+  season: string;
+  collects: Array<{ key: string; title: string; text: string; bcpReference: string | null }>;
+};
+export type CollectsPayload = { sections: CollectSection[]; todayKey: string | null };
+
+const BOOK = "The Book of Common Prayer";
+
+/**
+ * The Collects of the Church Year, shared by this library and the Collects
+ * page so the two never fetch it twice.
+ *
+ * Keyed on the LOCAL date because `todayKey` comes back with it — the one
+ * piece of the answer that goes stale, and only at midnight.
+ */
+export function collectsQueryKey(localDate: string) {
+  return ["/api/bcp/collects", localDate] as const;
+}
+
+export function useCollectSections() {
+  const localDate = new Date().toLocaleDateString("en-CA");
+  return useQuery<CollectsPayload>({
+    queryKey: collectsQueryKey(localDate),
+    staleTime: 12 * 60 * 60_000,
+    // NEVER AN ERROR WHERE A PRAYER SHOULD BE: the bundled prayers and office
+    // collects are a complete page on their own, so a failure here is an
+    // absence, not a broken screen.
+    queryFn: async () =>
+      ((await apiRequest("GET", `/api/bcp/collects?date=${encodeURIComponent(localDate)}`)) as CollectsPayload | null)
+      ?? { sections: [], todayKey: null },
+    retry: 1,
+  });
+}
+
+/** Everything, in one shape. */
+export function usePrayerLibrary() {
+  const { i18n } = useTranslation();
+  const collects = useCollectSections();
+  const witness = useWitnessPrayers();
+  const lang = i18n.language;
+
+  const entries = useMemo<PrayerEntry[]>(() => {
+    const out: PrayerEntry[] = [];
+
+    for (const [i, p] of BCP_PRAYERS.entries()) {
+      const loc = localizeBcpPrayer(p, lang);
+      out.push({
+        id: `prayer_${i}`,
+        source: "prayer",
+        // Grouped and displayed in the localized category, as the page that
+        // owned these did — the English string stays the key inside the data.
+        group: loc.category,
+        title: loc.title,
+        text: loc.text,
+        provenance: `${BOOK} · Prayers and Thanksgivings · ${loc.category}`,
+      });
+    }
+
+    for (const s of collects.data?.sections ?? []) {
+      for (const c of s.collects) {
+        out.push({
+          id: c.key,
+          source: "collect",
+          group: s.season,
+          title: c.title,
+          text: c.text,
+          provenance: [BOOK, "Collects of the Church Year", c.bcpReference ?? s.season]
+            .filter(Boolean).join(" · "),
+        });
+      }
+    }
+
+    for (const [i, c] of BCP_COLLECTS.entries()) {
+      const loc = localizeBcpCollect(c, lang);
+      out.push({
+        id: `office_${i}`,
+        source: "collect",
+        group: loc.category,
+        title: loc.title,
+        text: loc.text,
+        provenance: `${BOOK} · ${loc.category}`,
+      });
+    }
+
+    for (const p of witness.data?.prayers ?? []) {
+      out.push({
+        id: `witness_${p.id}`,
+        source: "witness",
+        group: "Prayers for the world",
+        title: p.title,
+        text: p.text,
+        provenance: ["The Episcopal Church \u00b7 Office of Government Relations", p.week]
+          .filter(Boolean).join(" \u00b7 "),
+      });
+    }
+
+    return out;
+  }, [lang, collects.data, witness.data]);
+
+  return {
+    entries,
+    /** True only while NOTHING has arrived — the bundle is always there. */
+    loading: collects.isLoading && witness.isLoading && entries.length === 0,
+    /** The fetched halves, for a page that wants to say what is missing. */
+    collectsReady: !collects.isLoading,
+    witnessReady: !witness.isLoading,
+    todayCollectKey: collects.data?.todayKey ?? null,
+  };
+}
+
+/* ── Searching ─────────────────────────────────────────────────────────── */
+
+/**
+ * Lowercase, and WITHOUT ACCENTS.
+ *
+ * Half of this library is the Libro de Oración Común, and someone typing
+ * "oracion" on an English keyboard is looking for "Oración". Stripping marks
+ * costs one normalize and means the Spanish is searchable by people who can't
+ * easily type it.
+ */
+export function fold(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+export type PrayerHit = { entry: PrayerEntry; score: number };
+
+/**
+ * EVERY WORD MUST APPEAR, somewhere in the title, the category or the text.
+ *
+ * Substring-anywhere on the whole query was what the two old pages did, so
+ * "sick travel" found nothing: no prayer contains that phrase, though several
+ * are about both. Token-AND finds them, and the ranking below keeps a title
+ * match above a body match so "For the Sick" still comes first.
+ */
+export function searchPrayers(entries: PrayerEntry[], query: string, limit = 60): PrayerHit[] {
+  const tokens = fold(query).split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return [];
+  const hits: PrayerHit[] = [];
+  for (const entry of entries) {
+    const title = fold(entry.title);
+    const group = fold(entry.group);
+    const text = fold(entry.text);
+    let score = 0;
+    let all = true;
+    for (const tk of tokens) {
+      const inTitle = title.indexOf(tk);
+      const inGroup = group.indexOf(tk);
+      const inText = text.indexOf(tk);
+      if (inTitle < 0 && inGroup < 0 && inText < 0) { all = false; break; }
+      // A title match is worth most, and a match at the start of the title
+      // most of all — "For the Sick" above a prayer that merely says "sick".
+      if (inTitle >= 0) score += inTitle === 0 ? 120 : 80;
+      else if (inGroup >= 0) score += 40;
+      else score += Math.max(4, 20 - Math.floor(inText / 200));
+    }
+    if (!all) continue;
+    // The whole query as a phrase, when it is one — a tie-break, not a gate.
+    if (tokens.length > 1 && title.includes(fold(query).trim())) score += 60;
+    hits.push({ entry, score });
+  }
+  return hits
+    .sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title))
+    .slice(0, limit);
+}
+
+/** The opening words, for the row under a title. */
+export function teaser(text: string, max = 90): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  const stop = cut.lastIndexOf(" ");
+  return `${(stop > 40 ? cut.slice(0, stop) : cut).trimEnd()}…`;
+}
+
+export const SOURCE_LABEL: Record<PrayerSource, string> = {
+  prayer: "Prayers & Thanksgivings",
+  collect: "Collects",
+  witness: "This week",
+};
+
+export const CATEGORY_EMOJI: Record<string, string> = {
+  "For the Church": "⛪",
+  "For the Mission of the Church": "✝️",
+  "For the Nation": "🏛️",
+  "For the World": "🌍",
+  "For the Natural Order": "🌿",
+  "For the Poor and Neglected": "🤲🏽",
+  "For the Sick": "💊",
+  "For the Sorrowing": "💔",
+  "For Those in Need": "🕊️",
+  "For Social Justice": "⚖️",
+  "For the Environment": "🌎",
+  "For Cities and Towns": "🏙️",
+  "For Vocation and Work": "🛠️",
+  // A single glyph: the four-person family sequence renders wider than the
+  // row's icon slot and laps over the label.
+  "For Families": "🏡",
+  "Thanksgivings": "🌾",
+  "Personal Prayers": "🕊️",
+  "Morning Prayer": "🌅",
+  "Evening Prayer": "🌆",
+  "Daily Devotions": "🕯️",
+  "Other Loved Collects": "📜",
+  "Prayers for the world": "🕯️",
+};
+
+export function emojiFor(entry: Pick<PrayerEntry, "group" | "source">): string {
+  return CATEGORY_EMOJI[entry.group] ?? (entry.source === "collect" ? "📜" : "🙏🏽");
+}
