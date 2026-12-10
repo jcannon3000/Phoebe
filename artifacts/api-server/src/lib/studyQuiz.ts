@@ -133,6 +133,28 @@ export function borrowedRun(question: string, source: Set<string>): string | nul
   return null;
 }
 
+// ─── the table ───────────────────────────────────────────────────────────────
+
+/**
+ * migrate.ts creates study_quizzes too; this is the same idempotent CREATE,
+ * run once per process, so the quizzes never depend on which of the two
+ * shipped first.
+ */
+let tableReady: Promise<void> | null = null;
+function ensureTable(): Promise<void> {
+  tableReady ??= db.execute(sql`
+    CREATE TABLE IF NOT EXISTS study_quizzes (
+      sunday_date TEXT PRIMARY KEY,
+      study_url TEXT NOT NULL,
+      study_title TEXT NOT NULL DEFAULT '',
+      quiz JSONB NOT NULL,
+      model TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+    )`).then(() => undefined, (err) => { tableReady = null; throw err; });
+  return tableReady;
+}
+
 // ─── generation ──────────────────────────────────────────────────────────────
 
 export type GenerateResult = { ok: true; quiz: StudyQuiz } | { ok: false; error: string };
@@ -166,6 +188,7 @@ export async function generateStudyQuiz(sundayDate: string, userId: number | nul
       days,
       createdAt: new Date().toISOString(),
     };
+    await ensureTable();
     await db.execute(sql`
       INSERT INTO study_quizzes (sunday_date, study_url, study_title, quiz, model, created_by)
       VALUES (${sundayDate}, ${study.url}, ${study.title}, ${JSON.stringify(days)}::jsonb,
@@ -226,6 +249,7 @@ export function startStudyQuizScheduler(): void {
 }
 
 export async function storedStudyQuiz(sundayDate: string): Promise<StudyQuiz | null> {
+  await ensureTable();
   const r = await db.execute(sql`
     SELECT sunday_date, study_url, study_title, quiz, created_at
     FROM study_quizzes WHERE sunday_date = ${sundayDate}`);
