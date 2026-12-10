@@ -19,6 +19,7 @@ import { toast } from "@/hooks/use-toast";
 import { isOnline, osSaysOnline, useOnline } from "@/lib/offline";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { FDD_TODAY_URL, markFddRead, recordReadingsOpened, hasPrayedReadingsToday } from "@/lib/cacReadState";
+import { witnessPrayerUrl, useTodaysWitnessPrayer } from "@/lib/prayerLibrary";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { fixQuoteDirection } from "@/lib/smartQuotes";
 import { AnimatedBackground, lightenable } from "@/components/AnimatedBackground";
@@ -1347,6 +1348,12 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
   // the intercession slideshow's own picker), passed straight into
   // ContemplationTimer's startMinutes.
   const [pauseMinutes, setPauseMinutes] = useState(10);
+  /**
+   * An intercession for the world, offered on the pause — one prayer, rotating
+   * by the day. The pick lives in lib/prayerLibrary because prayer-mode's
+   * pause slide offers the same card and the two have drifted before.
+   */
+  const weeksPrayer = useTodaysWitnessPrayer();
   // Warmed promise for the community-intercession data, so /prayer-mode can open
   // straight onto the first intercession instead of its "Gathering…" loader.
   const intercessionPrefetchRef = useRef<Promise<unknown> | null>(null);
@@ -3929,6 +3936,21 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
                 >
                   🖼️ Practice Visio Divina
                 </button>
+                {/* One of this week's prayers for the world, on the publisher's
+                    own page in the reader — see weeksPrayer above. Absent, not
+                    disabled, when nothing has arrived: offline, or a server
+                    that has not ingested yet, and a dead card on a pause slide
+                    is worse than one card fewer. */}
+                {weeksPrayer && (
+                  <button
+                    type="button"
+                    onClick={() => { openExternal(witnessPrayerUrl(weeksPrayer), { reader: true, back: true }); swellHaptic(); }}
+                    className="w-full rounded-full mt-2.5 transition-opacity hover:opacity-90 active:scale-[0.99]"
+                    style={{ background: "rgba(var(--ot-green, 46,107,64),0.12)", border: "1px solid rgba(var(--ot-sage, 143,175,150),0.3)", color: "var(--oh-ink, #F0EDE6)", fontFamily: "var(--office-font, 'Space Grotesk', sans-serif)", fontSize: 16, fontWeight: 600, padding: 15, cursor: "pointer" }}
+                  >
+                    🕯️ Pray for the World
+                  </button>
+                )}
               </div>
 
               {/* "or continue with office" — full length at the bottom, in a

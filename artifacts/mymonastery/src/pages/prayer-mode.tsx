@@ -14,6 +14,7 @@ import { amenWithLocation } from "@/lib/prayLocation";
 import { findBcpPrayer, localizeBcpPrayer } from "@/lib/bcp-prayers";
 import { triggerAmenFeedback, playOpeningSwell, triggerSubmitFeedback, primeAudio } from "@/lib/amenFeedback";
 import { openExternal, openExternalThenMarkRead } from "@/lib/openExternal";
+import { witnessPrayerUrl, useTodaysWitnessPrayer } from "@/lib/prayerLibrary";
 import { swellHaptic } from "@/lib/swellHaptic";
 import { isNativeShell } from "@/lib/isNativeShell";
 import { clearOfficeReminderNotifications } from "@/lib/officeReminders";
@@ -454,6 +455,10 @@ function SlideContent({
   const [askDays, setAskDays] = useState<number>(3);
   // Selected length (minutes) for the pause slide's contemplation dropdown.
   const [pauseMin, setPauseMin] = useState(10);
+  // One of this week's prayers for the world, for the pause slide's
+  // intercessions card. Unconditional, as a hook must be, and cheap: the query
+  // is shared with every other surface that reads these.
+  const weeksPrayer = useTodaysWitnessPrayer();
   const bcpPrayer = slide.kind === "intercession" ? findBcpPrayer(slide.text) : undefined;
   // Resolve the locale-aware view of the BCP prayer once; the body
   // card below picks `localizedBcp.text` so Spanish readers see the
@@ -746,6 +751,26 @@ function SlideContent({
           >
             📖 Read Scripture Reflection
           </button>
+          {/* One of this week's prayers for the world, on The Episcopal
+              Church's own page in Phoebe's reader (owner, 2026-12-10: "lets
+              put an intercessions card on the pause slides of offices").
+              THE SIBLING OF THIS CARD is on bcp-daily-office's own pause
+              slide, for the surface reached WITHOUT the intercessions handoff;
+              the prayer itself is picked in one place (useTodaysWitnessPrayer)
+              so the two can't offer different ones. Absent, not disabled, when
+              nothing has arrived — offline, or a server that has not ingested
+              yet — because a dead card on a pause slide is worse than one card
+              fewer. */}
+          {weeksPrayer && (
+            <button
+              type="button"
+              onClick={() => { openExternal(witnessPrayerUrl(weeksPrayer), { reader: true, back: true }); swellHaptic(); }}
+              className="w-full rounded-full mt-2.5 transition-opacity hover:opacity-90 active:scale-[0.99]"
+              style={{ background: "rgba(var(--ot-green, 46,107,64),0.12)", border: "1px solid rgba(var(--ot-sage, 143,175,150),0.3)", color: "var(--oh-ink, #F0EDE6)", fontFamily: "var(--office-font, 'Space Grotesk', sans-serif)", fontSize: 16, fontWeight: 600, padding: 15, cursor: "pointer" }}
+            >
+              🕯️ Pray for the World
+            </button>
+          )}
         </div>
 
         {/* "or continue with office" — owner: "have or continue with office

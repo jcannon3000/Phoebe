@@ -175,11 +175,7 @@ export function usePrayerLibrary() {
         text: p.text,
         provenance: ["The Episcopal Church \u00b7 Office of Government Relations", p.week]
           .filter(Boolean).join(" \u00b7 "),
-        // THE TITLE, NOT A SLUG. It is matched against the week's own bold
-        // headings with case and punctuation thrown away, so the two ends
-        // need no shared id — and the id we do hold is the database row's,
-        // which means nothing on the publisher's page.
-        url: `${p.weekUrl}#phoebe-prayer=${encodeURIComponent(p.title)}`,
+        url: witnessPrayerUrl(p),
       });
     }
 
@@ -224,6 +220,53 @@ const WITNESS_RULES: Array<[string, RegExp]> = [
   ["For Families", /\bfamil|children|child\b|school|parents|foster\b/i],
   ["For the Church", /\bchurch|congregation|diocese|parish|bishops?\b/i],
 ];
+
+/**
+ * The publisher's page for one week's prayer, with that prayer named.
+ *
+ * THE TITLE, NOT A SLUG. It is matched against the week's own bold headings
+ * with case and punctuation thrown away (ecPick in readerJS), so the two ends
+ * need no shared id — and the id we do hold is the database row's, which means
+ * nothing on the publisher's page. One place, because the office's pause slide
+ * opens these too and the fragment has to be spelled the same way.
+ */
+export function witnessPrayerUrl(p: { title: string; weekUrl: string }): string {
+  return `${p.weekUrl}#phoebe-prayer=${encodeURIComponent(p.title)}`;
+}
+
+/**
+ * ONE OF THIS WEEK'S PRAYERS FOR THE WORLD — the office's pause offers it.
+ *
+ * Owner, 2026-12-10: "lets put an intercessions card on the pause slides of
+ * offices". The pause stands exactly where the community's intercessions used
+ * to hand off, and for a reader without the prayer-request feature it had been
+ * a silence with nothing named to pray FOR.
+ *
+ * ONE PRAYER, NOT THE WEEK. The week is a page of reading; a pause is a
+ * moment. So this returns a single intercession, opened in the reader the way
+ * the catalogue opens one (witnessPrayerUrl).
+ *
+ * WHICH ONE ROTATES BY THE DAY. A reader who pauses every morning would
+ * otherwise meet the same prayer all week while the others went unread. The
+ * day of the month picks among the newest week's, which is stable WITHIN a
+ * day — leaving the office and coming back offers the same prayer, not a new
+ * one.
+ *
+ * TWO PAUSE SLIDES READ THIS, and that is the point of its living here: the
+ * office renders its own pause (bcp-daily-office) and prayer-mode renders the
+ * one reached through the intercessions handoff. They have drifted before.
+ */
+export function useTodaysWitnessPrayer() {
+  const witness = useWitnessPrayers();
+  return useMemo(() => {
+    const all = witness.data?.prayers ?? [];
+    if (all.length === 0) return null;
+    // Newest first out of the server, so the first row names the newest week.
+    const newest = all.filter((p) => p.week === all[0]!.week);
+    if (newest.length === 0) return null;
+    return newest[new Date().getDate() % newest.length] ?? null;
+  }, [witness.data]);
+}
 
 export function witnessCategory(title: string, text: string): string {
   for (const [category, re] of WITNESS_RULES) if (re.test(title)) return category;
