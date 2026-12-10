@@ -125,7 +125,10 @@ export const TRACKED_REFLECTION_SOURCES = ["cac", "fdd", "ssje", "nouwen", "sojo
 // …and BACK on 2026-10-01 (owner: "lets bring back forward and SSJE" · "put
 // SSJE and Forward back in"): offered again, at the bottom of the lists, and no
 // longer moved off routines (lib/retiredReflections' map is empty).
-export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["grist"]);
+// SOJOURNERS OUT (owner, 2026-12-09: "take out soujourners", then "take out
+// the new substacks and also soujourners"). Not offered anywhere; a card
+// someone already has keeps working.
+export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["grist", "sojo"]);
 export function isTrackedReflectionSource(s: ReflectionSource): boolean {
   return (TRACKED_REFLECTION_SOURCES as readonly string[]).includes(s);
 }

@@ -458,7 +458,6 @@ export default function OfficeSettingsPage() {
           { value: "cac" as const, emoji: "🌅", label: t("office_settings.reflection_cac_label"), sub: t("office_settings.reflection_cac_sub") },
           { value: "fdd" as const, emoji: "📖", label: t("office_settings.reflection_fdd_label"), sub: t("office_settings.reflection_fdd_sub") },
           { value: "ssje" as const, emoji: "✍🏽", label: t("office_settings.reflection_ssje_label"), sub: t("office_settings.reflection_ssje_sub") },
-          { value: "sojo" as const, emoji: "🕊️", label: "Sojourners Daily Devotion", sub: "Verse, voice and prayer of the day" },
           { value: "nouwen" as const, emoji: "😊", label: "Nouwen Daily Devotion", sub: "From the Henri Nouwen Society" },
           { value: "payg" as const, emoji: "🙇🏽", label: "Pray As You Go Daily", sub: "Guided prayer and reflection on scripture" },
           { value: "taizeprayer" as const, emoji: "🌄", label: "Taizé Daily Prayer", sub: "A short prayer from Brother Matthew of Taizé" },

@@ -2,7 +2,7 @@ import { createServer } from "http";
 import app from "./app";
 import { logger } from "./lib/logger";
 import { migrate } from "./lib/migrate";
-import { seedPublications } from "./lib/seedPublications";
+import { retirePublications } from "./lib/retirePublications";
 import { attachWebSocketServer } from "./lib/ws";
 import { startGoalCleanupScheduler } from "./lib/goalCleanup";
 import { startPrayerHeldScanner } from "./lib/prayerHeldScanner";
@@ -38,7 +38,7 @@ if (Number.isNaN(port) || port <= 0) {
 
 migrate()
   .then(() => {
-    void seedPublications();
+    void retirePublications();
 
     const server = createServer(app);
     attachWebSocketServer(server);
