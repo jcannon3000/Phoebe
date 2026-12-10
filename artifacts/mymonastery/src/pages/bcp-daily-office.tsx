@@ -19,7 +19,8 @@ import { toast } from "@/hooks/use-toast";
 import { isOnline, osSaysOnline, useOnline } from "@/lib/offline";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { FDD_TODAY_URL, markFddRead, recordReadingsOpened, hasPrayedReadingsToday } from "@/lib/cacReadState";
-import { witnessPrayerUrl, useTodaysWitnessPrayer } from "@/lib/prayerLibrary";
+import { witnessPrayerEntry, useTodaysWitnessPrayer } from "@/lib/prayerLibrary";
+import { recordPrayed } from "@/lib/prayerHistory";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { fixQuoteDirection } from "@/lib/smartQuotes";
 import { AnimatedBackground, lightenable } from "@/components/AnimatedBackground";
@@ -3944,7 +3945,7 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
                 {weeksPrayer && (
                   <button
                     type="button"
-                    onClick={() => { openExternal(witnessPrayerUrl(weeksPrayer), { reader: true, back: true }); swellHaptic(); }}
+                    onClick={() => { const e = witnessPrayerEntry(weeksPrayer); recordPrayed(e); openExternal(e.url, { reader: true, back: true }); swellHaptic(); }}
                     className="w-full rounded-full mt-2.5 transition-opacity hover:opacity-90 active:scale-[0.99]"
                     style={{ background: "rgba(var(--ot-green, 46,107,64),0.12)", border: "1px solid rgba(var(--ot-sage, 143,175,150),0.3)", color: "var(--oh-ink, #F0EDE6)", fontFamily: "var(--office-font, 'Space Grotesk', sans-serif)", fontSize: 16, fontWeight: 600, padding: 15, cursor: "pointer" }}
                   >

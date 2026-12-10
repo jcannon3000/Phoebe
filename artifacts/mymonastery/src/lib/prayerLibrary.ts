@@ -256,6 +256,25 @@ export function witnessPrayerUrl(p: { title: string; weekUrl: string }): string 
  * office renders its own pause (bcp-daily-office) and prayer-mode renders the
  * one reached through the intercessions handoff. They have drifted before.
  */
+/**
+ * One of the week's prayers as the LIBRARY sees it — same id, same category,
+ * same link as the row in the catalogue.
+ *
+ * The office's pause offers one of these, and a prayer prayed there is a
+ * prayer prayed: without this it would open by one spelling of its id and be
+ * remembered under another, and "prayed most" would quietly disagree with
+ * itself depending on where you had prayed from.
+ */
+export function witnessPrayerEntry(p: { id: number; title: string; text: string; weekUrl: string }) {
+  return {
+    id: `witness_${p.id}`,
+    title: p.title,
+    group: witnessCategory(p.title, p.text),
+    source: "witness" as const,
+    url: witnessPrayerUrl(p),
+  };
+}
+
 export function useTodaysWitnessPrayer() {
   const witness = useWitnessPrayers();
   return useMemo(() => {

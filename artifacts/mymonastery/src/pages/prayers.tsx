@@ -270,9 +270,13 @@ export default function PrayersPage() {
     }];
   });
 
+  // PRAYERS, not "Intercessions" — the name every door into it already uses
+  // (both menu rows, and the back pill out of a category), and the truer one
+  // since the page stopped being the prayer book's intercessions alone and
+  // became the whole library.
   return (
     <MenuHub
-      title="Intercessions"
+      title="Prayers"
       emoji="🙏🏽"
       subtitle={
         loading
