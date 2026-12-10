@@ -1787,7 +1787,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
   const studyCard = {
     key: "study", emoji: studyToday?.emoji ?? "📖", rgb: "120,150,120", done: studyDone, href: studyToday?.href ?? "/study-week",
     title: t("rhythm.card_study", { defaultValue: "Bible Study" }),
-    blurb: studyDone ? kept : (studyToday ? `${studyToday.title}${studyToday.kind === "read" ? " · read" : ""}` : t("rhythm.blurb_study", { defaultValue: "This Sunday's study" })),
+    blurb: studyDone ? kept : (studyToday ? `${studyToday.title}${studyToday.kind === "read" ? " · read, then quiz" : ""}` : t("rhythm.blurb_study", { defaultValue: "This Sunday's study" })),
     cta: studyToday?.kind === "quiz" ? t("rhythm.start_quiz", { defaultValue: "Start" }) : t("rhythm.read", { defaultValue: "Read" }),
     later: false,
   };

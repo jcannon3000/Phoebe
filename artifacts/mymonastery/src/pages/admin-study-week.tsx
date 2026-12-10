@@ -7,7 +7,7 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
 import {
-  dayInfo, stepDateLabel, todaysPlanDay, isStepPast, isQuizLocked, studyHaptic,
+  dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
   useStudyWeek, useStudyStepsDone, questionsFor,
 } from "@/lib/studyWeek";
 
@@ -71,6 +71,46 @@ export default function StudyWeekPage() {
             ⓘ About the study week
           </button>
 
+          {/* THE SCHEDULE AT A GLANCE (owner, 2026-12-10: "then show the
+              schedule on the weekly"): Monday to Saturday, what each day is,
+              ticked once its quiz is done. A day with nothing set says Rest.
+              A tap opens that day, just as its card below does. */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6, margin: "0 0 18px" }}>
+            {[6, 5, 4, 3, 2, 1].map((before) => {
+              const d = plan.days.find((x) => x.before === before) ?? null;
+              const info = d ? dayInfo(sundayDate, d) : null;
+              const isToday = !!d && d.key === today || (!d && before === daysToSunday(sundayDate));
+              const isDone = !!d && done.has(d.key);
+              const short = !d ? "Rest" : d.kind === "saint" ? (d.saint?.name ?? "").split(/\s+(of|and|&|de)\s+|,/)[0]!.split(" ").slice(-1)[0]! : info!.title.split(" ")[0]!;
+              return (
+                <button
+                  key={before}
+                  type="button"
+                  disabled={!d}
+                  onClick={() => {
+                    if (!d) return;
+                    document.getElementById(`study-day-${d.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    studyHaptic("light");
+                  }}
+                  style={{
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "8px 2px",
+                    borderRadius: 12, fontFamily: FONT, cursor: d ? "pointer" : "default", minWidth: 0,
+                    background: isToday ? "rgba(46,107,64,0.32)" : "rgba(9,26,16,0.35)",
+                    border: `1px solid ${isToday ? "rgba(143,175,150,0.7)" : "rgba(46,107,64,0.45)"}`,
+                    color: WARM,
+                  }}
+                >
+                  <span style={{ fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: SAGE, fontWeight: 700 }}>
+                    {stepDateLabel(sundayDate, before).slice(0, 3)}
+                  </span>
+                  <span style={{ fontSize: 18, lineHeight: "22px" }}>{isDone ? "✓" : info?.emoji ?? "·"}</span>
+                  <span style={{ fontSize: 11, lineHeight: "14px", color: d ? WARM : SAGE, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {short}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
           {/* THE WEEK, FROM ITS PLAN (owner, 2026-12-10): up to three saints on
               their own days, the study in the rest — lib/studyWeek. A study
@@ -97,8 +137,8 @@ export default function StudyWeekPage() {
                       : `${study?.wordRef ? `${study.wordRef}, then the study` : "The study"}${d.kind === "both" ? ", then a quiz" : ""}`;
               const tag = isToday ? " · Today" : past && !isDone ? " · Catch up" : "";
               return (
+                <div key={d.key} id={`study-day-${d.key}`}>
                 <PracticeCard
-                  key={d.key}
                   emoji={locked ? "🔒" : info.emoji}
                   title={`${info.day}${tag}`}
                   blurb={`${stepDateLabel(sundayDate, d.before).replace(/^\w+, /, "")} · ${info.title} · ${detail}`}
@@ -127,6 +167,7 @@ export default function StudyWeekPage() {
                     setLocation(info.href);
                   }}
                 />
+                </div>
               );
             })}
           </div>
