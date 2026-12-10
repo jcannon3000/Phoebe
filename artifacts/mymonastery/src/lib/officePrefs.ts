@@ -127,8 +127,9 @@ export const TRACKED_REFLECTION_SOURCES = ["cac", "fdd", "ssje", "nouwen", "sojo
 // longer moved off routines (lib/retiredReflections' map is empty).
 // SOJOURNERS OUT (owner, 2026-12-09: "take out soujourners", then "take out
 // the new substacks and also soujourners"). Not offered anywhere; a card
-// someone already has keeps working.
-export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["grist", "sojo"]);
+// someone already has keeps working. THE AVERAGE EPISCOPALIAN the same way
+// (owner, 2026-12-09: "take average epsicopalian out").
+export const UNOFFERED_REFLECTION_SOURCES: ReadonlySet<string> = new Set(["grist", "sojo", "avgepis"]);
 export function isTrackedReflectionSource(s: ReflectionSource): boolean {
   return (TRACKED_REFLECTION_SOURCES as readonly string[]).includes(s);
 }
