@@ -1266,6 +1266,9 @@ export default function ListeningPage() {
                     * A guest (`noLog`) has no log beat to go to, so they get
                     * the catalogue pill alone, full width, as before.
                     */}
+                  {/* ONE LINE EACH, NO ICONS (owner, 2026-12-10: "We want the pils to be
+                      one line" · "maybe take out the icons" · "maybe just do
+                      Catalouges"). */}
                   <div style={{ display: "flex", justifyContent: "center", gap: 10, width: "100%", maxWidth: 420 }}>
                     <button
                       type="button"
@@ -1273,14 +1276,13 @@ export default function ListeningPage() {
                       className="rounded-full transition-opacity hover:opacity-90 active:scale-[0.99]"
                       style={{
                         ...FROST_CTA, color: WARM, fontFamily: SPACE_GROTESK,
-                        fontSize: 14, fontWeight: 600, padding: "12px 20px", cursor: "pointer",
+                        fontSize: 14, fontWeight: 600, padding: "12px 14px", cursor: "pointer", whiteSpace: "nowrap",
                         display: "flex", alignItems: "center", gap: 8,
                         flex: 1, minWidth: 0, maxWidth: noLog ? 320 : undefined,
                         justifyContent: "center",
                       }}
                     >
-                      <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>♪</span>
-                      Browse catalogues
+                      Catalogues
                     </button>
                     {!noLog && (
                       <button
@@ -1301,12 +1303,11 @@ export default function ListeningPage() {
                         className="rounded-full transition-opacity hover:opacity-90 active:scale-[0.99]"
                         style={{
                           ...FROST_CTA, color: WARM, fontFamily: SPACE_GROTESK,
-                          fontSize: 14, fontWeight: 600, padding: "12px 20px", cursor: "pointer",
+                          fontSize: 14, fontWeight: 600, padding: "12px 14px", cursor: "pointer", whiteSpace: "nowrap",
                           display: "flex", alignItems: "center", gap: 8,
                           flex: 1, minWidth: 0, justifyContent: "center",
                         }}
                       >
-                        <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>✎</span>
                         Choose your own
                       </button>
                     )}

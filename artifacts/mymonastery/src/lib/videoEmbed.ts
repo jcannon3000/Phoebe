@@ -38,11 +38,29 @@ export const WEB_ORIGIN = "https://withphoebe.app";
  */
 export const NATIVE_WATCH_PARAM = "inapp";
 
-/** Can a YouTube iframe initialise on THIS page? See the note above. */
+/**
+ * THE iOS SHELL NOW PLAYS VIDEO INLINE, THROUGH A RELAY (owner, 2026-12-10:
+ * "i still dont see the music option in the contemplation timer starter" ·
+ * "in apps we want videos to play on load").
+ *
+ * The table above still holds for YouTube's own iframe, so on iOS the app
+ * frames public/yt-bridge.html from withphoebe.app and THAT page embeds
+ * YouTube, from a real https origin. components/YouTubePlayer drives it over
+ * postMessage. The server lets only the app's origins frame that one file.
+ */
+export const VIDEO_BRIDGE_URL = `${WEB_ORIGIN}/yt-bridge.html`;
+
+/** Does this page reach YouTube through the relay rather than directly? */
+export function usesVideoBridge(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.location.protocol === "capacitor:";
+}
+
+/** Can a YouTube video play inline on THIS page? See the notes above. */
 export function canEmbedVideoHere(): boolean {
   if (typeof window === "undefined") return false;
   const p = window.location.protocol;
-  return p === "https:" || p === "http:";
+  return p === "https:" || p === "http:" || usesVideoBridge();
 }
 
 /** Is this page itself the one we opened inside the reader? */

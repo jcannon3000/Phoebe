@@ -328,6 +328,16 @@ if (fs.existsSync(frontendDist)) {
       if (filePath.endsWith(".html") || filePath.endsWith("service-worker.js")) {
         res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
       }
+      /*
+       * THE YOUTUBE RELAY IS THE ONE PAGE THE APPS MAY FRAME (2026-12-10).
+       * The iOS app (capacitor://localhost) cannot embed YouTube itself, so it
+       * frames this page, which embeds YouTube from a real https origin — see
+       * mymonastery/public/yt-bridge.html. Every other page keeps SAMEORIGIN.
+       */
+      if (filePath.endsWith("yt-bridge.html")) {
+        res.removeHeader("X-Frame-Options");
+        res.setHeader("Content-Security-Policy", "frame-ancestors 'self' capacitor://localhost https://localhost http://localhost:*");
+      }
     },
   }));
 
