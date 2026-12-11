@@ -44,8 +44,14 @@ export type BibleStudy = {
  * the marker; a browser drops the directive from location.hash, so the reader
  * reads only the part before it.
  */
-export function studyPartUrl(study: BibleStudy, part: StudyPart): string {
-  return `${study.url}#phoebe-part=${part.key}:~:text=${encodeURIComponent(part.anchor)}`;
+/**
+ * `mode` (the study week, owner 2026-12-10): "noq" opens the movement without
+ * its closing questions, read before the quiz; "questions" opens those
+ * questions alone, to sit with after it. The reader does the cutting
+ * (BibleWebViewController studyPick); nothing is copied into Phoebe.
+ */
+export function studyPartUrl(study: BibleStudy, part: StudyPart, mode?: "noq" | "questions"): string {
+  return `${study.url}#phoebe-part=${part.key}${mode ? `&phoebe-${mode}=1` : ""}:~:text=${encodeURIComponent(part.anchor)}`;
 }
 
 /**

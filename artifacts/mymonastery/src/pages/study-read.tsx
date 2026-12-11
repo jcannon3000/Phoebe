@@ -72,14 +72,16 @@ export default function StudyReadPage() {
       // glitches between loading each slide").
       const nextSlide = slides[n + 1];
       const next = nextSlide?.kind === "study" && study && studyPart
-        ? { url: studyPartUrl(study, studyPart), slideLabel: label(n + 1), sectionLabel: PART_TITLE[part] }
+        ? { url: studyPartUrl(study, studyPart, "noq"), slideLabel: label(n + 1), sectionLabel: PART_TITLE[part] }
         : undefined;
       openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: "The Word", next });
     } else if (s.kind === "study" && study && studyPart) {
-      openOfficeReading(studyPartUrl(study, studyPart), { officeTitle, slideLabel: label(n), sectionLabel: PART_TITLE[part] });
+      // Without its questions: those come after the quiz, to sit with.
+      openOfficeReading(studyPartUrl(study, studyPart, "noq"), { officeTitle, slideLabel: label(n), sectionLabel: PART_TITLE[part] });
     } else if (s.kind === "life" && saint) {
       // Forward Movement's own page, as the feast-day card opens it.
-      openOfficeReading(saint.url, { officeTitle, slideLabel: label(n), sectionLabel: "Their life" });
+      // The life alone: their collect is prayed after the quiz.
+      openOfficeReading(`${saint.url}#phoebe-life=1`, { officeTitle, slideLabel: label(n), sectionLabel: "Their life" });
     }
   };
   const goTo = (n: number) => {

@@ -3,7 +3,8 @@ import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { StudyPartKey } from "@/lib/bibleStudy";
+import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
+import { openOfficeReading } from "@/lib/openExternal";
 import {
   markStudyStepDone, PART_TITLE, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
   type QuizQuestion,
@@ -148,6 +149,35 @@ export default function StudyQuizPage() {
   const [checked, setChecked] = useState(false);
   const [finished, setFinished] = useState(false);
   const [score, setScore] = useState<{ earned: number; weekPoints: number } | null>(null);
+  /**
+   * AFTER THE QUIZ, A PRAYER (owner, 2026-12-10: "after the quiz is over,
+   * then show the collect itself just as a prayer" · on the study, "do another
+   * slide of reflection to sit with, and don't have a field, more like a
+   * prayer opportunity"). A saint's day closes on their collect; a study day
+   * on that movement's own questions. Both open in the reader, cut to just
+   * that (BibleWebViewController: phoebe-collect / phoebe-questions).
+   */
+  const [after, setAfter] = useState(false);
+  const { data: study } = useBibleStudy(sundayDate || null);
+  const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
+  const closing: { eyebrow: string; title: string; body: string; cta: string; open: () => void } | null =
+    step?.kind === "saint" && step.saint
+      ? {
+          eyebrow: "A prayer to close",
+          title: `The collect for ${step.saint.name}`,
+          body: "The Church's own prayer for this day. Pray it slowly, aloud if you can.",
+          cta: "Pray the collect",
+          open: () => openOfficeReading(`${step.saint!.url}#phoebe-collect=1`, { officeTitle: "Saint of the Day", slideLabel: "After the quiz", sectionLabel: "Their collect" }),
+        }
+      : study && studyPart
+        ? {
+            eyebrow: "To sit with",
+            title: PART_TITLE[part],
+            body: "A few questions from the study. Nothing to write down: read them slowly, let one stay with you, and bring it to God.",
+            cta: "Open the questions",
+            open: () => openOfficeReading(studyPartUrl(study, studyPart, "questions"), { officeTitle: "Bible Study", slideLabel: "After the quiz", sectionLabel: "To sit with" }),
+          }
+        : null;
   const qc = useQueryClient();
   const order = queue ?? questions.map((_, n) => n);
   const qi = order[pos] ?? 0;
@@ -237,6 +267,28 @@ export default function StudyQuizPage() {
     );
   }
 
+  if (finished && after && closing) {
+    return shell(
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", alignItems: "center", gap: 10, animation: "phoebe-study-after 420ms ease-out 1" }}>
+        <style>{"@keyframes phoebe-study-after{from{opacity:0}to{opacity:1}}"}</style>
+        <span aria-hidden style={{ fontSize: 40 }}>{step?.kind === "saint" ? "🕯️" : "🕊️"}</span>
+        <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "6px 0 0" }}>{closing.eyebrow}</p>
+        <h1 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.2, margin: "4px 0 0", maxWidth: 420 }}>{closing.title}</h1>
+        <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "8px 0 0", maxWidth: 380 }}>{closing.body}</p>
+      </div>,
+      <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
+        <button type="button" onClick={() => { studyHaptic("light"); closing.open(); }}
+          style={{ width: "100%", padding: "16px", marginBottom: 10, borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
+          {closing.cta}
+        </button>
+        <button type="button" onClick={close}
+          style={{ width: "100%", padding: "12px", borderRadius: 16, border: "2px solid rgba(46,107,64,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+          Done
+        </button>
+      </div>,
+    );
+  }
+
   if (finished) {
     return shell(
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 10 }}>
@@ -310,9 +362,9 @@ export default function StudyQuizPage() {
             🏆 Leaderboard
           </button>
         )}
-        <button type="button" onClick={close} className="w-full"
+        <button type="button" onClick={closing ? () => { studyHaptic("light"); setAfter(true); } : close} className="w-full"
           style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
-          Done
+          {closing ? "Continue" : "Done"}
         </button>
       </div>,
     );

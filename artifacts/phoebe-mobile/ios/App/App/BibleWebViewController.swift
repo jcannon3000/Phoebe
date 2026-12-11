@@ -394,6 +394,14 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
       if (isSaint && document.documentElement && /[#&]phoebe-collect\\b/.test(location.hash || '')) {
         document.documentElement.className += ' phoebe-collect-only';
       }
+      /* THE LIFE ALONE — the other errand (owner, 2026-12-10: "on the feast
+         days … don't show the collect before the quiz. Show just the life,
+         then the quiz, then after the quiz is over, then show the collect
+         itself just as a prayer"). The study week's saint day reads the life
+         with this; its collect comes after the quiz, through phoebe-collect. */
+      if (isSaint && document.documentElement && /[#&]phoebe-life\\b/.test(location.hash || '')) {
+        document.documentElement.className += ' phoebe-life-only';
+      }
       /* Sojourners' Verse and Voice — verse, voice and prayer of the day. */
       var isSojo = (h === 'sojo.net' || h.slice(-9) === '.sojo.net');
       /* Substack — any *.substack.com publication (owner, 2026-09-04: "a
@@ -853,11 +861,16 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            it clears, so flatten those, as the Living Church arm does. */
         '[data-phoebe-cleared]{width:auto!important;max-width:none!important;margin-left:0!important;margin-right:0!important;',
         'padding-left:0!important;padding-right:0!important;}',
-        /* …BUT NOT THAT LITTLE (owner, 2026-12-10: "the margins on the bible
-           study are too narrow"): the text's own gutter is 28px a side, the
-           one margin left. Specific enough to beat the rule above even when
-           the article is itself one of the cleared ancestors. */
-        'html body article.single-entry.single-entry{padding-left:28px!important;padding-right:28px!important;}',
+        /* THE SCRIPTURE'S GUTTER, EXACTLY (owner, 2026-12-10: "The margins
+           on the reflections are still not matching the margins on the
+           scripture"). The passage before it is set 20px a side; so is this.
+           The extra width came from INSIDE the article: Kadence wraps the
+           header and content in .entry-content-wrap with its own ~2rem
+           padding, which nothing above reached. Zero it; the article's 20px
+           is the one margin. Specific enough to beat the cleared-ancestor
+           rule when the article is itself one of them. */
+        'html body article.single-entry.single-entry{padding-left:20px!important;padding-right:20px!important;}',
+        'html body article.single-entry .entry-content-wrap.entry-content-wrap{padding:0!important;margin:0!important;}',
         '.single-entry .entry-meta,.single-entry .entry-taxonomies,.single-entry .entry-footer,.single-entry .post-thumbnail,',
         '.single-entry .wp-block-image,.single-entry .wp-block-file,.kt_simple_share_container{display:none!important;}',
         /* The study's own title, as the eyebrow over the movement. */
@@ -1052,6 +1065,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            from the prayer. The second rule, above the copyright, stays. */
         'html.phoebe-collect-only .pray-container .bio{display:none!important;}',
         'html.phoebe-collect-only .pray-container hr:first-of-type{display:none!important;}',
+        /* Life only — the collect goes, and the rule under it. */
+        'html.phoebe-life-only .pray-container ldf-liturgical-document{display:none!important;}',
+        'html.phoebe-life-only .pray-container hr:first-of-type{display:none!important;}',
         'html.phoebe-saint .pray-container em.copyright{display:block!important;font-style:normal!important;font-size:14px!important;',
         'line-height:1.6!important;color:rgba(200,212,192,0.72)!important;}',
         /* WHOSE LIFE THIS IS, over their copyright line (owner, 2026-09-29:
@@ -1498,6 +1514,14 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         var names = { big: ['BIG PICTURE', 'Big Picture'], deeper: ['DEEPER MEANING', 'Deeper Meaning'], invitation: ['INVITATION', 'Invitation'] };
         var want = m ? names[m[1]] : null;
         if (!want) return;
+        /* THE QUESTIONS, LATER (owner, 2026-12-10: "don't have the reflection
+           questions in the reader when they're reading it before the quiz,
+           but then after they finish the quiz, do another slide of reflection
+           to sit with"). Each movement closes on a list of questions. Before
+           the quiz the study week opens it with phoebe-noq (the list hidden);
+           after, with phoebe-questions (only the list, under "To sit with"). */
+        var noQ = /[#&]phoebe-noq\\b/.test(location.hash || '');
+        var onlyQ = /[#&]phoebe-questions\\b/.test(location.hash || '');
         var kids = body.children, start = -1, end = kids.length;
         for (var i = 0; i < kids.length; i++) {
           if (kids[i].tagName !== 'P') continue;
@@ -1510,9 +1534,12 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         if (start < 0) return;
         var head = kids[start];
         head.className += ' phoebe-study-head';
-        head.setAttribute('data-phoebe-title', want[1]);
+        head.setAttribute('data-phoebe-title', onlyQ ? 'To sit with' : want[1]);
         for (var k = 0; k < kids.length; k++) {
-          if (k < start || k >= end) hideForReader(kids[k]);
+          if (k < start || k >= end) { hideForReader(kids[k]); continue; }
+          if (k === start) continue;
+          var isList = kids[k].tagName === 'UL' || kids[k].tagName === 'OL';
+          if ((noQ && isList) || (onlyQ && !isList)) hideForReader(kids[k]);
         }
         body.setAttribute('data-phoebe-study', '1');
         /* The text fragment may already have scrolled to the marker, which
