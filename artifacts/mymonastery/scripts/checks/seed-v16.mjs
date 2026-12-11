@@ -27,8 +27,8 @@ const cases = [
       "phoebe:office:level:evening": "office", "phoebe:home-layout": lay(["nouwen","cobreathe"]) }, true],
   ["a pre-v12 device that added the breath ITSELF keeps it",
     { ...base, "phoebe:guest-seed-version": "11", "phoebe:home-layout": lay(["nouwen","cobreathe"]) }, true],
-  ["an already-v16 device is left entirely alone",
-    { ...base, "phoebe:guest-seed-version": "16", "phoebe:home-layout": lay(["nouwen","cobreathe"]) }, true],
+  ["an already-current (v17) device is left entirely alone",
+    { ...base, "phoebe:guest-seed-version": "17", "phoebe:home-layout": lay(["nouwen","cobreathe"]) }, true],
 ];
 let bad = 0;
 for (const [name, ls, wantBreath] of cases) {

@@ -190,7 +190,9 @@ export const SEED_DEFAULT_FALLBACK: DefaultSeed = {
   // Simple Guided · Henri Nouwen · Examen, plus the feast-day life on the days
   // there is one. Visio Divina, Express Gratitude (owner's own answer, "Take
   // out gratitude") and now Breathing Together are all out.
-  morning: "guided-prayer", evening: "examen", reflection: "nouwen",
+  // v17 (owner, 2026-12-10): Morning Devotion · the study quiz · Nouwen ·
+  // Examen. The study card is in `cards`; guestSeed seeds it too.
+  morning: "devotion", evening: "examen", reflection: "nouwen",
   // THIS SHAPE CANNOT EXPRESS THE WHOLE DEFAULT, which is worth knowing before
   // reading `cards` as the answer. DefaultSeed has no field for a per-side
   // contemplation or for the feast-day card, so guestSeed writes those itself
@@ -198,7 +200,7 @@ export const SEED_DEFAULT_FALLBACK: DefaultSeed = {
   // has correctly been just ["nouwen"] through v12-v15 even while Breathing
   // Together was in the default, because the breath arrived via seedCobreathe
   // and never through here.
-  cards: ["nouwen"], relational: [], silenceMin: 0,
+  cards: ["nouwen", "study"], relational: [], silenceMin: 0,
   slots: {}, version: 0,
 };
 

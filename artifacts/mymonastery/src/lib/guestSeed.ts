@@ -106,7 +106,12 @@ export function predatesSeedStamp(): boolean {
 // something a person adds from Practices. An untouched device that is carrying
 // the breath BECAUSE WE SEEDED IT loses it (see migrateStaleSeed); one that
 // added it itself keeps it, as far as that can be told apart.
-const SEED_VERSION = "16";
+// v17 (owner, 2026-12-10): "have it be morning devotion, the quiz, the Henry
+// Nouwen devotional, and the examine." Morning Devotion replaces Simple Guided
+// in the morning, the study-week card ("study") joins, and the feast-day life
+// leaves — the saint days are part of the study week's own plan now, so the
+// separate card would show the same saint twice.
+const SEED_VERSION = "17";
 // Every (morning, evening) pair this seed has written historically. A device
 // sitting on one of these has an untouched seed. Add to this list, never
 // remove: the whole point is recognizing rules we ourselves wrote.
@@ -120,6 +125,8 @@ const STALE_SEEDS: Array<[string, string]> = [
   // this row they match no stale seed and the migration below never runs for
   // them, so the addition would only ever reach devices installing fresh.
   ["guided-prayer", "ask"],
+  // v17's own pair (Morning Devotion · Examen).
+  ["devotion", "examen"],
   // v8's own pair. Already present as row 2 ("guided-prayer"/"examen"), noted
   // here because v9's migration depends on it: a device seeded fresh on v8 has
   // to match a stale row or the two-newsletter fix never reaches it.
@@ -227,6 +234,13 @@ function seedVisio(opts?: { respectRemoval?: boolean }): void {
  * not list it and must not, or it would strip this card from every default
  * that also carries Forward Day by Day.
  */
+/** THE STUDY WEEK, as part of the default (v17). A layout card like the
+ *  others; it shows only today's day of the week's plan. */
+function seedStudy(opts?: { respectRemoval?: boolean }): void {
+  const { layout, changed } = addHomeCard(readCachedHomeLayout(), "study", opts);
+  if (changed) cacheHomeLayoutLocalOnly(layout);
+}
+
 function seedHagiography(opts?: { respectRemoval?: boolean }): void {
   const { layout, changed } = addHomeCard(readCachedHomeLayout(), "hagiography", opts);
   if (changed) cacheHomeLayoutLocalOnly(layout);
@@ -468,7 +482,8 @@ function migrateStaleSeed(): void {
       for (const side of ["morning", "evening"] as const) {
         if (!getExplicitSideEntry(side)) setSideEntry(side, "read");
       }
-      setSideLevel("morning", "guided-prayer");
+      // v17: Morning Devotion in the morning (was Simple Guided Prayer).
+      setSideLevel("morning", "devotion");
       // THE EXAMEN IN THE EVENING (owner, v8). v7 had left the evening off
       // ("ask") with Visio riding that slot; a device on an untouched pair had
       // no evening opinion of its own to preserve.
@@ -597,7 +612,19 @@ function migrateStaleSeed(): void {
        * keeps. A device that had it before 776611ff still has the key in its
        * layout and is unaffected; one seeded in between gains it.
        */
-      seedHagiography({ respectRemoval: true });
+      // v17: NOT ANY MORE. The study week carries the saint days itself, so
+      // the separate feast card comes off the devices WE gave it to — stamps
+      // 14-16, whose own seed or migration wrote it (same reasoning as the
+      // breath above). Older stamps keep whatever they have.
+      if (seedStamp === "14" || seedStamp === "15" || seedStamp === "16") {
+        const cur = readCachedHomeLayout();
+        if (cur) {
+          const r = removeHomeCard(cur, "hagiography");
+          if (r.changed) cacheHomeLayoutLocalOnly(r.layout);
+        }
+      }
+      // v17: the study week joins, never forced onto a home that removed it.
+      seedStudy({ respectRemoval: true });
       /**
        * VISIO DIVINA AND THE HAGIOGRAPHIES ARE NO LONGER SEEDED — AND NOT
        * TAKEN AWAY EITHER (v12). They were v7's and v11's, and this block used
@@ -742,7 +769,9 @@ export function seedGuestRule(): void {
     for (const side of ["morning", "evening"] as const) {
       if (!getExplicitSideEntry(side)) setSideEntry(side, "read");
     }
-    setSideLevel("morning", "guided-prayer");
+    // v17 (owner, 2026-12-10): Morning Devotion · the study quiz · Nouwen ·
+    // the Examen.
+    setSideLevel("morning", "devotion");
     // THE DEFAULT, v12 (owner, 2026-09-30): "Simple Guided · Breathing Together
     // · Henri Nouwen · Examen". The Examen holds the evening anchor and the
     // Nouwen devotion is the day's word — shown in the routine as "Daily
@@ -759,8 +788,9 @@ export function seedGuestRule(): void {
     // v16: NOT seedCobreathe. Breathing Together was the default's from v12 and
     // again from v15; the owner took it out on 2026-12-07. It is still a
     // practice people can add — it is simply not seeded.
-    // v14: the day's life, on the days there is one.
-    seedHagiography();
+    // v17: the study week (read, then quiz). NOT seedHagiography any more —
+    // the study week's plan already carries the saint days.
+    seedStudy();
     // NOT seedContemplation / seedVisio / seedCobreathe: none is in the default.
     localStorage.setItem(SEED_KEY, todayYmd());
     // Freshly seeded devices are already current — stamp so migrateStaleSeed

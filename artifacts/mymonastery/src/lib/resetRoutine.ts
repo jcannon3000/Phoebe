@@ -35,15 +35,17 @@ const DEFAULT_HIDDEN_MODULES = [
   // evening). seedGuestRule() below writes both into the layout; hiding
   // them here undid the seed on the very next line, so a signed-in reset
   // landed on a home with no newsletter and no Visio — reset ≠ default.
-  "listening", "reading", "walk", "cobreathe", "compline", "noonday", "study",
+  "listening", "reading", "walk", "cobreathe", "compline", "noonday",
   "examen", "ssje", "vts", "prayer-list",
   "ncmp", "podcasts", "contemplation",
-  "icons", "taize", "andrews", "nouwen", "sojo", "grist", "avgepis", "payg", "taizeprayer", "spirituals", "lectio",
+  "icons", "taize", "andrews", "sojo", "grist", "avgepis", "payg", "taizeprayer", "spirituals", "lectio",
   // v8 (2026-09-05): Forward Day by Day is the default's newsletter now, so
   // CAC joins the hidden list and "fdd" stays out of it.
   "cac",
-  // v11 (2026-09-14): NOT "hagiography" — Feast Day Hagiographies are part of
-  // the default, and a key missing from this list comes back visible.
+  // v17 (2026-12-10): NOT "study" and NOT "nouwen" — both are the default
+  // (Nouwen has been since v12; hiding it here made reset ≠ default). And
+  // "hagiography" IS hidden now: the study week carries the saint days.
+  "hagiography",
 ];
 
 /** Every module a rhythm may or may not carry — what an admin-set default is
