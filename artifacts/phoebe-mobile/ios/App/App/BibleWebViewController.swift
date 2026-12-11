@@ -582,7 +582,11 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            .bibletext is nested INSIDE .bible — so every passage read inside
            40px of gutter a side, not 20. The inner box carries none now and
            the outer one sets the measure. */
-        '.bible{max-width:none;margin:0!important;padding:0 18px!important;background:transparent!important;}',
+        /* 20px, not 18 (owner, 2026-12-10: the reflections' margins should match
+           the scripture's, "and other places where that might happen"). Every
+           reader page now sets its text 20px from each edge — measured: oremus,
+           Nouwen, SSJE, FDD, the saint pages, the Bible study. */
+        '.bible{max-width:none;margin:0!important;padding:0 20px!important;background:transparent!important;}',
         '.bibletext{max-width:none;margin:0!important;padding:0!important;background:transparent!important;}',
         /* oremus's poetry indent — p.a1 is `margin-left:2em;text-indent:-1em`,
            a hanging indent built on a 2em gutter. Kept as a hanging indent
@@ -665,10 +669,11 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         'font-size:32px!important;line-height:1.15!important;font-weight:700!important;',
         /* Down off the masthead, and in the same gutter as the text
            (owner: "bring the title down and with left padding"). */
-        'margin:18px 0 16px!important;padding:0 12px!important;color:#F0EDE6!important;}',
+        'margin:18px 0 16px!important;padding:0 20px!important;color:#F0EDE6!important;}',
         'h2.fl-post-feed-title a{color:#F0EDE6!important;text-decoration:none!important;}',
         /* The reflection. */
-        '.fl-post-feed-content{padding:0 12px!important;}',
+        /* 20px, the gutter every reader page shares (was 12). */
+        '.fl-post-feed-content{padding:0 20px!important;}',
         '.fl-post-feed-content,.fl-post-feed-content *{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;}',
         '.fl-post-feed-content p{font-size:20px!important;line-height:1.72!important;',
         'color:#F0EDE6!important;margin:0 0 1.15em!important;}',
@@ -974,7 +979,15 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            deep; the isolate clears the surviving spine, this clears the rest. */
         '.blog-item-inner-wrapper *,article.fdd *,article.node-versevoice *{background-color:transparent!important;}',
         '.blog-item-inner-wrapper,article.fdd,article.node-versevoice{background:transparent!important;',
-        'max-width:none!important;width:auto!important;margin:0!important;padding:0 12px!important;}',
+        'max-width:none!important;width:auto!important;margin:0!important;padding:0 20px!important;}',
+        /* NOUWEN'S GUTTER = THE SCRIPTURE'S (owner, 2026-12-10: "edit the henri
+           nowen devotional margins"). Measured on the live page at 390px: the
+           text sat 35px in — Squarespace's article.h-entry pads 23.4px a side
+           OUTSIDE the wrapper, on top of the 12px above. The article carries
+           none now and the wrapper sets 20px, the same as the study and the
+           saint pages (oremus's .bible is 18px). FDD and Sojourners set their
+           own gutters further down and are unaffected. */
+        'article.h-entry.entry:not(.fdd){padding-left:0!important;padding-right:0!important;margin-left:0!important;margin-right:0!important;max-width:none!important;}',
         /* SOJOURNERS keeps a newsletter signup INSIDE the block worth keeping,
            so the isolate can't reach it — measured: the kept article opens
            with a first-name field, an e-mail field and a fifty-state dropdown
@@ -1260,7 +1273,12 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         '.blog-item-inner-wrapper .sqs-spacer,',
         '.blog-item-inner-wrapper .sqs-block-horizontalrule{display:none!important;}',
       ]).concat([
-        '.phoebe-reader-note{max-width:none;margin:0!important;padding:10px 12px 40px!important;',
+        /* The source note lines up with the text above it: 20px where it sits
+           in an unpadded block (oremus, SSJE), none where it is appended INSIDE
+           a block that already carries the 20px gutter (Nouwen's wrapper, the
+           study's article) — measured 32px there before. */
+        '.blog-item-inner-wrapper .phoebe-reader-note,article.single-entry .phoebe-reader-note{padding-left:0!important;padding-right:0!important;}',
+        '.phoebe-reader-note{max-width:none;margin:0!important;padding:10px 20px 40px!important;',
         'font-size:12px!important;line-height:1.6!important;color:rgba(200,212,192,0.45)!important;}',
         '.phoebe-reader-note a{color:rgba(168,197,160,0.75)!important;text-decoration:underline;}',
         /* The site's name at the very top (owner: "keep the oremus title at
