@@ -12,7 +12,8 @@ import { useSundayCommentaries } from "@/lib/sundayCommentaries";
 import { sundayLectionaryQuery, type SundayLectionary as Sunday, type SundayTrack as Track } from "@/lib/sundayLectionary";
 import { useBibleStudy, hasStudy, studyPartUrl } from "@/lib/bibleStudy";
 import { openExternalThenMarkRead } from "@/lib/openExternal";
-import { markStudyStepDone, useStudyStepsDone } from "@/lib/studyWeek";
+import { markStudyStepDone, useStudyStepsDone, useStudyWeek, questionsFor, isQuizLocked } from "@/lib/studyWeek";
+import { useAuth } from "@/hooks/useAuth";
 
 /**
  * /this-sunday — under Learn (owner, 2026-09-04): "a menu option that says
@@ -124,6 +125,20 @@ export default function ThisSundayPage() {
   const { data: study } = useBibleStudy(studyDate);
   const studyParts = hasStudy(study) ? (study?.parts ?? []) : [];
   const studyDone = useStudyStepsDone(studyDate);
+  /**
+   * "TAKE QUIZ" AT THE FOOT OF THE READER (owner, 2026-12-12: "we click big
+   * picture, then the reader comes up. At the bottom of the reader … a button
+   * that says take quiz"). Offered when that movement's quiz is written and
+   * its day has come — the same lock the Daily Quizzes keep.
+   */
+  const week = useStudyWeek(studyDate);
+  const { user } = useAuth();
+  const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
+  const quizFor = (part: string): { label: string; run: () => void } | undefined => {
+    const step = week.plan?.days.find((d) => (d.kind === "quiz" || d.kind === "both") && d.part === part);
+    if (!studyDate || !step || !questionsFor(week, step).length || isQuizLocked(studyDate, step, isAdmin)) return undefined;
+    return { label: "Take quiz", run: () => setLocation(`/study-quiz?date=${studyDate}&part=${part}`) };
+  };
   const readingsLine = chosen
     ? [chosen.ot, chosen.psalm, chosen.nt, chosen.gospel].filter(Boolean).join(" · ")
     : (savedSunday?.readings ?? "");
@@ -274,7 +289,7 @@ export default function ThisSundayPage() {
                       if (!study) return;
                       openExternalThenMarkRead(studyPartUrl(study, p, undefined, true), () => {
                         if (studyDate) markStudyStepDone(studyDate, `${p.key}-read`);
-                      }, { reader: true });
+                      }, { reader: true, action: quizFor(p.key) });
                     }}
                     pulseOnLoad={false}
                   />

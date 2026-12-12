@@ -52,6 +52,7 @@ import { usePrayerListEnabled } from "@/hooks/usePrayerRequests";
 import { useGroupFeatures } from "@/hooks/useGroupFeatures";
 import { waitingLabel, markTaizeRead, markAndrewsRead } from "@/lib/taizeInbox";
 import { usePreviousIssues, usePreviousIssuesFor } from "@/hooks/usePreviousIssues";
+import { feastQuizAction } from "@/lib/saintsCourse";
 
 /** The card's emoji per source — the same ones the Reflections menu uses, so
  *  a reflection looks like itself wherever it appears. */
@@ -1430,7 +1431,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     key: "hagiography", emoji: "📜", rgb: "150,130,175", done: hagiographyDone,
     onClick: () => {
       if (!hagiographyUrl) return;
-      openExternalThenMarkRead(hagiographyUrl, () => markHagiographyRead(), { reader: true });
+      openExternalThenMarkRead(hagiographyUrl, () => markHagiographyRead(), { reader: true, action: feastQuizAction(hagiographyUrl, navigate) });
     },
     onUnlog: () => unmarkHagiographyToday(),
     title: hagiographyName ?? t("rhythm.card_hagiography", { defaultValue: "Lives of the Saints" }),
@@ -2489,7 +2490,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
       emoji: "📜",
       rgb: "150,130,175",
       done: true,
-      onClick: () => openExternalThenMarkRead(hagiographyUrl, () => markHagiographyRead(), { reader: true }),
+      onClick: () => openExternalThenMarkRead(hagiographyUrl, () => markHagiographyRead(), { reader: true, action: feastQuizAction(hagiographyUrl, navigate) }),
       onUnlog: () => unmarkHagiographyToday(),
       title: hagiographyName ?? t("rhythm.card_hagiography", { defaultValue: "Lives of the Saints" }),
       blurb: kept,

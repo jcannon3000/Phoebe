@@ -2373,6 +2373,15 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      *  OpenOpts.back. Only consulted on the article (lightChrome) path, which
      *  is already "one button and nothing else". */
     var backChrome = false
+    /**
+     * A BUTTON AT THE FOOT OF THE PAGE that ends the reading and says what
+     * comes next (owner, 2026-12-12: "At the bottom of the reader, why don't
+     * we have a button that says take quiz? … same thing on feast"). Tapping
+     * it closes the reader with dismissAction "action"; the app reads that
+     * from phoebe:browserfinished and goes on. nil = no button.
+     */
+    var bottomActionTitle: String?
+    private var bottomActionButton: UIButton?
 
     /** Set the moment the reader pans the page — see scrollToDeepLinkedWork.
      *  Sticky, deliberately: checking `isDragging` only at the instant a retry
@@ -2500,6 +2509,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        defer { buildBottomAction() }
         // Dark chrome to match the app. Forcing .dark also makes the web
         // content report prefers-color-scheme: dark, so dark-capable sites
         // render dark too.
@@ -3705,6 +3715,38 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
 
     // ── Actions ───────────────────────────────────────────────────────────
     @objc private func close() { dismiss(animated: true) }
+    @objc private func closeWithAction() {
+        dismissAction = "action"
+        dismiss(animated: true)
+    }
+    /** See bottomActionTitle. A filled capsule floating over the page's foot; the page scrolls clear of it. */
+    private func buildBottomAction() {
+        guard let title = bottomActionTitle, !title.isEmpty, !officeChrome, bottomActionButton == nil else { return }
+        let b = UIButton(type: .system)
+        b.translatesAutoresizingMaskIntoConstraints = false
+        b.setTitle(title, for: .normal)
+        b.titleLabel?.font = .systemFont(ofSize: 17, weight: .bold)
+        b.setTitleColor(UIColor(red: 0x0B / 255, green: 0x24 / 255, blue: 0x14 / 255, alpha: 1), for: .normal)
+        b.backgroundColor = UIColor(red: 0x7F / 255, green: 0xC4 / 255, blue: 0x8A / 255, alpha: 1)
+        b.layer.cornerRadius = 26
+        b.layer.shadowColor = UIColor.black.cgColor
+        b.layer.shadowOpacity = 0.25
+        b.layer.shadowRadius = 10
+        b.layer.shadowOffset = CGSize(width: 0, height: 4)
+        b.contentEdgeInsets = UIEdgeInsets(top: 0, left: 28, bottom: 0, right: 28)
+        b.accessibilityLabel = title
+        b.addTarget(self, action: #selector(closeWithAction), for: .touchUpInside)
+        view.addSubview(b)
+        NSLayoutConstraint.activate([
+            b.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            b.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -14),
+            b.heightAnchor.constraint(equalToConstant: 52),
+            b.widthAnchor.constraint(greaterThanOrEqualToConstant: 200),
+        ])
+        bottomActionButton = b
+        webView.scrollView.contentInset.bottom += 80
+        webView.scrollView.verticalScrollIndicatorInsets.bottom += 80
+    }
     /** The track page's LEFT button: leave, and say it was Back — so the app
      *  returns to the catalogue to pick another, and logs nothing. */
     @objc private func closeAsBack() {
@@ -4471,6 +4513,8 @@ final class BibleBrowser: NSObject {
         onOfficeNext: (() -> Void)? = nil,
         onOfficeDisplaySettings: (() -> Void)? = nil,
         onOpenReaderView: ((URL) -> Void)? = nil,
+        /// See BibleWebViewController.bottomActionTitle.
+        bottomAction: String? = nil,
         /// False on the one retry a mid-dismissal earns, so it cannot loop.
         retryOnDismissal: Bool = true,
     ) -> Bool {
@@ -4530,7 +4574,7 @@ final class BibleBrowser: NSObject {
                     snapshotVeilImage: snapshotVeilImage,
                     onOfficePrev: onOfficePrev, onOfficeNext: onOfficeNext,
                     onOfficeDisplaySettings: onOfficeDisplaySettings,
-                    onOpenReaderView: onOpenReaderView, retryOnDismissal: false,
+                    onOpenReaderView: onOpenReaderView, bottomAction: bottomAction, retryOnDismissal: false,
                 )
             }
             if let coordinator = leaving.transitionCoordinator {
@@ -4582,6 +4626,7 @@ final class BibleBrowser: NSObject {
         vc.onOfficeAdvancedInPlace = onOfficeAdvancedInPlace
         vc.onOfficeDisplaySettings = onOfficeDisplaySettings
         vc.onOpenReaderView = onOpenReaderView
+        vc.bottomActionTitle = bottomAction
         vc.onJournal = onJournal
         vc.onDismiss = onDismiss
         vc.onDismissAction = onDismissAction

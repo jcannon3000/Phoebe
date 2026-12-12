@@ -5,6 +5,8 @@ import { markHagiographyRead } from "@/lib/cacReadState";
 import { format } from "date-fns";
 import { getDay, readLesserFeastsPref } from "@/lib/liturgical";
 import type { LiturgicalColor, LiturgicalDay } from "@/lib/liturgical";
+import { feastQuizAction } from "@/lib/saintsCourse";
+import { useLocation } from "wouter";
 
 // Map a liturgical color to the CSS color we paint on the accent
 // dot. Kept muted — the dot is a small cue, not a banner.
@@ -144,6 +146,7 @@ export function LiturgicalDateHeader({
     || day.rank === "holy_day"
     || !!day.commemoration;
   const feastUrl = isCommemoration ? forwardMovementFeastUrl() : null;
+  const [, setLocation] = useLocation();
 
   return (
     <>
@@ -168,7 +171,7 @@ export function LiturgicalDateHeader({
             // (owner, 2026-09-12: "if someone opens the hagiography from the
             // feast day title, put that in done as if they completed that
             // practice") — the same read-gated mark the card uses.
-            onClick={() => openExternalThenMarkRead(feastUrl, () => markHagiographyRead(), { reader: true })}
+            onClick={() => openExternalThenMarkRead(feastUrl, () => markHagiographyRead(), { reader: true, action: feastQuizAction(feastUrl, setLocation) })}
             aria-label={`${secondary} — read the life and collect`}
             style={{
               color: "rgba(200,212,192,0.6)",

@@ -32,6 +32,7 @@ import {
 } from "@/lib/cacReadState";
 import type { TrackedReflection } from "@/lib/cacReadState";
 import { DAILY_REFLECTIONS, MARK_REFLECTION_READ, openDailyReflection } from "@/lib/dailyReflections";
+import { feastQuizAction } from "@/lib/saintsCourse";
 
 /**
  * /menu/newsletters — the newsletters: Daily or Weekly first, then, inside
@@ -249,7 +250,7 @@ export default function MenuNewslettersPage() {
       ...(managing ? { about: "The life of the saint, on days the calendar keeps one · Forward Movement" } : {}),
       followed: on("hagiography"), done: !!hagiographyUrl && hasReadHagiographyToday(),
       open: () => {
-        if (hagiographyUrl) openExternalThenMarkRead(hagiographyUrl, () => markHagiographyRead(), { reader: true });
+        if (hagiographyUrl) openExternalThenMarkRead(hagiographyUrl, () => markHagiographyRead(), { reader: true, action: feastQuizAction(hagiographyUrl, setLocation) });
         else setLocation("/saints");
       },
     }] : []),

@@ -410,6 +410,16 @@ export function HomeLearnSection() {
   const saintsTotal = (saintsUnits ?? []).reduce((n, u) => n + u.lessons.length, 0);
   const saintsCount = (saintsUnits ?? []).reduce((n, u) => n + u.lessons.filter((l) => saintsDone.has(l.slug)).length, 0);
   const saintsNext = nextLesson(saintsUnits, saintsDone);
+  /**
+   * ITS MODULE, NOT THE WHOLE COURSE (owner, 2026-12-12: "cards on the home
+   * screen that shows what's next, like their module progress, kind of like
+   * with the spiritual journey"). The unit the next lesson is in: its number
+   * and name, the lesson up next, and how far through that unit they are.
+   */
+  const saintsUnitIdx = (saintsUnits ?? []).findIndex((u) => u.lessons.some((l) => l.slug === saintsNext?.slug));
+  const saintsUnit = saintsUnitIdx >= 0 ? saintsUnits![saintsUnitIdx]! : null;
+  const unitDone = saintsUnit ? saintsUnit.lessons.filter((l) => saintsDone.has(l.slug)).length : saintsCount;
+  const unitTotal = saintsUnit ? saintsUnit.lessons.length : saintsTotal;
   const onHome = cards.filter((c) => !isCourseHiddenFromHome(c.courseId));
   const show = selectHomeCourses(onHome, WAY_OF_LOVE.id, courseOfferedSince(WAY_OF_LOVE.id));
   // The never-started offer starts its 14-day clock the first time it is
@@ -463,10 +473,10 @@ export function HomeLearnSection() {
               <div className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="truncate text-[10.5px] font-semibold uppercase tracking-widest leading-[14px]" style={{ color: "rgba(143,175,150,0.7)", fontFamily: FONT }}>
-                    {saintsCount > 0 ? "Continue" : "Start course"} · {COURSE_NAME}
+                    {saintsCount > 0 ? "Continue" : "Start course"} · {COURSE_NAME}{saintsUnit ? ` · Unit ${saintsUnitIdx + 1}` : ""}
                   </p>
                   <p className="truncate text-[15px] font-semibold mt-0.5 leading-5" style={{ color: WARM, fontFamily: FONT }}>
-                    {saintsNext ? `Next: ${saintsNext.name}` : "Every lesson done"}
+                    {saintsUnit && saintsNext ? `${saintsUnit.title} · ${saintsNext.name}` : "Every lesson done"}
                   </p>
                 </div>
                 <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full" style={{ background: "#23492F", color: WARM }} aria-hidden>
@@ -475,10 +485,10 @@ export function HomeLearnSection() {
               </div>
               <div className="mt-2.5 flex items-center gap-2.5">
                 <div className="h-1 flex-1 overflow-hidden rounded-full" style={{ background: "rgba(200,212,192,0.12)" }}>
-                  <div className="h-full rounded-full" style={{ width: `${Math.round((saintsCount / saintsTotal) * 100)}%`, background: "linear-gradient(90deg,#23492F,#4EA96C)" }} />
+                  <div className="h-full rounded-full" style={{ width: `${Math.round((unitDone / Math.max(1, unitTotal)) * 100)}%`, background: "linear-gradient(90deg,#23492F,#4EA96C)" }} />
                 </div>
                 <span className="text-[11px] leading-4 flex-shrink-0" style={{ color: SAGE, fontFamily: FONT }}>
-                  {saintsCount} of {saintsTotal}
+                  {unitDone} of {unitTotal}
                 </span>
               </div>
             </button>

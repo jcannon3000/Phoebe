@@ -142,6 +142,8 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
         let officeTitle = call.getString("officeTitle")
         let officeSlideLabel = call.getString("slideLabel")
         let officeSectionLabel = call.getString("sectionLabel")
+        // A "Take quiz" button at the foot of the page — BibleWebViewController.bottomActionTitle.
+        let bottomAction = call.getString("bottomAction")
         // Earlier issues for the reader's "Previous" menu — [{title, url}],
         // newest first; anything malformed is simply left out.
         let previousIssues: [(title: String, url: URL)] = (call.getArray("previous") ?? []).compactMap { raw in
@@ -270,7 +272,8 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
                         onOfficePrev: onOfficePrev,
                         onOfficeNext: onOfficeNext,
                         onOfficeDisplaySettings: onOfficeDisplaySettings,
-                        onOpenReaderView: onOpenReaderView
+                        onOpenReaderView: onOpenReaderView,
+                        bottomAction: bottomAction
                     )
                     // Whether a reader is actually on screen — the web decides what to
                     // say when it is not (audit, 2026-09-19).
@@ -300,7 +303,8 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
                 onOfficePrev: onOfficePrev,
                 onOfficeNext: onOfficeNext,
                 onOfficeDisplaySettings: onOfficeDisplaySettings,
-                onOpenReaderView: onOpenReaderView
+                onOpenReaderView: onOpenReaderView,
+                bottomAction: bottomAction
             )
             // Whether a reader is actually on screen — the web decides what to
             // say when it is not (audit, 2026-09-19).

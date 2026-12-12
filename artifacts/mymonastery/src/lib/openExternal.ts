@@ -23,6 +23,7 @@ type PhoebeNative = {
       sectionLabel?: string;
       previous?: { title: string; url: string }[];
       next?: { url: string; slideLabel?: string; sectionLabel?: string };
+      bottomAction?: string;
     },
   ) => Promise<void>;
   preloadInAppBrowser?: (url: string) => Promise<void>;
@@ -76,6 +77,14 @@ type OpenOpts = {
    * otherwise: one button, top left, and nothing else.
    */
   back?: boolean;
+  /**
+   * A BUTTON AT THE FOOT OF THE READER (owner, 2026-12-12: "At the bottom of
+   * the reader, why don't we have a button that says take quiz?"). Tapping it
+   * closes the reader — the read is marked as on any close — and then runs
+   * `run`. Native iOS only (BibleWebViewController.bottomActionTitle);
+   * elsewhere there is no button and nothing runs.
+   */
+  action?: { label: string; run: () => void };
   /**
    * LEAVE THE APP ENTIRELY — the system browser, not Phoebe's in-app one.
    *
@@ -225,7 +234,7 @@ export function openExternalThenMarkRead(
   // that was the "newsletter dot flips at tap time" bug.
   if (native?.isNative?.() && native?.openInAppBrowser) {
     cancelPendingRead();
-    void native.openInAppBrowser(url, { lightChrome: !!opts?.reader, backChrome: !!opts?.back, ...(opts?.savedHtml ? { savedHtml: opts.savedHtml } : {}), ...(opts?.previous?.length ? { previous: opts.previous } : {}) });
+    void native.openInAppBrowser(url, { lightChrome: !!opts?.reader, backChrome: !!opts?.back, ...(opts?.action ? { bottomAction: opts.action.label } : {}), ...(opts?.savedHtml ? { savedHtml: opts.savedHtml } : {}), ...(opts?.previous?.length ? { previous: opts.previous } : {}) });
     // Marks read when the browser closes — the finished event. (The 2026-09-04
     // scroll-tracking outcome — "count only when scrolled to the end", a
     // Continue bar for a partial read — was removed 2026-09-05, owner: "take
@@ -270,9 +279,10 @@ export function openExternalThenMarkRead(
       window.clearTimeout(timer);
       if (pendingRead?.cancel === cancel) pendingRead = null;
     };
-    const onDone = () => {
+    const onDone = (e: Event) => {
       cancel();
       markRead(Date.now() - openedAt);
+      if ((e as CustomEvent<{ action?: string }>).detail?.action === "action") opts?.action?.run();
     };
     const timer = window.setTimeout(cancel, PENDING_READ_MAX_MS);
     pendingRead = { cancel };

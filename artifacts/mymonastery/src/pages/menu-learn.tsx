@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useCacLibrary } from "@/hooks/useCacLibrary";
 import { useCacCourses, useShowCourses, courseCompletion } from "@/lib/cacCourses";
 import { seasonCardLines } from "@/components/HomeLearnSection";
+import { useSaintsCourse, useLessonsDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 // Courses — the guided courses, as their own menu category (the drawer's
 // Courses row and /menu's Courses group both land here). Open to everyone,
@@ -79,12 +80,32 @@ export default function MenuLearnPage() {
     return [...byShow.values()];
   }, [cacData]);
   const online = useOnline();
+  const saintsCourse = useSaintsCourse();
+  const saintsLessonsDone = useLessonsDone();
+  const saintsAll = (saintsCourse.data?.units ?? []).flatMap((u) => u.lessons);
+  const saintsTotal = saintsAll.length;
+  const saintsDoneCount = saintsAll.length ? saintsAll.filter((l) => saintsLessonsDone.has(l.slug)).length : saintsLessonsDone.size;
   return (
     <MenuHub
       title="Learn"
       emoji="🎓"
       subtitle="Guided courses in the life of prayer."
       groups={[
+        {
+          // THE SAINTS COURSE (owner, 2026-12-12: "have this new Saints
+          // course be under learn") — first, as the one course read rather
+          // than played. lib/saintsCourse.
+          header: "Read and answer",
+          items: [{
+            emoji: "😇",
+            label: COURSE_NAME,
+            sub: saintsDoneCount > 0
+              ? `${saintsDoneCount} of ${saintsTotal || 277} lessons · a life, then four questions`
+              : "From Mary and the apostles to today · a life, then four questions",
+            muted: !online,
+            onClick: () => go(COURSE_PATH),
+          }],
+        },
         {
           /**
            * OFFLINE NOTHING HERE PLAYS (owner, 2026-09-06: "same thing with

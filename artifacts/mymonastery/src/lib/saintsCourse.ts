@@ -102,3 +102,18 @@ export function isLessonOpen(unit: CourseUnit, index: number, done: Set<string>)
 
 export const lessonHref = (slug: string): string => `/study-read?lesson=${encodeURIComponent(slug)}`;
 export const COURSE_PATH = "/saints-course";
+
+/**
+ * TAKE THE QUIZ FROM THE FEAST'S OWN PAGE (owner, 2026-12-12: "When you go
+ * just through the typical feast, have a thing at the bottom that says take
+ * quiz"). The day's Forward Movement page is a course lesson, so its quiz is
+ * that lesson's: the reader's foot button goes straight to it, and finishing
+ * it counts the lesson done on the path too. The few calendar days that are
+ * anniversaries rather than lives aren't lessons, and get no button.
+ */
+const NOT_LESSONS = new Set(["independence-day", "first-bcp", "samuel-seabury", "barbara-harris"]);
+export function feastQuizAction(feastUrl: string | null | undefined, go: (href: string) => void): { label: string; run: () => void } | undefined {
+  const slug = /prayer\.forwardmovement\.org\/calendar\/([a-z0-9-]+)/.exec(feastUrl ?? "")?.[1];
+  if (!slug || NOT_LESSONS.has(slug)) return undefined;
+  return { label: "Take quiz", run: () => go(`/study-quiz?lesson=${encodeURIComponent(slug)}`) };
+}
