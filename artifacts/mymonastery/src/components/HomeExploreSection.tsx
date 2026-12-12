@@ -11,6 +11,7 @@ import { HomePracticesTicker } from "@/components/HomePracticesTicker";
 import { HomeSaintsTicker } from "@/components/HomeSaintsTicker";
 import { HomeReflectionsTicker } from "@/components/HomeReflectionsTicker";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
+import { OPEN_MENU_EVENT } from "@/components/layout";
 
 export function HomeExploreSection() {
   /**
@@ -30,6 +31,20 @@ export function HomeExploreSection() {
         <HomePracticesTicker bare />
         <HomeReflectionsTicker />
         <HomeSaintsTicker bare />
+      </div>
+      {/* MENU, as a pill under the rows (owner, 2026-12-12: "just kind of like
+          how the About is that little pill, do a menu button just in the same
+          way"). The About pill's own look; opens the same side menu as the
+          header's Menu pill, through Layout's OPEN_MENU_EVENT. */}
+      <div className="flex justify-center mt-4">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(OPEN_MENU_EVENT))}
+          className="text-[12px] rounded-full px-4 py-1.5 transition-opacity active:opacity-70"
+          style={{ color: "rgba(143,175,150,0.8)", background: "rgba(46,107,64,0.10)", border: "1px solid rgba(46,107,64,0.22)", fontFamily: "'Space Grotesk', sans-serif", cursor: "pointer" }}
+        >
+          Menu
+        </button>
       </div>
     </div>
   );

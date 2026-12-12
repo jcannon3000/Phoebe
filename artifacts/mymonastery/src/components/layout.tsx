@@ -32,6 +32,9 @@ import { hasReadCacToday, hasReadFddToday, hasReadSsjeToday } from "@/lib/cacRea
 import { sortCardsByLearnedOrder, dayGroupFor } from "@/lib/practiceOrderLearning";
 import { useRhythmState } from "@/hooks/useRhythmState";
 
+/** Fire on window to open the side menu from anywhere. */
+export const OPEN_MENU_EVENT = "phoebe:open-menu";
+
 // ─── Drawer building blocks ─────────────────────────────────────────────────
 
 // A tappable menu row — a standalone link, or a child inside a section.
@@ -1550,6 +1553,13 @@ export function Layout({ children, bgPhoto, bgOpacity = 0.4, chromeless = false,
   // full-app prayer features).
   const { isGuest } = useGuestMode();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Anything on a page can open the side menu (the home's Menu pill under
+  // Explore, owner 2026-12-12) without owning the drawer's state.
+  useEffect(() => {
+    const open = () => { playOpeningSwell(0); setDrawerOpen(true); };
+    window.addEventListener(OPEN_MENU_EVENT, open);
+    return () => window.removeEventListener(OPEN_MENU_EVENT, open);
+  }, []);
   const { t } = useTranslation();
   // Beta testers get the "Way of Love" header pill (opens the progress
   // drawer) in place of the "Prayer list" pill; everyone else keeps Prayer

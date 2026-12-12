@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
+import { PhoebeLessonCard, usePhoebeLesson } from "@/components/PhoebeLessonCard";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { Play } from "lucide-react";
@@ -397,6 +398,9 @@ export function HomeLearnSection() {
    * 2026-11-22). `useInViewOnce` attaches on the node instead of on mount.
    */
   const [rootRef, inView] = useInViewOnce();
+  // Today's Daily Quiz, offered with Phoebe at the top of Learn (owner,
+  // 2026-12-12) — see PhoebeLessonCard for when. A hook, so above the returns.
+  const lesson = usePhoebeLesson();
   const onHome = cards.filter((c) => !isCourseHiddenFromHome(c.courseId));
   const show = selectHomeCourses(onHome, WAY_OF_LOVE.id, courseOfferedSince(WAY_OF_LOVE.id));
   // The never-started offer starts its 14-day clock the first time it is
@@ -408,7 +412,7 @@ export function HomeLearnSection() {
     if (offeringWol) markCourseOffered(WAY_OF_LOVE.id);
   }, [offeringWol]);
   if (beforeRoutine) return null;
-  if (show.length === 0) return null;
+  if (show.length === 0 && !lesson) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
   // card a beat behind. Held hidden until the SECTION scrolls into view (it sits
@@ -434,6 +438,11 @@ export function HomeLearnSection() {
       {/* One compositing layer for the whole list, like the home's Next and
           Done lists, so every card shares one origin. */}
       <div className="space-y-3" style={{ willChange: "transform" }}>
+        {lesson && (
+          <motion.div {...enterUp(1)}>
+            <PhoebeLessonCard lesson={lesson} />
+          </motion.div>
+        )}
         {show.map((c, cardIdx) => {
           /**
            * THE OLD CARD, BACK (owner, 2026-09-19: "I actually like the old
@@ -446,7 +455,7 @@ export function HomeLearnSection() {
            */
           const pct = Math.round((c.done / Math.max(1, c.total)) * 100);
           return (
-            <motion.div key={c.key} {...enterUp(cardIdx + 1)}>
+            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0))}>
             {/* FrostRing, not blur + border on the button (owner, 2026-09-15:
                 "the ui is having the animation issues on the cards"). The
                 app-wide index.css rules turned that into a 1.5px border under
