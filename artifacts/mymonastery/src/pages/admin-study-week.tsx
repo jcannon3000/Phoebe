@@ -297,7 +297,7 @@ function Leaderboard({ sundayDate }: { sundayDate: string }) {
   );
 }
 
-function Board({ g }: { g: GroupBoard }) {
+export function Board({ g }: { g: GroupBoard }) {
   const medal = (rank: number, points: number) => (points > 0 && rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank));
   // THE BOARD OPENS ITS GROUP (owner, 2026-12-12: "When I click on the group
   // of a leaderboard card, it should open the group"). slug = the group's id.

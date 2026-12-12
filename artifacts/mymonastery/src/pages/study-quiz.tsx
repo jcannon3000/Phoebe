@@ -6,12 +6,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { openOfficeReading } from "@/lib/openExternal";
 import {
-  REVIEW_DAY, REVIEW_TITLE, reviewQuestions,
+  REVIEW_DAY, REVIEW_TITLE, reviewQuestions, useStudyLeaderboard,
   markStudyStepDone, PART_TITLE, CARD_NAME, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
   recordQuizDay, quizStreak,
   type QuizQuestion,
 } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
+import { Board } from "@/pages/admin-study-week";
 import { useQuizGroupsVisible } from "@/lib/appSettings";
 import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
@@ -134,6 +135,9 @@ export default function StudyQuizPage() {
   const [finished, setFinished] = useState(false);
   const [score, setScore] = useState<{ earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number } | null>(null);
   const boardVisible = useQuizGroupsVisible();
+  const [endPage, setEndPage] = useState(0);
+  // The groups' boards for the third closing slide — fetched once finished.
+  const endBoard = useStudyLeaderboard(sundayDate || null, boardVisible && !lessonSlug && !!user && finished);
   const [streak, setStreak] = useState(0);
   /**
    * AFTER THE QUIZ, A PRAYER (owner, 2026-12-10: "after the quiz is over,
@@ -304,8 +308,29 @@ export default function StudyQuizPage() {
   }
 
   if (finished) {
+    /**
+     * THREE SLIDES, NOT ONE (owner, 2026-12-12, with a screenshot: "the final
+     * slide has a lot … split it into 2 slides. First, the one that is
+     * relevant to this quiz, and then the next one, and then maybe even show
+     * the leaderboard of their group on a third. If they're in one. If they're
+     * not in a group, don't show it").
+     *   1. This quiz: Phoebe, the points, the bonuses, each answer.
+     *   2. The week: the streak, this week's points, this week's quizzes.
+     *   3. Their quiz groups' boards — only when they're in one.
+     * A slide with nothing on it is left out; the last one's button is the
+     * old Continue / Done.
+     */
+    const showWeekStrip = !!step && quizDays.findIndex((d) => d.key === step.key) > 0;
+    const weekSlide = streak > 0 || showWeekStrip || (!!score && !lessonSlug);
+    const boards = boardVisible && !lessonSlug ? (endBoard.data?.groups ?? []) : [];
+    const endSlides: Array<"result" | "week" | "board"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : [])];
+    const at = Math.min(endPage, endSlides.length - 1);
+    const which = endSlides[at];
+    const last = at === endSlides.length - 1;
     return shell(
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 10 }}>
+      <div key={which} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 10, animation: "phoebe-end-fade 320ms ease both" }}>
+        <style>{"@keyframes phoebe-end-fade{from{opacity:0}to{opacity:1}}"}</style>
+        {which === "result" && (<>
         {/* THE CLOSING SLIDE (owner, 2026-12-10: "have a closing slide
             showing how many they got right"). */}
         <img
@@ -339,9 +364,6 @@ export default function StudyQuizPage() {
             <p style={{ fontSize: 19, fontWeight: 600, margin: "4px 0 0" }}>
               {right === graded ? "Every one right the first time" : `${right} of ${graded} right the first time`}
             </p>
-            {score && !lessonSlug && (
-              <p style={{ fontSize: 15, color: SAGE, margin: "4px 0 0" }}>{score.weekPoints} this week</p>
-            )}
             <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
               {marks.map((m, n) => (
                 <div key={n} aria-label={m === 2 ? "Right first time, 2 points" : m === 1 ? "Right on the second try, 1 point" : "Missed"} style={{
@@ -355,6 +377,16 @@ export default function StudyQuizPage() {
             </p>
           </>
         )}
+        </>)}
+        {which === "week" && (<>
+            {score && !lessonSlug && (
+              <>
+                <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: 0 }}>This week</p>
+                <div style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "6px 0 4px", letterSpacing: "-0.02em" }}>
+                  {score.weekPoints}<span style={{ color: SAGE, fontWeight: 600, fontSize: 26 }}> {score.weekPoints === 1 ? "point" : "points"}</span>
+                </div>
+              </>
+            )}
         {/* THE STREAK (owner, 2026-12-12: "a streak of how many days … with a
             kind of fire emoji"). lib/studyWeek quizStreak. */}
         {streak > 0 && (
@@ -395,17 +427,20 @@ export default function StudyQuizPage() {
             </div>
           </div>
         )}
+        </>)}
+        {which === "board" && (
+          <div style={{ width: "100%", maxWidth: 440, textAlign: "left", display: "flex", flexDirection: "column", gap: 14 }}>
+            <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: 0, textAlign: "center" }}>🏆 Your {boards.length === 1 ? "group" : "groups"} this week</p>
+            {boards.map((g) => <Board key={g.slug} g={g} />)}
+          </div>
+        )}
       </div>,
       <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
-        {score && boardVisible && (
-          <button type="button" onClick={() => { studyHaptic("light"); setLocation("/study-week#leaderboard"); }}
-            style={{ width: "100%", padding: "12px", marginBottom: 10, borderRadius: 16, border: "2px solid rgba(46,107,64,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
-            🏆 Leaderboard
-          </button>
-        )}
-        <button type="button" onClick={closing ? () => { studyHaptic("light"); setAfter(true); } : close} className="w-full"
+        <button type="button"
+          onClick={!last ? () => { studyHaptic("light"); setEndPage(at + 1); } : closing ? () => { studyHaptic("light"); setAfter(true); } : close}
+          className="w-full"
           style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
-          {closing ? "Continue" : "Done"}
+          {!last || closing ? "Continue" : "Done"}
         </button>
       </div>,
     );

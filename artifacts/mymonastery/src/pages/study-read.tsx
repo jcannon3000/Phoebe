@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
-import { openOfficeReading } from "@/lib/openExternal";
+import { openOfficeReading, preloadExternal } from "@/lib/openExternal";
+import { RouteFallback } from "@/components/RouteFallback";
 import { markStudyStepDone, PART_TITLE, CARD_NAME, studyHaptic, useStudyWeek, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
 import { useAuth } from "@/hooks/useAuth";
-import { useSaintsCourse, findLesson, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
+import { useSaintsCourse, findLesson, useLessonQuiz, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -105,14 +106,56 @@ export default function StudyReadPage() {
       openOfficeReading(`${saint.url}#phoebe-life=1`, { officeTitle, slideLabel: label(n), sectionLabel: isFeast ? "The feast" : "Their life" });
     }
   };
+  /**
+   * NOTHING FLASHES BETWEEN THE SLIDE AND THE READER (owner, 2026-12-12: "when
+   * you click it, it flashes blank, then it flashes back the current screen
+   * while it's loading the next one. Just go to a splash screen so it
+   * covers"). On the phone, opening a reading puts the leaf splash over this
+   * page first, so what shows under the reader while it slides up, and for a
+   * moment after it closes, is the splash, not a slide fading in. Lifted a
+   * beat after the reader closes, unless another reading is opening.
+   */
+  const [covering, setCovering] = useState(false);
+  const uncover = useRef<number | null>(null);
+  const isNative = typeof window !== "undefined" && !!(window as unknown as { PhoebeNative?: { openInAppBrowser?: unknown } }).PhoebeNative?.openInAppBrowser;
+  useEffect(() => {
+    const onClosed = () => {
+      if (uncover.current) window.clearTimeout(uncover.current);
+      uncover.current = window.setTimeout(() => setCovering(false), 450);
+    };
+    window.addEventListener("phoebe:browserfinished", onClosed);
+    return () => { window.removeEventListener("phoebe:browserfinished", onClosed); if (uncover.current) window.clearTimeout(uncover.current); };
+  }, []);
   const goTo = (n: number) => {
     // Past the last reading: straight on to the quiz.
-    if (n >= total) { finish(); return; }
+    if (n >= total) { if (isNative) setCovering(true); finish(); return; }
     const t = Math.max(0, Math.min(total - 1, n));
     if (t !== iRef.current) studyHaptic("light");
+    if (isNative && slides[t]?.kind !== "intro") {
+      if (uncover.current) { window.clearTimeout(uncover.current); uncover.current = null; }
+      setCovering(true);
+    }
     setI(t);
     openFor(t);
   };
+
+  /**
+   * READY BEFORE IT'S ASKED FOR (owner, 2026-12-12: "while someone's on that
+   * first page, load the next slide, and if there's 2 slides, if it's the
+   * Bible study, load that so that there doesn't need to be loading"). From
+   * the first slide: every reading this run will open is warmed in the
+   * native reader (preloadExternal, with the same URL strings openFor uses,
+   * since a warm view is matched by URL), the quiz page's code is fetched,
+   * and its questions are asked for (a course lesson's are written on first
+   * open, the slow part).
+   */
+  useLessonQuiz(lessonSlug);
+  useEffect(() => { void import("./study-quiz"); }, []);
+  useEffect(() => {
+    if (isLife) { if (saint?.url) preloadExternal(`${saint.url}#phoebe-life=1`); return; }
+    if (wordUrl) preloadExternal(wordUrl);
+    if (study && studyPart) preloadExternal(studyPartUrl(study, studyPart, "noq"));
+  }, [isLife, saint?.url, wordUrl, study, studyPart]);
 
   // The reader's own Back / Next pill.
   const iRef = useRef(i);
@@ -176,7 +219,9 @@ export default function StudyReadPage() {
     ? `Today the Church remembers ${saint?.name ?? "a saint"}. First you'll read about their life. ${quizLine} We'll close by praying their collect.`
     : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`;
   let body: string | null = null;
-  let action: { label: string; onClick: () => void } | null = { label: "Begin", onClick: () => goTo(1) };
+  // No Begin on the first slide (owner, 2026-12-12: "we don't need the begin
+  // button. We already have next").
+  let action: { label: string; onClick: () => void } | null = null;
   if (slide.kind === "word") {
     eyebrow = "The scripture";
     title = wordRef ?? "";
@@ -196,6 +241,7 @@ export default function StudyReadPage() {
 
   return (
     <div style={{ minHeight: "var(--app-dvh)", background: "radial-gradient(120% 80% at 50% 0%, #163a24 0%, #091A10 60%)", color: WARM, fontFamily: FONT, display: "flex", flexDirection: "column" }}>
+      {covering && <div style={{ position: "fixed", inset: 0, zIndex: 80 }}><RouteFallback /></div>}
       <div style={{ display: "flex", justifyContent: "flex-end", padding: "calc(var(--safe-top, env(safe-area-inset-top)) + 14px) 18px 0" }}>
         <button
           type="button"
