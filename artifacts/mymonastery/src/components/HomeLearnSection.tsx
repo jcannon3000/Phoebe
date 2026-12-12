@@ -15,9 +15,10 @@
 // counted from the day it was first offered. See selectHomeCourses and
 // courseProgress.ts (COURSE_HOME_STALE_MS).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
+import { useInViewOnce } from "@/hooks/useInViewOnce";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { Play } from "lucide-react";
@@ -39,7 +40,6 @@ import {
   videoLabel,
   type CourseIndex,
 } from "@/lib/spiritualJourney";
-import { BCP_VIDEOS, BCP_VIDEOS_INDEX } from "@/lib/bcpVideos";
 import { WAY_OF_LOVE, WOL_LESSONS, WOL_TOTAL } from "@/lib/wayOfLoveCourse";
 import { useCacCourses, useShowCourses, courseCompletion } from "@/lib/cacCourses";
 import { useCacLibrary } from "@/hooks/useCacLibrary";
@@ -197,10 +197,6 @@ export function HomeLearnSection() {
   const [, setLocation] = useLocation();
   const centering = useCourseProgress(CENTERING_PRAYER.id);
   const journey = useCourseProgress(SPIRITUAL_JOURNEY.id);
-  // The prayer-book videos, same as the two above: a course half-watched
-  // belongs on the home (the third place a course must be wired — see
-  // project_interior_castle_audiobook).
-  const bcpVideos = useCourseProgress(BCP_VIDEOS.id);
   const wol = useCourseProgress(WAY_OF_LOVE.id);
   /**
    * RE-RENDER ON ANY COURSE'S PROGRESS (owner, 2026-09-14: "when someone is
@@ -255,9 +251,9 @@ export function HomeLearnSection() {
    * on their home whatever they are holding.
    */
   {
-    // 📖 the prayer book — the same book the offices are prayed from — FIRST of
-    // the video series, as on the Learn page (owner, 2026-10-26).
-    cards.push({ ...videoCourseCard(BCP_VIDEOS, "\u{1F4D6}", BCP_VIDEOS_INDEX, "/bcp-videos", bcpVideos), updatedAt: snapshotProgress(BCP_VIDEOS.id).updatedAt ?? 0 });
+    // NO GOSPEL SIMPLICITY (owner, 2026-12-12: "Let's take out the Gospel
+    // Simplicity series from the Learn") — no card here either, so a
+    // part-watched series can't bring it back onto the home.
     // 🧘🏽 the sit itself, 🧭 a journey — neither a cross.
     cards.push({ ...videoCourseCard(CENTERING_PRAYER, "\u{1F9D8}\u{1F3FD}", CENTERING_INDEX, "/centering-prayer", centering), updatedAt: snapshotProgress(CENTERING_PRAYER.id).updatedAt ?? 0 });
     cards.push({ ...videoCourseCard(SPIRITUAL_JOURNEY, "\u{1F9ED}", JOURNEY_INDEX, "/journey", journey), updatedAt: snapshotProgress(SPIRITUAL_JOURNEY.id).updatedAt ?? 0 });
@@ -379,7 +375,7 @@ export function HomeLearnSection() {
   // itself carries no meaning.
   void hiddenTick;
   /**
-   * BOTH HOOKS ABOVE THE EARLY RETURN.
+   * THE VIEWPORT GATE, ABOVE THE EARLY RETURN — AND IT MUST SURVIVE IT.
    *
    * `useRef` and `useInView` used to sit AFTER `if (show.length === 0) return
    * null;` — so the moment `show` flips from non-empty to empty (a course
@@ -390,10 +386,17 @@ export function HomeLearnSection() {
    * `courseProgress.ts`'s snapshot re-read — so backgrounding and reopening
    * the app, on the HOME SCREEN, could take the whole app down.
    *
-   * Hooks now run unconditionally; the early return moves below them.
+   * Hooks now run unconditionally; the early return moves below them. But
+   * moving the hook up is only half of it: framer-motion's `useInView`
+   * attaches its observer ONCE, at mount, and bails when the ref is still
+   * null — which it is on every render this component returns null from. The
+   * podcast courses arrive from `useShowCourses`, an ASYNC fetch, so a
+   * started Bishop Curry season had no card on the first render and a stuck
+   * `inView === false` on every render after it: the band mounted at opacity
+   * 0 and left ~180px of blank ground between Done and Explore (owner,
+   * 2026-11-22). `useInViewOnce` attaches on the node instead of on mount.
    */
-  const rootRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(rootRef, { once: true, amount: 0.25 });
+  const [rootRef, inView] = useInViewOnce();
   const onHome = cards.filter((c) => !isCourseHiddenFromHome(c.courseId));
   const show = selectHomeCourses(onHome, WAY_OF_LOVE.id, courseOfferedSince(WAY_OF_LOVE.id));
   // The never-started offer starts its 14-day clock the first time it is
