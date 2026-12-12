@@ -974,6 +974,38 @@ a:active,
 [style*="backdrop-filter: blur(22px)"][style*="border"]:not([aria-hidden="true"]):not([style*="position"]):not(.fixed):not(.absolute):not(.sticky):not(.relative) { position: relative; }
 [style*="backdrop-filter: blur(22px)"][style*="border"]:not([aria-hidden="true"])::before { content: ""; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; pointer-events: none; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); -webkit-mask-image: -webkit-radial-gradient(white, black); }
 
+/* ── …AND THE STROKE IS DRAWN ABOVE THE FROST, APP-WIDE ───────────────────────
+   Owner, 2026-12-12: "There's a lot of other pages that have shimmies on them.
+   I love the menus. Look through all those."
+
+   The rules above moved each bordered box's blur onto a ::before at z -1. But
+   a z -1 child still paints ABOVE its parent's own border (the parent is the
+   stacking context; its border goes down first), and once an entrance ends
+   WebKit re-rasterises that blur layer at a fractional offset with its bounds
+   rounded outward, so it eats part of the stroke: a top edge here, a bottom
+   there, different card to card. That is the shimmy. The home's cards, the
+   menus (FrostRing) and the customizer ([data-frost-ring]) were fixed by
+   drawing the stroke on a layer ABOVE the frost; this does the same for the
+   ~120 inline sites everywhere else, without editing any of them:
+
+   · the box's own border is painted with a transparent border-image, so it
+     takes the same room (layout unchanged) but draws nothing. Its
+     border-color is still computed, so…
+   · …an ::after at z 1 over the border box inherits the width, style and
+     colour of every side, and draws it there. A selected row's colour change
+     (inline) or its border-color transition comes through, frame by frame.
+   · A box that clips (overflow hidden) would clip a ring on its border, so
+     there the ring sits just inside instead.
+
+   Fields (input/select/textarea) have no ::after; they keep their own border.
+   The customizer's [data-frost-ring] rules are more specific and win there.
+   See reference_card_border_no_blur. */
+[style*="backdrop-filter: blur("][style*="border"]:not([aria-hidden="true"]):not(input):not(select):not(textarea):not(img) { border-image: linear-gradient(transparent, transparent) 1 !important; }
+[style*="backdrop-filter: blur("][style*="border"]:not([aria-hidden="true"]):not(input):not(select):not(textarea):not(img):not([style*="position"]):not(.fixed):not(.absolute):not(.sticky):not(.relative) { position: relative; }
+[style*="backdrop-filter: blur("][style*="border"]:not([aria-hidden="true"]):not(input):not(select):not(textarea):not(img)::after { content: ""; position: absolute; inset: -1.5px; z-index: 1; pointer-events: none; border-radius: inherit; border-width: inherit; border-style: inherit; border-color: inherit; border-image: none; }
+[style*="backdrop-filter: blur("][style*="border"][style*="overflow: hidden"]:not([aria-hidden="true"])::after,
+[style*="backdrop-filter: blur("][style*="border"].overflow-hidden:not([aria-hidden="true"])::after { inset: 0; }
+
 /* THE CUSTOMIZER'S RING, PAINTED ABOVE ITS FROST (owner audit, 2026-09-14:
    "audit the cards in the customizer to make sure they aren't having the
    same issue the home cards were having" — they were: measured at device
