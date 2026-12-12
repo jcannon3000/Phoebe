@@ -33,7 +33,7 @@ import { ecFetchText, TtlCache } from "./ecPage";
 import { SAINTS_BY_DAY } from "./saintsByDay.generated";
 import { askOpenAi } from "../routes/routine-interview";
 import {
-  cleanQuestion, usesShould, questionText, runsOf, borrowedRun, comingSundayYmd,
+  cleanQuestion, settleQuestions, usesShould, questionText, runsOf, borrowedRun, comingSundayYmd,
   QUIZ_LENGTH, STUDY_QUIZ_MODEL, type QuizQuestion,
 } from "./studyQuiz";
 import type { StudyPartKey } from "./bibleStudy";
@@ -189,12 +189,20 @@ export async function storedSaintQuiz(sundayDate: string): Promise<StoredSaints 
   const parse = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
   return {
     saints: (parse(row["saints"]) ?? []) as WeekSaint[],
-    days: (parse(row["quiz"]) ?? {}) as Record<string, QuizQuestion[]>,
+    days: Object.fromEntries(Object.entries((parse(row["quiz"]) ?? {}) as Record<string, QuizQuestion[]>)
+      .map(([k, qs]) => [k, Array.isArray(qs) ? settleQuestions(qs) : qs])),
     createdAt: new Date(row["created_at"] as string).toISOString(),
   };
 }
 
 const SAINT_SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each quiz follows the life of one saint the Episcopal Church remembers that day, and checks that the reader understood what they just read. The readers are thoughtful adults, so make the questions a little demanding: ask WHY something they did mattered, how one part of their life led to another, or what their witness shows about faith — not only a date or a place. Wrong options must be plausible to someone who skimmed. Never trivia, never trick questions, never shaming.
+
+ANSWERABLE ONLY BY READING. Someone who knows Christianity in general but has not read this text must NOT be able to pick the answer. So:
+- Ask about what is particular to THIS life or feast: a decision, a turning point, a person, a place, a work, a cause and its effect, as this text tells it.
+- Every option must sound equally good. Never make the right one the only devout, generous or faith-filled option while the wrong ones are selfish, worldly or cynical: all three are admirable, true-sounding things a saint might have done or believed, and only the text tells them apart (use what someone else in the church's history did, or a different part of this life put in the wrong place).
+- Options alike in length, tone and grammar, so none stands out.
+- In the blank, the missing word is a specific detail from the text (a name, place, office, work or number), and the other three bank words are the same kind of thing.
+- True/false: about half are false, made false by changing one specific detail (who, where, which, what came first), never by turning a virtue into a vice.
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the text. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own words. Names, places, titles of books and well-known terms are fine.
 

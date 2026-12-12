@@ -1300,7 +1300,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            in an unpadded block (oremus, SSJE), none where it is appended INSIDE
            a block that already carries the 20px gutter (Nouwen's wrapper, the
            study's article) — measured 32px there before. */
-        '.blog-item-inner-wrapper .phoebe-reader-note,article.single-entry .phoebe-reader-note{padding-left:0!important;padding-right:0!important;}',
+        '.blog-item-inner-wrapper .phoebe-reader-note,article.single-entry .phoebe-reader-note,html.phoebe-saint .pray-container .phoebe-saint-shown{padding-left:0!important;padding-right:0!important;}',
         '.phoebe-reader-note{max-width:none;margin:0!important;padding:10px 20px 40px!important;',
         'font-size:12px!important;line-height:1.6!important;color:rgba(200,212,192,0.45)!important;}',
         '.phoebe-reader-note a{color:rgba(168,197,160,0.75)!important;text-decoration:underline;}',
@@ -1462,7 +1462,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         note.className = 'phoebe-reader-note';
         note.innerHTML = 'Shown in Phoebe\\u2019s web browser reader view. Written and published by ' +
           '<a href="' + location.href + '">' + who + '</a>' +
-          ' \\u2014 Phoebe only changes how it looks on this screen. Tap Standard for their page.';
+          '; Phoebe only changes how it looks on this screen.';
         post.appendChild(note);
         taizeAbout(post);
         ecAbout(post);
@@ -1753,20 +1753,16 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         eyebrow.className = 'phoebe-reader-note phoebe-saint-credit';
         eyebrow.textContent = 'From Forward Movement';
         cp.parentNode.insertBefore(eyebrow, cp);
-        /* Under their copyright, whose view this is (owner, 2026-12-12: "it
-           needs to say under the forward thing that is shown in phoebe
-           through reader view"). The same line the other publishers' notes
-           open with; a note, so Standard view takes it off too. */
-        var shown = document.createElement('p');
-        shown.className = 'phoebe-reader-note phoebe-saint-shown';
-        /* "web browser reader view" (owner, 2026-12-12: "Do shown in
-           Phoebe's web browser reader view"), and ONE look: every property
-           set here, so the line reads the same whether the life was opened
-           from the home's card or from a Daily Quiz (owner: "not the same as
-           you did for when you just go from the home screen"). */
-        shown.textContent = 'Shown in Phoebe’s web browser reader view.';
-        shown.style.cssText = 'display:block!important;padding:0!important;margin:12px 0 0!important;font-size:13px!important;line-height:1.45!important;font-style:normal!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;color:inherit!important;opacity:0.7!important;';
-        cp.parentNode.insertBefore(shown, cp.nextSibling);
+        /* Under their copyright, THE OREMUS NOTE (owner, 2026-12-12: "have
+           the shown in phoebe view on the feasts and studies be like it is
+           for oremus"): the same .phoebe-reader-note block, type and link,
+           and the same sentence shape as credit() and sourceNote(). */
+        var note = document.createElement('div');
+        note.className = 'phoebe-reader-note phoebe-saint-shown';
+        note.innerHTML = 'Shown in Phoebe\\u2019s web browser reader view. Written and published by ' +
+          '<a href="' + location.href + '">Forward Movement</a>' +
+          ', under the copyright above; Phoebe only changes how it looks on this screen.';
+        cp.parentNode.insertBefore(note, cp.nextSibling);
       }
 
       /**

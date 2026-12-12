@@ -78,6 +78,48 @@ function str(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
 }
 
+/**
+ * THE RIGHT ANSWER IS NOT ALWAYS FIRST (owner, 2026-12-12: "these questions
+ * are a little too easy on the feasts, im getting them all right without
+ * reading them"). The model puts the right option first and the blank's word
+ * first in its bank almost every time — every stored saint question checked
+ * that day had answer 0 — so tapping the top choice won without reading.
+ *
+ * Applied where stored quizzes are READ (storedStudyQuiz, storedSaintQuiz,
+ * storedLessonQuiz), so what is served and what is graded are the same
+ * order, and every quiz already written is fixed with no rewrite. Seeded by
+ * the question's own words: everyone sees the same order, every time.
+ */
+export function settleQuestions(qs: QuizQuestion[]): QuizQuestion[] {
+  return qs.map(settleQuestion);
+}
+function seedOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function seededOrder(n: number, seed: number): number[] {
+  const order = Array.from({ length: n }, (_, i) => i);
+  let s = seed || 1;
+  for (let i = n - 1; i > 0; i--) {
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+    const j = s % (i + 1);
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
+}
+function settleQuestion(q: QuizQuestion): QuizQuestion {
+  if (q.type === "choice") {
+    const order = seededOrder(q.options.length, seedOf(q.prompt));
+    return { ...q, options: order.map((i) => q.options[i]!), answer: order.indexOf(q.answer) };
+  }
+  if (q.type === "blank") {
+    const order = seededOrder(q.bank.length, seedOf(q.before + q.after));
+    return { ...q, bank: order.map((i) => q.bank[i]!) };
+  }
+  return q;
+}
+
 export function cleanQuestion(v: any): QuizQuestion | null {
   if (!v || typeof v !== "object") return null;
   if (v.type === "choice") {
@@ -289,7 +331,8 @@ export async function storedStudyQuiz(sundayDate: string): Promise<StudyQuiz | n
     FROM study_quizzes WHERE sunday_date = ${sundayDate}`);
   const row = (r.rows as Array<Record<string, unknown>>)[0];
   if (!row) return null;
-  const days = (typeof row["quiz"] === "string" ? JSON.parse(row["quiz"] as string) : row["quiz"]) as Record<StudyPartKey, QuizQuestion[]>;
+  const raw = (typeof row["quiz"] === "string" ? JSON.parse(row["quiz"] as string) : row["quiz"]) as Record<StudyPartKey, QuizQuestion[]>;
+  const days = Object.fromEntries(Object.entries(raw).map(([k, qs]) => [k, Array.isArray(qs) ? settleQuestions(qs) : qs])) as Record<StudyPartKey, QuizQuestion[]>;
   return {
     sundayDate: String(row["sunday_date"]),
     studyUrl: String(row["study_url"]),

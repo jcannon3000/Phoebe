@@ -19,7 +19,7 @@ import { db } from "@workspace/db";
 import { askOpenAi } from "../routes/routine-interview";
 import { kalendar, bioText, FM_ROOT } from "./studyWeekPlan";
 import {
-  cleanQuestion, usesShould, questionText, runsOf, borrowedRun, QUIZ_LENGTH, STUDY_QUIZ_MODEL, type QuizQuestion,
+  cleanQuestion, settleQuestions, usesShould, questionText, runsOf, borrowedRun, QUIZ_LENGTH, STUDY_QUIZ_MODEL, type QuizQuestion,
 } from "./studyQuiz";
 import { SAINTS_COURSE, LESSON_NAME } from "./saintsCourse.data";
 import { logger } from "./logger";
@@ -50,6 +50,24 @@ function ensureTable(): Promise<void> {
   return tableReady;
 }
 
+/**
+ * WHICH PROMPT WROTE IT. "+v2" = the read-it-to-answer-it prompt (owner,
+ * 2026-12-12: "too easy … im getting them all right without reading them").
+ * A lesson written before it is rewritten ONCE, the next time anyone opens
+ * it, and the new set is then everyone's; if that rewrite fails the old set
+ * is served rather than nothing.
+ */
+const PROMPT_TAG = "+v2";
+const modelTag = () => `${STUDY_QUIZ_MODEL}${PROMPT_TAG}`;
+
+async function lessonRow(slug: string): Promise<{ qs: QuizQuestion[]; current: boolean } | null> {
+  const qs = await storedLessonQuiz(slug);
+  if (!qs) return null;
+  const r = await db.execute(sql`SELECT model FROM saint_course_quizzes WHERE slug = ${slug}`);
+  const model = String((r.rows as Array<Record<string, unknown>>)[0]?.["model"] ?? "");
+  return { qs, current: model.endsWith(PROMPT_TAG) };
+}
+
 export async function storedLessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
   await ensureTable();
   const r = await db.execute(sql`SELECT quiz FROM saint_course_quizzes WHERE slug = ${slug}`);
@@ -57,10 +75,17 @@ export async function storedLessonQuiz(slug: string): Promise<QuizQuestion[] | n
   if (!row) return null;
   const v = row["quiz"];
   const qs = (typeof v === "string" ? JSON.parse(v) : v) as QuizQuestion[];
-  return Array.isArray(qs) ? qs : null;
+  return Array.isArray(qs) ? settleQuestions(qs) : null;
 }
 
 const COURSE_SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each quiz follows one entry in the Episcopal Church's calendar — usually the life of a saint, sometimes a feast of the church year (then the quiz is about the feast's story and meaning) — and checks that the reader understood what they just read. The readers are thoughtful adults, so make the questions a little demanding: ask WHY something mattered, how one part of the story led to another, or what it shows about faith — not only a date or a place. Wrong options must be plausible to someone who skimmed. Never trivia, never trick questions, never shaming.
+
+ANSWERABLE ONLY BY READING. Someone who knows Christianity in general but has not read this text must NOT be able to pick the answer. So:
+- Ask about what is particular to THIS life or feast: a decision, a turning point, a person, a place, a work, a cause and its effect, as this text tells it.
+- Every option must sound equally good. Never make the right one the only devout, generous or faith-filled option while the wrong ones are selfish, worldly or cynical: all three are admirable, true-sounding things a saint might have done or believed, and only the text tells them apart (use what someone else in the church's history did, or a different part of this life put in the wrong place).
+- Options alike in length, tone and grammar, so none stands out.
+- In the blank, the missing word is a specific detail from the text (a name, place, office, work or number), and the other three bank words are the same kind of thing.
+- True/false: about half are false, made false by changing one specific detail (who, where, which, what came first), never by turning a virtue into a vice.
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the text. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own words. Names, places, titles of books and well-known terms are fine.
 
@@ -95,8 +120,9 @@ async function writeLessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
     await ensureTable();
     await db.execute(sql`
       INSERT INTO saint_course_quizzes (slug, quiz, model)
-      VALUES (${slug}, ${JSON.stringify(keep)}::jsonb, ${STUDY_QUIZ_MODEL})
-      ON CONFLICT (slug) DO NOTHING`);
+      VALUES (${slug}, ${JSON.stringify(keep)}::jsonb, ${modelTag()})
+      ON CONFLICT (slug) DO UPDATE SET quiz = EXCLUDED.quiz, model = EXCLUDED.model
+      WHERE NOT (saint_course_quizzes.model LIKE ${"%" + PROMPT_TAG})`);
     return (await storedLessonQuiz(slug)) ?? keep;
   }
   return null;
@@ -109,14 +135,15 @@ const RETRY_MS = 10 * 60 * 1000;
 /** A lesson's questions: stored, or written now (once) — null if they can't be had yet. */
 export async function lessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
   if (!isCourseSlug(slug)) return null;
-  const stored = await storedLessonQuiz(slug);
-  if (stored) return stored;
-  if (Date.now() - (failedAt.get(slug) ?? 0) < RETRY_MS) return null;
+  const row = await lessonRow(slug);
+  if (row?.current) return row.qs;
+  const stored = row?.qs ?? null;
+  if (Date.now() - (failedAt.get(slug) ?? 0) < RETRY_MS) return stored;
   let p = inFlight.get(slug);
   if (!p) {
     p = writeLessonQuiz(slug)
       .catch((err) => { logger.warn({ slug, err: err instanceof Error ? err.message : String(err) }, "[saints-course] write failed"); return null; })
-      .then((qs) => { if (!qs) failedAt.set(slug, Date.now()); return qs; })
+      .then((qs) => { if (!qs) failedAt.set(slug, Date.now()); return qs ?? stored; })
       .finally(() => inFlight.delete(slug));
     inFlight.set(slug, p);
   }
