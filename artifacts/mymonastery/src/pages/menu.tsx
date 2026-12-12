@@ -11,6 +11,7 @@ import { useGuestMode } from "@/hooks/useGuestMode";
 import { usePrayerListEnabled } from "@/hooks/usePrayerRequests";
 import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
 import { sundayLectionaryQuery } from "@/lib/sundayLectionary";
+import { useLeagues } from "@/lib/leagues";
 import { shouldOfferWidget } from "@/lib/widgetPresence";
 import { useTranslation } from "react-i18next";
 
@@ -57,6 +58,12 @@ export default function MenuPage() {
     queryFn: () => apiRequest("GET", "/api/prayer-feeds/mine"),
     enabled: !!user && !officesOnly,
   });
+  // GROUPS THAT KEEP SCORE (owner, 2026-12-12) — a row for the app's admins
+  // (who start them) and for anyone already in one (a friend who joined by a
+  // private link, a device user included). Nobody else sees it: there is
+  // nothing for them to open until someone sends them a link.
+  const leaguesQ = useLeagues(!!user);
+  const showGroups = !!user && (leaguesQ.data?.canCreate === true || (leaguesQ.data?.leagues.length ?? 0) > 0);
   const isCommunityAdmin = (groupsData?.groups ?? []).some(
     (g) => g.myRole === "admin" || g.myRole === "hidden_admin",
   );
@@ -163,6 +170,7 @@ export default function MenuPage() {
     // Events only when a community has them switched on (owner, 2026-09-05).
     if (hasEventsGroup) explore.items.push({ emoji: "📅", label: t("menu.events", { defaultValue: "Events" }), sub: t("menu.events_sub", { defaultValue: "Services, gatherings & practices" }), onClick: () => go("/events") });
   }
+  if (showGroups) explore.items.push({ emoji: "🏆", label: "Groups", sub: "Keep score together, with a winner each week", onClick: () => go("/groups") });
   explore.items.push({ emoji: "📚", label: t("menu.resources"), sub: t("menu.resources_sub"), onClick: () => go("/menu/resources") });
   // Prayer Feeds — discover + subscribe to daily intercession feeds (e.g. the
   // Diocese of New York's Calendar of Intercession). Public feeds are open to

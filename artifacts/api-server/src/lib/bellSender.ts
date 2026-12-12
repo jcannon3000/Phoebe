@@ -44,6 +44,7 @@ import {
 } from "./pushSender";
 import { getGardenUserIds } from "./garden";
 import { runRetentionCleanupSender } from "./retention";
+import { runLeagueWeeklySender } from "./leagues";
 import { buildRoutineAudit } from "./routineAudit";
 import { logger } from "./logger";
 import { loadFeedDigest } from "./feedDigest";
@@ -2577,6 +2578,9 @@ const SCHEDULER_SENDERS: Array<{ name: string; run: () => Promise<void> }> = [
   { name: "feed-intercession-push", run: runFeedIntercessionPushSender },
   // { name: "digest",                run: runWeeklyDigestSender },
   { name: "retention-cleanup",     run: runRetentionCleanupSender },
+  // Groups that keep score: from Monday 8:00 ET, seal last week's board and tell
+  // each group who won (lib/leagues). Idempotent per group per week.
+  { name: "league-weekly",         run: () => runLeagueWeeklySender() },
 ];
 
 // Morning/evening office reminders + their two follow-ups — split onto their

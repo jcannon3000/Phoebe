@@ -76,9 +76,22 @@
  *   $4 first of the month       $5 earliest timestamp any source needs
  *   $6 earliest day string any source needs
  */
-export const APP_METRICS_SQL = `
+/**
+ * Everything down to `kept` — the DISTINCT (person, day, practice) set every
+ * metric and every group score is counted from. One definition of "kept a
+ * practice", so a group's leaderboard and App Metrics can never disagree about
+ * what counted.
+ *
+ * `peopleWhere` narrows `people` (and so every source joined to it) to a set of
+ * users — a group's members — instead of reading the whole app. Empty for App
+ * Metrics, which leaves APP_METRICS_SQL exactly as it was. The fragment may
+ * only use parameters the caller binds, and must be a trusted constant: it is
+ * pasted into the query, never built from input.
+ */
+export function keptCtes(peopleWhere = ""): string {
+  return `
 WITH people AS (
-  SELECT id AS user_id, COALESCE(merged_into_user_id, id) AS person FROM users
+  SELECT id AS user_id, COALESCE(merged_into_user_id, id) AS person FROM users${peopleWhere}
 ),
 -- Phones using Phoebe without an account: an unmerged anonymous device user.
 devices_all AS (
@@ -305,7 +318,10 @@ kept AS (
           SELECT 1 FROM kept_raw o WHERE o.person = k.person AND o.day = k.day AND o.practice <> 'engaged'))
     AND NOT EXISTS (SELECT 1 FROM sim_devices sd WHERE sd.person = k.person)
     AND NOT EXISTS (SELECT 1 FROM sim_days s WHERE s.person = k.person AND s.day = k.day)
-),
+)`;
+}
+
+export const APP_METRICS_SQL = `${keptCtes()},
 opens_raw AS (
   SELECT p.person, to_char((ao.opened_at AT TIME ZONE $3)::date, 'YYYY-MM-DD') AS day
   FROM app_opens ao JOIN people p ON p.user_id = ao.user_id

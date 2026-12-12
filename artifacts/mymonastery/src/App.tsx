@@ -511,6 +511,11 @@ const LeaderPagesHidden = () => <RedirectTo to="/dashboard" />;
 const AdminWeekliesPage = lazy(() => import("@/pages/admin-weeklies"));
 const AdminCacLibraryPage = lazy(() => import("@/pages/admin-cac-library"));
 const ThisSundayPage = lazy(() => import("@/pages/this-sunday"));
+// GROUPS THAT KEEP SCORE (owner, 2026-12-12) — /groups, /groups/:id and the
+// private invite link /g/:token. See lib/leagues.ts.
+const LeaguesPage = lazy(() => import("@/pages/leagues"));
+const LeagueDetailPage = lazy(() => import("@/pages/league-detail"));
+const LeagueJoinPage = lazy(() => import("@/pages/league-join"));
 const OfflinePracticesPage = lazy(() => import("@/pages/offline-practices"));
 
 function RoutinePresetRefresh(): null {
@@ -979,6 +984,13 @@ const GUEST_ALLOWED_EXACT = new Set<string>([
   // mistake and the card bounced straight back to the home.
   "/menu/pray",
   "/this-sunday",
+  /**
+   * GROUPS THAT KEEP SCORE — /groups and /groups/:id (the prefix below). A
+   * friend who joined through a private link has only a device user, and the
+   * board they were just sent to must open. Each page checks the SERVER for
+   * membership, so opening the route admits nobody who isn't in the group.
+   */
+  "/groups",
   "/offline",
   // Practices that need no account to pray — the Examen and the Simple Guided
   // Prayer (PACT) sit alongside /contemplation and /cobreathe here. Signing in
@@ -1073,6 +1085,10 @@ const GUEST_ALLOWED_EXACT = new Set<string>([
   "/admin/tools", "/daily-practice", "/home-beta", "/way-of-love", "/news",
 ]);
 const GUEST_ALLOWED_PREFIX = [
+  // A group's private invite link (/g/:token) and its board (/groups/:id). The
+  // join page is public by design and gives a phone with no session a device
+  // user of its own; an invite someone was HANDED must always open.
+  "/g/", "/groups/",
   "/bcp", "/prayer-mode", "/cobreathe",
   /**
    * READING PLANS — a PREFIX, so one entry covers the day (/reading-plan),
@@ -1314,6 +1330,9 @@ function Router() {
           is the old name; it keeps routing here so nothing that linked to it
           404s. The per-source read page below is unchanged. */}
       <Route path="/this-sunday" component={ThisSundayPage} />
+      <Route path="/groups" component={LeaguesPage} />
+      <Route path="/groups/:id" component={LeagueDetailPage} />
+      <Route path="/g/:token" component={LeagueJoinPage} />
       <Route path="/offline" component={OfflinePracticesPage} />
       {/* One issue of a publication that arrives by mail — the only reader
           Phoebe owns for a newsletter, because an emailed issue has no page

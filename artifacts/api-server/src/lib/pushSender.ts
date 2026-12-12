@@ -268,7 +268,7 @@ interface SendResult {
 export function notificationKind(threadId: string): string {
   const FAMILIES = [
     "prayer-request", "prayer-invite", "feed-event", "feed-intercession", "gathering",
-    "group-moment", "join-requests", "community", "moment",
+    "group-moment", "join-requests", "community", "moment", "league",
   ];
   for (const f of FAMILIES) if (threadId === f || threadId.startsWith(`${f}-`)) return f;
   return threadId;
