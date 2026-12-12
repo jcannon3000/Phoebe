@@ -16,6 +16,7 @@ import { type ListeningMedium } from "@/lib/listeningLog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest, ApiError } from "@/lib/queryClient";
 import { enqueueWrite } from "@/lib/writeOutbox";
+import { PhoebeSays } from "@/components/PhoebeSays";
 import { searchCatalog, KIND_EMOJI, type SearchResult } from "@/lib/sacredLibrary";
 import { openExternal } from "@/lib/openExternal";
 import { hasAppleMusicNative, playAppleMusicNative, pauseAppleMusicNative, resumeAppleMusicNative, stopAppleMusicNative, hasAppleMusicCollectionNative, playAppleMusicCollectionNative } from "@/lib/appleMusicNative";
@@ -165,7 +166,14 @@ export default function ListeningPage() {
   const noLog = isDeviceLocalGuest(user);
   /** Where "the music is playing somewhere else" lands: the log, or past it. */
   const logStep = noLog ? LIFT : LOG;
-  const DECK_TOTAL = noLog ? 5 : 6;
+  /**
+   * FIVE BEATS EITHER WAY. With a log, HOW is folded into the log (owner,
+   * 2026-12-12: "first show the listen to a song in a way slide … combine that
+   * with the logging … put that on top of the search and logging feature …
+   * like the quizzes where phoebe was speaking"): Phoebe says it above the
+   * search. Without one (a guest), HOW stays its own beat and LOG is skipped.
+   */
+  const DECK_TOTAL = 5;
   // The curated album library (admin-picked — see admin-audio-library.tsx).
   // Public, no auth needed — same as the ACT art library.
   const [libraryAlbum, setLibraryAlbum] = useState<CuratedAlbum | null>(null);
@@ -978,6 +986,7 @@ export default function ListeningPage() {
       if (playerShowing) { logNowPlaying(); setDeckStep(LIFT); return; }
       // Without a log, HOW leads straight to the prayer.
       if (noLog && deckStep === HOW) { setDeckStep(LIFT); return; }
+      if (!noLog && deckStep === LISTEN) { setDeckStep(LOG); return; }
       if (deckStep < LAST) setDeckStep((n) => n + 1);
     };
     const prev = () => {
@@ -986,6 +995,7 @@ export default function ListeningPage() {
       // which reads as "it didn't save".
       if (deckStep === LIFT && loggedHere.current) { setDeckStep(FIND); return; }
       if (noLog && deckStep === LIFT) { setDeckStep(HOW); return; }
+      if (!noLog && deckStep === LOG) { setDeckStep(LISTEN); return; }
       // Sent here by a catalogue's play button: they came from a shelf and
       // want the rest of it, not the deck's Begin slide they never saw.
       if (playerShowing && cameFrom.current) { setLocation(cameFrom.current); return; }
@@ -1520,6 +1530,15 @@ export default function ListeningPage() {
 
               {atLog && (
                 <div className="w-full">
+                  {/* PHOEBE SAYS HOW (owner, 2026-12-12) — the line the HOW beat
+                      used to carry alone, now over the search, the way she
+                      speaks in the Daily Quizzes. Not over a confirm of a
+                      recent pick: that one is already chosen and played. */}
+                  {!logFromRecent && (
+                    <PhoebeSays>
+                      Listen to a song in the way that is best for you right now. Then come back and write down what you heard.
+                    </PhoebeSays>
+                  )}
                   {/* A TITLE, not a field label (owner) — every other beat in
                       the deck leads with one, and this one led with a caption
                       in 10px caps. */}
@@ -1654,7 +1673,7 @@ export default function ListeningPage() {
         <DeckNavPill
           // Without the log beat the numbering closes up behind it, so a
           // five-beat deck doesn't end on "6 of 5".
-          label={`${noLog && deckStep > LOG ? deckStep : deckStep + 1} of ${DECK_TOTAL} · ${LISTEN_SECTION[deckStep] ?? ""}`}
+          label={`${(noLog ? deckStep > LOG : deckStep > HOW) ? deckStep : deckStep + 1} of ${DECK_TOTAL} · ${LISTEN_SECTION[deckStep] ?? ""}`}
           back={{ onClick: prev, disabled: deckStep === INTRO }}
           primary={{
             // Held (inert, dimmed) until something is named on the log beat —
