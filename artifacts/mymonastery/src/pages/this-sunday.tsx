@@ -137,7 +137,7 @@ export default function ThisSundayPage() {
   const quizFor = (part: string): { label: string; run: () => void } | undefined => {
     const step = week.plan?.days.find((d) => (d.kind === "quiz" || d.kind === "both") && d.part === part);
     if (!studyDate || !step || !questionsFor(week, step).length || isQuizLocked(studyDate, step, isAdmin)) return undefined;
-    return { label: "Take quiz", run: () => setLocation(`/study-quiz?date=${studyDate}&part=${part}`) };
+    return { label: "Take quiz", run: () => setLocation(`/study-quiz?date=${studyDate}&part=${part}&back=${encodeURIComponent("/this-sunday")}`) };
   };
   const readingsLine = chosen
     ? [chosen.ot, chosen.psalm, chosen.nt, chosen.gospel].filter(Boolean).join(" · ")

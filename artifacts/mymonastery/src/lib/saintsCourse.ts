@@ -115,5 +115,7 @@ const NOT_LESSONS = new Set(["independence-day", "first-bcp", "samuel-seabury", 
 export function feastQuizAction(feastUrl: string | null | undefined, go: (href: string) => void): { label: string; run: () => void } | undefined {
   const slug = /prayer\.forwardmovement\.org\/calendar\/([a-z0-9-]+)/.exec(feastUrl ?? "")?.[1];
   if (!slug || NOT_LESSONS.has(slug)) return undefined;
-  return { label: "Take quiz", run: () => go(`/study-quiz?lesson=${encodeURIComponent(slug)}`) };
+  // Back to where the feast was opened (owner, 2026-12-12: "it should go to
+  // the home if it came from the home") — study-quiz reads ?back=.
+  return { label: "Take quiz", run: () => go(`/study-quiz?lesson=${encodeURIComponent(slug)}&back=${encodeURIComponent(window.location.pathname)}`) };
 }

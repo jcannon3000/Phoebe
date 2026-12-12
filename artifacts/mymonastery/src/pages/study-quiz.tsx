@@ -235,7 +235,13 @@ export default function StudyQuizPage() {
     setAnswer(null);
     setChecked(false);
   };
-  const close = () => { studyHaptic("light"); if (lessonSlug) { setLocation(COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
+  /**
+   * BACK WHERE IT CAME FROM (owner, 2026-12-12: "it should go to the home if
+   * it came from the home"): a quiz opened from a reader's "Take quiz" names
+   * the page it was opened on. Only an in-app path is followed.
+   */
+  const backTo = (() => { const b = params.get("back") ?? ""; return b.startsWith("/") && !b.startsWith("//") ? b : null; })();
+  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
   const pick = (a: Answer) => { studyHaptic("light"); setAnswer(a); };
 
   if (locked) return null;
