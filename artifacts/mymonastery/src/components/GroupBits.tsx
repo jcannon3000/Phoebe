@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ChevronLeft } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
+import { FrostLayers, frostBox } from "@/components/FrostRing";
 
 /**
  * The parts the three Groups pages share (pages/leagues, league-detail,
@@ -15,13 +16,23 @@ export const SAGE = "#8FAF96";
 export const FAINT = "rgba(143,175,150,0.7)";
 export const FONT = "'Space Grotesk', system-ui, sans-serif";
 
+/**
+ * NO SHIMMY (owner, 2026-12-12: "some of the group UI … is doing that weird
+ * thing with the borders, the shimmy"). Blur and border on one element is the
+ * card bug the home fixed (reference_card_border_no_blur): the frost layer
+ * re-rasterises at a fractional offset and eats part of the stroke. So a
+ * group card is FrostRing's box — the tint on a transparent 1px border, no
+ * inline backdrop-filter — and every card carries <CardLayers /> as its first
+ * child: the frost below (inset 2) and the 1.5px ring above.
+ */
 export const card: CSSProperties = {
-  background: "rgba(9,26,16,0.297)",
-  backdropFilter: "blur(11.34px)",
-  WebkitBackdropFilter: "blur(11.34px)",
-  border: "1px solid rgba(46,107,64,0.38)",
+  ...frostBox("rgba(9,26,16,0.297)"),
   borderRadius: 16,
 };
+export const CARD_RING = "rgba(46,107,64,0.38)";
+export function CardLayers() {
+  return <FrostLayers border={CARD_RING} />;
+}
 
 export const primaryButton: CSSProperties = {
   background: "rgba(46,107,64,0.85)",

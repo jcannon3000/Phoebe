@@ -282,7 +282,7 @@ export function openExternalThenMarkRead(
     const onDone = (e: Event) => {
       cancel();
       markRead(Date.now() - openedAt);
-      if ((e as CustomEvent<{ action?: string }>).detail?.action === "action") opts?.action?.run();
+      if (browserFinishedAction(e) === "action") opts?.action?.run();
     };
     const timer = window.setTimeout(cancel, PENDING_READ_MAX_MS);
     pendingRead = { cancel };
@@ -408,4 +408,18 @@ export async function openReadingPage(
   // OS's word (Airplane Mode, Wi-Fi off) refuses here.
   if (!osSaysOnline()) return false;
   return openOfficeReading(url, ctx);
+}
+
+/**
+ * WHY THE READER CLOSED: "back", "action" (its bottom button), or nothing
+ * (Done). Capacitor's triggerWindowJSEvent copies its data ONTO the event —
+ * `event.action` — not into `event.detail`, so reading `detail.action` alone
+ * never saw it and the "Take quiz" button closed the reader without opening
+ * the quiz. Both shapes are read, so a web-dispatched CustomEvent works too.
+ */
+export function browserFinishedAction(e: Event): string | undefined {
+  const own = (e as Event & { action?: unknown }).action;
+  if (typeof own === "string") return own;
+  const d = (e as CustomEvent<{ action?: unknown } | null>).detail;
+  return d && typeof d.action === "string" ? d.action : undefined;
 }

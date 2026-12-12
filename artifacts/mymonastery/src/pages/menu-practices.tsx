@@ -2,6 +2,9 @@ import { useLocation } from "wouter";
 import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
 import { OFFLINE_PRACTICES, useOnline } from "@/lib/offline";
 import { usePracticeDirectory } from "@/lib/practiceDirectory";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
 
 // The core contemplative practices. (Gratitude is still reachable via its own
 // surface; it's just not listed here.) The list itself — its order, its gates
@@ -17,7 +20,25 @@ export default function MenuPracticesPage() {
    * unreachable variant of a page is the kind that quietly goes wrong
    * (reference_second_renderer_drift). One page, one list.
    */
-  const practices = all;
+  /**
+   * MOST-KEPT FIRST (owner, 2026-12-12: "with practices, order it based on
+   * what they've done in the past 14 days"). Days kept in the last 14, from
+   * routes/practice-recent. A stable sort: ties, and everything not kept,
+   * stay in the directory's own order. No answer yet (or a guest) = that order.
+   */
+  const { user } = useAuth();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const recent = useQuery<{ days: Record<string, number> }>({
+    queryKey: ["/api/me/practice-recent", tz],
+    queryFn: () => apiRequest("GET", `/api/me/practice-recent?tz=${encodeURIComponent(tz)}`),
+    enabled: !!user,
+    staleTime: 5 * 60_000,
+  });
+  const kept = recent.data?.days ?? {};
+  const practices = all
+    .map((p, i) => ({ p, i, n: (p.recentKey && kept[p.recentKey]) || 0 }))
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .map((x) => x.p);
   const go = (p: string) => setLocation(p);
   /**
    * OFFLINE, THE LIST SPLITS IN TWO (owner, 2026-09-06: "on the practices page

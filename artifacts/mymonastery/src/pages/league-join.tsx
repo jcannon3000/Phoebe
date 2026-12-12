@@ -6,7 +6,7 @@ import { ApiError, apiRequest } from "@/lib/queryClient";
 import { ensureAnonymousUser } from "@/lib/guestProvision";
 import { leagueErrorMessage, leaguesKey, suggestedName, type InviteInfo } from "@/lib/leagues";
 import { addHomeCard, readCachedHomeLayout, saveHomeLayout } from "@/lib/homeLayoutCache";
-import { FAINT, FONT, GroupPage, SAGE, WARM, card, inputStyle, primaryButton } from "@/components/GroupBits";
+import { CardLayers, FAINT, FONT, GroupPage, SAGE, WARM, card, inputStyle, primaryButton } from "@/components/GroupBits";
 
 /**
  * /g/:token — the private link a group's admin sends. Public: it names the
@@ -91,7 +91,7 @@ export default function LeagueJoinPage() {
         {(info.isLoading || authLoading) && <p style={{ fontSize: 14, color: FAINT }}>Loading…</p>}
 
         {missing && (
-          <div style={{ ...card, padding: 20 }}>
+          <div style={{ ...card, padding: 20 }}><CardLayers />
             <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 6px" }}>This link isn't active</p>
             <p style={{ fontSize: 15, color: SAGE, margin: 0, lineHeight: 1.55 }}>
               The group may have made a new link, or been closed. Ask whoever sent it for a fresh one.
@@ -100,11 +100,11 @@ export default function LeagueJoinPage() {
         )}
 
         {info.isError && !missing && (
-          <div style={{ ...card, padding: 20, fontSize: 15, lineHeight: 1.55 }}>Couldn't open this link. Check your connection and try again.</div>
+          <div style={{ ...card, padding: 20, fontSize: 15, lineHeight: 1.55 }}><CardLayers />Couldn't open this link. Check your connection and try again.</div>
         )}
 
         {info.data && !authLoading && (
-          <div style={{ ...card, padding: 20 }}>
+          <div style={{ ...card, padding: 20 }}><CardLayers />
             <p style={{ fontSize: 40, margin: 0, lineHeight: "48px" }} aria-hidden>🏆</p>
             <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: FAINT, margin: "8px 0 2px", fontWeight: 600 }}>You're invited to</p>
             <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>{info.data.name}</h1>

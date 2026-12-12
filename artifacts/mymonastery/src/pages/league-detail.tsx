@@ -9,7 +9,7 @@ import {
   weekEndOf, weekLabel, type LeagueDetail, type PastWeek, type Standing,
 } from "@/lib/leagues";
 import {
-  BackToGroups, FAINT, GroupPage, SAGE, WARM, card, dangerButton, eyebrow, inputStyle, primaryButton, quietButton,
+  BackToGroups, CardLayers, FAINT, GroupPage, SAGE, WARM, card, dangerButton, eyebrow, inputStyle, primaryButton, quietButton,
 } from "@/components/GroupBits";
 
 /**
@@ -141,14 +141,14 @@ export default function LeagueDetailPage() {
     return (
       <GroupPage>
         <BackToGroups />
-        <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}>
+        <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}><CardLayers />
           {!authLoading && !user ? "Open the private link someone sent you to join a group." : "This group isn't here. It may have been removed, or you may not be in it."}
         </div>
       </GroupPage>
     );
   }
   if (loading) return <GroupPage><BackToGroups /><p style={{ fontSize: 14, color: FAINT }}>Loading…</p></GroupPage>;
-  if (q.isError || !data) return <GroupPage><BackToGroups /><div style={{ ...card, padding: 18, fontSize: 15 }}>Couldn't load this group. Try again in a moment.</div></GroupPage>;
+  if (q.isError || !data) return <GroupPage><BackToGroups /><div style={{ ...card, padding: 18, fontSize: 15 }}><CardLayers />Couldn't load this group. Try again in a moment.</div></GroupPage>;
 
   const { league, week, standings, history } = data;
   const link = league.inviteToken ? leagueInviteUrl(league.inviteToken) : null;
@@ -172,7 +172,7 @@ export default function LeagueDetailPage() {
       </p>
 
       {lastWinners && (
-        <div style={{ ...card, padding: "14px 16px", marginBottom: 16, background: "rgba(46,107,64,0.22)" }}>
+        <div style={{ ...card, padding: "14px 16px", marginBottom: 16, background: "rgba(46,107,64,0.22)" }}><CardLayers />
           <p style={eyebrow}>Last week's winner{lastWinners.winners.length > 1 ? "s" : ""}</p>
           <p style={{ fontSize: 18, fontWeight: 700, margin: "6px 0 0", lineHeight: "26px", overflowWrap: "anywhere" }}>🏆 {joinNames(lastWinners.winners)}</p>
           <p style={{ fontSize: 13, color: FAINT, margin: "2px 0 0", lineHeight: "20px" }}>
@@ -186,18 +186,20 @@ export default function LeagueDetailPage() {
           <h2 id="this-week" style={{ ...eyebrow }}>This week</h2>
           <span style={{ fontSize: 13, color: FAINT }}>{weekLabel(week.start, week.end)}</span>
         </div>
-        <ol style={{ ...card, listStyle: "none", margin: 0, padding: 0, overflow: "hidden" }}>
+        <div style={card}><CardLayers />
+        <ol style={{ listStyle: "none", margin: 0, padding: 0, overflow: "hidden", borderRadius: 15 }}>
           {standings.map((s, i) => (
             <Row key={`${s.rank}-${s.name}-${i}`} s={s} onRemove={league.canManage ? () => setRemoving(s) : undefined} />
           ))}
         </ol>
+        </div>
         <p style={{ fontSize: 13, color: FAINT, margin: "10px 2px 0", lineHeight: 1.5 }}>
-          {anyPoints ? "The week ends Sunday night." : "Nobody has a point yet. Keep a practice today and you're first."} The winner is announced Monday morning.
+          {anyPoints ? "The week ends Sunday night." : league.kind === "quiz" ? "Nobody has a point yet. Do today's Daily Quiz and you're first." : "Nobody has a point yet. Keep a practice today and you're first."} The winner is announced Monday morning.
         </p>
       </section>
 
       {league.canManage && link && (
-        <section aria-labelledby="invite" style={{ ...card, padding: 16, marginBottom: 24 }}>
+        <section aria-labelledby="invite" style={{ ...card, padding: 16, marginBottom: 24 }}><CardLayers />
           <h2 id="invite" style={eyebrow}>Invite by private link</h2>
           <p style={{ fontSize: 14, color: SAGE, margin: "6px 0 12px", lineHeight: 1.5 }}>
             Anyone with this link can join with a name. They don't need an account. Send it only to people you want in.
@@ -223,13 +225,15 @@ export default function LeagueDetailPage() {
       {history.length > 0 && (
         <section aria-labelledby="past" style={{ marginBottom: 24 }}>
           <h2 id="past" style={{ ...eyebrow, margin: "0 2px 8px" }}>Past weeks</h2>
-          <ul style={{ ...card, listStyle: "none", margin: 0, padding: 0, overflow: "hidden" }}>
+          <div style={card}><CardLayers />
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, overflow: "hidden", borderRadius: 15 }}>
             {history.map((w) => <PastRow key={w.weekStart} w={w} />)}
           </ul>
+          </div>
         </section>
       )}
 
-      <section aria-labelledby="you" style={{ ...card, padding: 16 }}>
+      <section aria-labelledby="you" style={{ ...card, padding: 16 }}><CardLayers />
         <h2 id="you" style={eyebrow}>{league.canManage ? "Manage" : "Your place here"}</h2>
 
         <div style={{ marginTop: 12 }}>
@@ -266,7 +270,7 @@ export default function LeagueDetailPage() {
 
       {removing && (
         <div role="dialog" aria-modal="true" aria-label={`Remove ${removing.name}`} style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "rgba(5,14,9,0.7)" }} onClick={() => setRemoving(null)}>
-          <div onClick={(e) => e.stopPropagation()} style={{ ...card, background: "rgba(9,26,16,0.97)", padding: 20, maxWidth: 360, width: "100%" }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ ...card, background: "rgba(9,26,16,0.97)", padding: 20, maxWidth: 360, width: "100%" }}><CardLayers />
             <p style={{ fontSize: 17, fontWeight: 700, margin: "0 0 6px" }}>Remove {removing.name}?</p>
             <p style={{ fontSize: 14, color: SAGE, margin: "0 0 16px", lineHeight: 1.5 }}>They leave the group and lose their place on the board. Someone with the link can join again.</p>
             <div style={{ display: "flex", gap: 8 }}>

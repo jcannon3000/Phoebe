@@ -26,6 +26,7 @@
  * Mounted once, globally, inside the router (App.tsx).
  */
 import { useEffect } from "react";
+import { browserFinishedAction } from "@/lib/openExternal";
 import { useLocation } from "wouter";
 import { clearAfterReader, takeAfterReader } from "@/lib/afterReader";
 import { logListenNow } from "@/lib/logListenNow";
@@ -48,7 +49,7 @@ export function AfterReaderRedirect() {
     document.addEventListener("visibilitychange", checkVisible);
     window.addEventListener("phoebe:appactive", checkVisible);
     const onBrowserFinished = (e: Event) => {
-      const action = (e as CustomEvent<{ action?: string }>).detail?.action;
+      const action = browserFinishedAction(e);
       if (action === "back") { clearAfterReader(); return; }
       setTimeout(consume, 0);
     };

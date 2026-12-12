@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { leagueErrorMessage, leaguesKey, useLeagues } from "@/lib/leagues";
-import { GroupPage, SAGE, FAINT, WARM, card, eyebrow, inputStyle, primaryButton } from "@/components/GroupBits";
+import { CardLayers, GroupPage, SAGE, FAINT, WARM, card, eyebrow, inputStyle, primaryButton } from "@/components/GroupBits";
 
 /**
  * /groups — the groups I am in, and (for app admins) a way to start one.
@@ -52,13 +52,13 @@ export default function GroupsPage() {
       {waiting && <p style={{ fontSize: 14, color: FAINT }}>Loading…</p>}
 
       {!waiting && !user && (
-        <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}>
+        <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}><CardLayers />
           You aren't in a group yet. When someone sends you a private link to theirs, open it and you'll be in.
         </div>
       )}
 
       {!waiting && !!user && q.isError && (
-        <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}>Couldn't load your groups. Try again in a moment.</div>
+        <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}><CardLayers />Couldn't load your groups. Try again in a moment.</div>
       )}
 
       {!waiting && !!user && !q.isError && (
@@ -70,7 +70,7 @@ export default function GroupsPage() {
                 type="button"
                 onClick={() => setLocation(`/groups/${g.id}`)}
                 style={{ ...card, display: "flex", alignItems: "center", gap: 14, padding: "16px 16px", textAlign: "left", color: WARM, fontFamily: "inherit", cursor: "pointer", width: "100%" }}
-              >
+              ><CardLayers />
                 <span aria-hidden style={{ fontSize: 26, lineHeight: "32px" }}>🏆</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: "block", fontSize: 17, fontWeight: 700, lineHeight: "24px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.name}</span>
@@ -84,7 +84,7 @@ export default function GroupsPage() {
           </div>
 
           {leagues.length === 0 && !canCreate && (
-            <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}>
+            <div style={{ ...card, padding: 18, fontSize: 15, lineHeight: 1.55 }}><CardLayers />
               You aren't in a group yet. When someone sends you a private link to theirs, open it and you'll be in.
             </div>
           )}
@@ -93,7 +93,7 @@ export default function GroupsPage() {
             <form
               onSubmit={(e) => { e.preventDefault(); if (name.trim().length >= 2 && !create.isPending) create.mutate(); }}
               style={{ ...card, padding: 18, marginTop: leagues.length ? 24 : 0, display: "flex", flexDirection: "column", gap: 12 }}
-            >
+            ><CardLayers />
               <p style={eyebrow}>Start a group</p>
               <label htmlFor="group-name" style={{ fontSize: 14, color: SAGE, lineHeight: 1.5 }}>
                 Name it, then send the private link to the people you want in it.

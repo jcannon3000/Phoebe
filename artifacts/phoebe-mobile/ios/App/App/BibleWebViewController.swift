@@ -1420,7 +1420,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         var note = document.createElement('div');
         note.className = 'phoebe-reader-note';
         var a = '<a href="' + location.href + '">the oremus Bible Browser</a>';
-        note.innerHTML = 'Shown in Phoebe\\u2019s reader view. The text is served by ' + a +
+        note.innerHTML = 'Shown in Phoebe\\u2019s web browser reader view. The text is served by ' + a +
           ', which renders the NRSV under the licence above; Phoebe only changes how it looks on this screen.';
         cp.parentNode.insertBefore(note, cp.nextSibling);
       }
@@ -1460,7 +1460,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                            : 'Benetvision';
         var note = document.createElement('div');
         note.className = 'phoebe-reader-note';
-        note.innerHTML = 'Shown in Phoebe\\u2019s reader view. Written and published by ' +
+        note.innerHTML = 'Shown in Phoebe\\u2019s web browser reader view. Written and published by ' +
           '<a href="' + location.href + '">' + who + '</a>' +
           ' \\u2014 Phoebe only changes how it looks on this screen. Tap Standard for their page.';
         post.appendChild(note);
@@ -1759,8 +1759,13 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            open with; a note, so Standard view takes it off too. */
         var shown = document.createElement('p');
         shown.className = 'phoebe-reader-note phoebe-saint-shown';
-        shown.textContent = 'Shown in Phoebe’s reader view.';
-        shown.style.cssText = 'padding:0!important;margin:12px 0 0!important;font-size:0.85em;opacity:0.75;';
+        /* "web browser reader view" (owner, 2026-12-12: "Do shown in
+           Phoebe's web browser reader view"), and ONE look: every property
+           set here, so the line reads the same whether the life was opened
+           from the home's card or from a Daily Quiz (owner: "not the same as
+           you did for when you just go from the home screen"). */
+        shown.textContent = 'Shown in Phoebe’s web browser reader view.';
+        shown.style.cssText = 'display:block!important;padding:0!important;margin:12px 0 0!important;font-size:13px!important;line-height:1.45!important;font-style:normal!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;color:inherit!important;opacity:0.7!important;';
         cp.parentNode.insertBefore(shown, cp.nextSibling);
       }
 

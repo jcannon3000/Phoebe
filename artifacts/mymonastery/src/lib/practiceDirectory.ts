@@ -18,6 +18,8 @@ export interface PracticeEntry {
    * MenuHubItem.offlineKey for why titles can't be the contract.
    */
   offlineKey?: string;
+  /** Its key in GET /api/me/practice-recent, which the Practices page sorts on. */
+  recentKey?: string;
   emoji: string;
   label: string;
   sub: string;
@@ -32,7 +34,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
   const { isGuest } = useGuestMode();
   return [
     // Daily Offices leads the list.
-    { offlineKey: "office", emoji: "📖", label: "Daily Offices", sub: "Morning, Midday and Evening Prayer, Compline", href: "/bcp/daily-office" },
+    { offlineKey: "office", emoji: "📖", recentKey: "office", label: "Daily Offices", sub: "Morning, Midday and Evening Prayer, Compline", href: "/bcp/daily-office" },
     // Quick link straight to Forward Movement's daily-readings page (the
     // day's appointed psalm + lessons) — NOT Forward Day by Day (owner
     // correction: this was wired to FDD_TODAY_URL at first, but Daily
@@ -43,7 +45,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // full first, then the three lessons, each opening in the reader.
     // (It was a plain external open of Forward Movement's readings page;
     // that page is still what the lessons themselves open into.)
-    { offlineKey: "scripture", emoji: "📰", label: "Daily Scripture Reading", sub: "Today's appointed psalm & lessons", href: "/bcp/daily-office?mode=scripture" },
+    { offlineKey: "scripture", emoji: "📰", recentKey: "scripture", label: "Daily Scripture Reading", sub: "Today's appointed psalm & lessons", href: "/bcp/daily-office?mode=scripture" },
     // INTERCESSIONS (owner, 2026-12-10: "put the prayer card on that menu into
     // practices, and maybe call it intercessions"). The searchable prayer
     // library that was the BCP menu's "Prayers" card. No offlineKey: it
@@ -56,7 +58,9 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // first thing on the page anyway; it did not need announcing.
     { emoji: "🕊️", label: "Intercessions", sub: "Every prayer, collect and intercession", href: "/prayers" },
     // The study week, open to everyone (owner, 2026-12-10).
-    { emoji: "📖", label: "Daily Quizzes", sub: "This Sunday's scripture and the week's saints, then four questions", href: "/study-week" },
+    // ONE LINE (owner, 2026-12-12: "take out then four questions on the second
+    // line so that it can be one line").
+    { recentKey: "study", emoji: "📖", label: "Daily Quizzes", sub: "This Sunday's scripture and the week's saints", href: "/study-week" },
     // Owner: put Lectio Divina under Scripture Reading — same
     // lectionary source (today's Old Testament / New Testament /
     // Gospel), a different, slower way to sit with one of them.
@@ -68,7 +72,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // rhythm card, the widget and the goal notification all open — length,
     // Start, and the Breathing Together pill. No ?sit here: from Practices
     // there is no side to take a length from, so their own default stands.
-    { offlineKey: "contemplation", emoji: "🕯️", label: "Contemplation", sub: "Loving God in silence", href: "/contemplation?begin=1" },
+    { offlineKey: "contemplation", emoji: "🕯️", recentKey: "contemplation", label: "Contemplation", sub: "Loving God in silence", href: "/contemplation?begin=1" },
     /**
      * ?read=1 — THE MENU ALWAYS OPENS THE PAGE, never the audio (owner,
      * 2026-10-04: "the lectio practice on the practice menu goes straight to
@@ -82,7 +86,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
      * lands on carries the 🎧 Guided Lectio Divina pill, so the audio is one
      * tap away rather than unreachable.
      */
-    { offlineKey: "lectio", emoji: "📜", label: "Lectio Divina", sub: "Meditate on today's readings", href: "/lectio?read=1" },
+    { offlineKey: "lectio", emoji: "📜", recentKey: "lectio", label: "Lectio Divina", sub: "Meditate on today's readings", href: "/lectio?read=1" },
     // Novenas hidden for all users — see lib/novenaFlag.ts. The row that
     // stood here on 2026-09-23 came out again the same day ("take out
     // novenas"); it opened /novena-library.
@@ -98,7 +102,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // ?side=), so it logs as a standalone practice rather than closing
     // out a morning/evening anchor.
     { offlineKey: "guided-prayer", emoji: "🙏🏽", label: "Simple Guided Prayer", sub: "Praise, ask, confess, give thanks", href: "/guided-prayer" },
-    { offlineKey: "examen", emoji: "🌗", label: "The Examen", sub: "Review the day with God", href: "/examen" },
+    { offlineKey: "examen", emoji: "🌗", recentKey: "examen", label: "The Examen", sub: "Review the day with God", href: "/examen" },
     /**
      * PRAY AS YOU GO DAILY (owner, 2026-09-18: "Have pray as you ago availible
      * in practices as well", then "no we want it higher then the icons, like
@@ -110,9 +114,9 @@ export function usePracticeDirectory(): PracticeEntry[] {
      * under "Not available" rather than being offered and failing. Open to
      * everyone, as the route itself is — their feed is public.
      */
-    { emoji: "🙇🏽", label: "Pray As You Go Daily", sub: "Guided prayer and reflection on scripture", href: "/reflect/payg" },
+    { emoji: "🙇🏽", recentKey: "payg", label: "Pray As You Go Daily", sub: "Guided prayer and reflection on scripture", href: "/reflect/payg" },
     // Guided courses now live in their own "Learn" menu tab.
-    { offlineKey: "cobreathe", emoji: "🌍", label: "Breathing Together", sub: "Breathing together with God's creation", href: "/cobreathe" },
+    { offlineKey: "cobreathe", emoji: "🌍", recentKey: "cobreathe", label: "Breathing Together", sub: "Breathing together with God's creation", href: "/cobreathe" },
     // Prayers for the Climate sits at the bottom (behind CREATION_PRAYER_ENABLED).
     // The standalone "Breathing Together" devotion was removed per owner.
     ...(CREATION_PRAYER_ENABLED && !isGuest ? [
@@ -144,7 +148,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
      * ABOVE THE ROSARY (owner, 2026-09-18: "Move audio Divina above the
      * rosary"). It sat at the bottom of Practices before that.
      */
-    { offlineKey: "listening", emoji: "🎧", label: "Audio Divina", sub: "Music as a way of prayer", href: "/listening" },
+    { offlineKey: "listening", emoji: "🎧", recentKey: "listening", label: "Audio Divina", sub: "Music as a way of prayer", href: "/listening" },
     // BELOW VISIO (owner, 2026-09-18: "move the rosay bellow visio on the
     // practice page and option pages").
     // The Rosary — a guided walk through a set of mysteries, on Simple
@@ -156,7 +160,7 @@ export function usePracticeDirectory(): PracticeEntry[] {
     // Rosary as bundled since aeb89d8c (2026-09-07), a day after this list
     // learned to split offline, so the Practices page filed it under "Not
     // available" while /offline listed it as kept.
-    { offlineKey: "rosary", emoji: "📿", label: "The Rosary", sub: "Pray the mysteries, a decade at a time", href: "/rosary" },
+    { offlineKey: "rosary", emoji: "📿", recentKey: "rosary", label: "The Rosary", sub: "Pray the mysteries, a decade at a time", href: "/rosary" },
     /**
      * PRAYING WITH ICONS IS NOT LISTED HERE (owner, 2026-10-01: "I told you to
      * take out Praying with Icons and Haigriphies from the practices menu").
