@@ -1753,6 +1753,15 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         eyebrow.className = 'phoebe-reader-note phoebe-saint-credit';
         eyebrow.textContent = 'From Forward Movement';
         cp.parentNode.insertBefore(eyebrow, cp);
+        /* Under their copyright, whose view this is (owner, 2026-12-12: "it
+           needs to say under the forward thing that is shown in phoebe
+           through reader view"). The same line the other publishers' notes
+           open with; a note, so Standard view takes it off too. */
+        var shown = document.createElement('p');
+        shown.className = 'phoebe-reader-note phoebe-saint-shown';
+        shown.textContent = 'Shown in Phoebe’s reader view.';
+        shown.style.cssText = 'padding:0!important;margin:12px 0 0!important;font-size:0.85em;opacity:0.75;';
+        cp.parentNode.insertBefore(shown, cp.nextSibling);
       }
 
       /**

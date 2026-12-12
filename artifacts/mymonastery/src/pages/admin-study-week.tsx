@@ -10,6 +10,7 @@ import {
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
   useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, PART_SHORT, type GroupBoard,
 } from "@/lib/studyWeek";
+import { useQuizGroupsVisible } from "@/lib/appSettings";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -30,6 +31,7 @@ export default function StudyWeekPage() {
   const [location, setLocation] = useLocation();
   const [aboutOpen, setAboutOpen] = useState(false);
   const { user } = useAuth();
+  const boardVisible = useQuizGroupsVisible();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
   const fromAdmin = location.startsWith("/admin");
 
@@ -172,7 +174,7 @@ export default function StudyWeekPage() {
             })}
           </div>
 
-          {user && <Leaderboard sundayDate={sundayDate} />}
+          {user && boardVisible && <Leaderboard sundayDate={sundayDate} />}
         </div>
       </div>
       {aboutOpen && (
@@ -240,13 +242,20 @@ function Leaderboard({ sundayDate }: { sundayDate: string }) {
       </div>
       {data.groups.length === 0 ? (
         <p style={{ fontSize: 14, color: SAGE, lineHeight: 1.5, margin: 0 }}>
-          2 points for each answer right the first time, 1 on a second try. In a group, you'll see how everyone's week is going here.
+          2 points for each answer right the first time, 1 on a second try, 2 more for a perfect quiz and 3 more a day on a five-day streak. In a quiz group, you'll see how everyone's week is going here.
         </p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {data.groups.map((g) => <Board key={g.slug} g={g} />)}
         </div>
       )}
+      {/* Starting a quiz group and inviting people (owner, 2026-12-12:
+          "create the functions for adding people") is the Groups page's:
+          an admin starts one there and sends its private link. */}
+      <a href="/groups" onClick={(e) => { e.preventDefault(); window.history.pushState({}, "", "/groups"); window.dispatchEvent(new PopStateEvent("popstate")); }}
+        style={{ display: "inline-block", marginTop: 12, fontSize: 14, color: SAGE, textDecoration: "underline" }}>
+        {data.groups.length ? "Your groups and their invite links" : "Groups"}
+      </a>
     </section>
   );
 }

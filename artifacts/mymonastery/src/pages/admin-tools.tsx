@@ -306,6 +306,20 @@ export default function AdminToolsPage() {
                     onToggle={() => setAppSetting.mutate({ key: "livingChurchPublic", value: !appSettings.livingChurchPublic })}
                   />
                 )}
+                {/* QUIZ GROUPS (owner, 2026-12-12: "turn it on only for admins,
+                    but the switch be in the app so I can turn it on and off
+                    for everyone"). The Daily Quizzes' leaderboard and the
+                    quiz groups on it. */}
+                {isAdmin && (
+                  <Toggle
+                    label={`Quiz groups ${appSettings.quizGroupsPublic ? "public" : "admins only"}`}
+                    description={appSettings.quizGroupsPublic
+                      ? "Everyone sees the Daily Quizzes' leaderboard and their quiz groups."
+                      : "Only super admins see the leaderboard and quiz groups."}
+                    enabled={appSettings.quizGroupsPublic}
+                    onToggle={() => setAppSetting.mutate({ key: "quizGroupsPublic", value: !appSettings.quizGroupsPublic })}
+                  />
+                )}
                 {/* The starter rhythms, and the default a new device seeds
                     (owner: "an admin tool where I could edit the preset
                     routines including the default one"). */}

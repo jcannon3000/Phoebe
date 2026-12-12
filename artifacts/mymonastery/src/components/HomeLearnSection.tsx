@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
-import { PhoebeLessonCard, usePhoebeLesson } from "@/components/PhoebeLessonCard";
+import { PhoebeLessonCard, usePhoebeLesson, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { useSaintsCourse, useLessonsDone, nextLesson, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
@@ -431,7 +431,15 @@ export function HomeLearnSection() {
     if (offeringWol) markCourseOffered(WAY_OF_LOVE.id);
   }, [offeringWol]);
   if (beforeRoutine) return null;
-  if (show.length === 0 && !lesson && !saintsTotal) return null;
+  // ONLY ONCE STARTED (owner, 2026-12-12: "don't default the quiz module on
+  // the home screen learning. Only put it in there once they've started") —
+  // the Learn page and the menu offer it before that.
+  const saintsStarted = saintsTotal > 0 && saintsCount > 0;
+  // Before it is begun, Phoebe offers it instead (owner, 2026-12-12: "put one
+  // of these on learn advertising learning about the saints") — unless she is
+  // already on the section with today's quiz, one Phoebe card at a time.
+  const saintsInvite = saintsTotal > 0 && !saintsStarted && !lesson;
+  if (show.length === 0 && !lesson && !saintsStarted && !saintsInvite) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
   // card a beat behind. Held hidden until the SECTION scrolls into view (it sits
@@ -462,7 +470,12 @@ export function HomeLearnSection() {
             <PhoebeLessonCard lesson={lesson} />
           </motion.div>
         )}
-        {saintsTotal > 0 && (
+        {saintsInvite && (
+          <motion.div {...enterUp(1)}>
+            <SaintsCourseInviteCard />
+          </motion.div>
+        )}
+        {saintsStarted && (
           <motion.div {...enterUp(1 + (lesson ? 1 : 0))}>
             <button
               onClick={() => setLocation(COURSE_PATH)}
@@ -506,7 +519,7 @@ export function HomeLearnSection() {
            */
           const pct = Math.round((c.done / Math.max(1, c.total)) * 100);
           return (
-            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0) + (saintsTotal ? 1 : 0))}>
+            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0) + (saintsStarted || saintsInvite ? 1 : 0))}>
             {/* FrostRing, not blur + border on the button (owner, 2026-09-15:
                 "the ui is having the animation issues on the cards"). The
                 app-wide index.css rules turned that into a 1.5px border under

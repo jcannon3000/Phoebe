@@ -24,8 +24,10 @@ export type AppSettings = {
   andrewsPublic: boolean;
   /** The Living Church's commentary on This Sunday: everyone (true) or super admins only (false). */
   livingChurchPublic: boolean;
+  /** Quiz groups and the Daily Quizzes' leaderboard: everyone (true) or super admins only (false). */
+  quizGroupsPublic: boolean;
 };
-export const APP_SETTING_DEFAULTS: AppSettings = { andrewsPublic: false, livingChurchPublic: false };
+export const APP_SETTING_DEFAULTS: AppSettings = { andrewsPublic: false, livingChurchPublic: false, quizGroupsPublic: false };
 const KEYS = Object.keys(APP_SETTING_DEFAULTS) as Array<keyof AppSettings>;
 
 // A short in-process cache: the push cron and the GET both read this, and

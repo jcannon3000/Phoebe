@@ -15,6 +15,8 @@ import { storedStudyQuiz } from "../lib/studyQuiz";
 import { planFor } from "../lib/studyWeekPlan";
 import { recordQuiz, leaderboards, type Submission } from "../lib/studyScores";
 import { perUserRateLimit } from "../lib/rate-limit";
+import { readAppSettings } from "./app-settings";
+import { isSuperAdminUser } from "../lib/superAdmin";
 
 type SessionUser = { id: number } | undefined;
 
@@ -82,7 +84,12 @@ router.get("/study-quiz/leaderboard", async (req: Request, res: Response): Promi
   if (!YMD.test(date)) { res.status(400).json({ error: "bad_date" }); return; }
   try {
     res.setHeader("Cache-Control", "no-store");
-    res.json(await leaderboards(user.id, date));
+    const board = await leaderboards(user.id, date);
+    // QUIZ GROUPS ARE SWITCHED (owner, 2026-12-12: "turn it on only for
+    // admins, but the switch be in the app so I can turn it on and off for
+    // everyone") — Admin Tools, quizGroupsPublic.
+    if (!(await readAppSettings()).quizGroupsPublic && !(await isSuperAdminUser(user.id))) board.groups = [];
+    res.json(board);
   } catch (err) {
     console.warn("[study-quiz] leaderboard failed:", err);
     res.status(500).json({ error: "read_failed" });

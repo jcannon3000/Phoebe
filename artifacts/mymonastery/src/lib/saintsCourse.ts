@@ -9,9 +9,11 @@
  * the reader) → /study-quiz?lesson=<slug> (four questions) → their collect.
  *
  * PROGRESS IS ON THE DEVICE, like the Daily Quizzes. A lesson is done once its
- * quiz is finished. Within a unit the lessons open in order; any unit can be
- * begun, so someone drawn to the Reformation needn't first finish the
- * martyrs. A finished lesson also keeps the quiz streak (lib/studyWeek).
+ * quiz is finished. THE PATH IS WALKED IN ORDER (owner, 2026-12-12: "dont
+ * let users skip modules" · "they have to complete the first one first"):
+ * only the next lesson, and those already done, open. A feast day's own quiz
+ * (feastQuizAction) is the one way in out of order, and counts when done.
+ * A finished lesson also keeps the quiz streak (lib/studyWeek).
  */
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -92,12 +94,9 @@ export function nextLesson(units: CourseUnit[] | undefined, done: Set<string>): 
   return null;
 }
 
-/** Open to tap: a lesson done, or the first not done in its unit. */
-export function isLessonOpen(unit: CourseUnit, index: number, done: Set<string>): boolean {
-  const l = unit.lessons[index];
-  if (!l) return false;
-  if (done.has(l.slug)) return true;
-  return unit.lessons.findIndex((x) => !done.has(x.slug)) === index;
+/** Open to tap: a lesson done, or the one next on the whole path. */
+export function isLessonOpen(slug: string, done: Set<string>, upNext: string | null): boolean {
+  return done.has(slug) || slug === upNext;
 }
 
 export const lessonHref = (slug: string): string => `/study-read?lesson=${encodeURIComponent(slug)}`;

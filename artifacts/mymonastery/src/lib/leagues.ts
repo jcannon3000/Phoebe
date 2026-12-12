@@ -8,7 +8,9 @@ import { isNativeShell } from "@/lib/isNativeShell";
  * not the (switched-off) communities. Called "leagues" in the code and
  * "Groups" on the screen.
  */
-export type LeagueSummary = { id: number; name: string; role: "admin" | "member"; memberCount: number };
+/** "quiz" groups score the Daily Quizzes and are the ones their leaderboard shows (owner, 2026-12-12). */
+export type LeagueKind = "practice" | "quiz";
+export type LeagueSummary = { id: number; name: string; kind?: LeagueKind; role: "admin" | "member"; memberCount: number };
 export type LeagueList = { canCreate: boolean; leagues: LeagueSummary[] };
 
 export type Standing = {
@@ -25,6 +27,7 @@ export type LeagueDetail = {
   league: {
     id: number;
     name: string;
+    kind?: LeagueKind;
     role: "admin" | "member" | null;
     canManage: boolean;
     /** Only for a group's admins. */
@@ -37,7 +40,7 @@ export type LeagueDetail = {
   standings: Standing[];
   history: PastWeek[];
 };
-export type InviteInfo = { name: string; memberCount: number; full: boolean };
+export type InviteInfo = { name: string; kind?: LeagueKind; memberCount: number; full: boolean };
 
 export const leaguesKey = ["/api/leagues"] as const;
 export const leagueKey = (id: number | string) => [`/api/leagues/${id}`] as const;
@@ -103,8 +106,10 @@ export function suggestedName(full: string | null | undefined): string {
  * three tiers as lib/shareInvite: the native Share sheet, the Web Share API,
  * then the clipboard.
  */
-export async function shareLeagueInvite(groupName: string, url: string): Promise<{ copied: boolean }> {
-  const text = `Join ${groupName} on Phoebe and we can keep score together.`;
+export async function shareLeagueInvite(groupName: string, url: string, kind?: LeagueKind): Promise<{ copied: boolean }> {
+  const text = kind === "quiz"
+    ? `Join ${groupName} on Phoebe: a Daily Quiz each day, Monday to Saturday, and a leaderboard to see how we're all doing.`
+    : `Join ${groupName} on Phoebe and we can keep score together.`;
   const detail = { title: groupName, text, url };
   if (isNativeShell()) {
     window.dispatchEvent(new CustomEvent("phoebe:share", { detail }));

@@ -49,7 +49,10 @@ export default function SaintsCoursePage() {
         <button
           type="button"
           aria-label="Back"
-          onClick={() => { studyHaptic("light"); if (window.history.length > 1) window.history.back(); else setLocation("/dashboard"); }}
+          // Home, always (owner, 2026-12-12: "When you back out of Saints of
+          // the Church … if you had come from a quiz, it will go back to the
+          // quiz. So make sure it's going back to the home page").
+          onClick={() => { studyHaptic("light"); setLocation("/dashboard"); }}
           style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}
         >
           ←
@@ -101,15 +104,15 @@ export default function SaintsCoursePage() {
         )}
 
         {units.map((u, ui) => (
-          <UnitBlock key={u.key} unit={u} n={ui + 1} done={done} isOpen={open.has(u.key)} onToggle={() => toggle(u.key)} onGo={go} />
+          <UnitBlock key={u.key} unit={u} n={ui + 1} done={done} upNext={upNext?.slug ?? null} isOpen={open.has(u.key)} onToggle={() => toggle(u.key)} onGo={go} />
         ))}
       </div>
     </div>
   );
 }
 
-function UnitBlock({ unit, n, done, isOpen, onToggle, onGo }: {
-  unit: CourseUnit; n: number; done: Set<string>; isOpen: boolean; onToggle: () => void; onGo: (slug: string) => void;
+function UnitBlock({ unit, n, done, upNext, isOpen, onToggle, onGo }: {
+  unit: CourseUnit; n: number; done: Set<string>; upNext: string | null; isOpen: boolean; onToggle: () => void; onGo: (slug: string) => void;
 }) {
   const count = unit.lessons.filter((l) => done.has(l.slug)).length;
   const complete = count === unit.lessons.length;
@@ -141,7 +144,7 @@ function UnitBlock({ unit, n, done, isOpen, onToggle, onGo }: {
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: "22px 0 8px" }}>
           {unit.lessons.map((l, i) => {
             const isDone = done.has(l.slug);
-            const isOpenLesson = isLessonOpen(unit, i, done);
+            const isOpenLesson = isLessonOpen(l.slug, done, upNext);
             const isCurrent = isOpenLesson && !isDone;
             // The path winds: a gentle side-to-side, as Duolingo's does.
             const offset = Math.round(Math.sin(i * 0.9) * 70);

@@ -27,6 +27,7 @@ import { isSuperAdminUser } from "../lib/superAdmin";
 import {
   INVITE_TOKEN_RE, MAX_LEAGUE_MEMBERS, cleanName, ensureLeagueTables, idsOfPerson, leagueMembers,
   membershipOf, newInviteToken, personOf, standingsFor, type Member, type WeekResult,
+  asLeagueKind, leagueKind,
 } from "../lib/leagues";
 import { currentWeek } from "../lib/leagueWeek";
 
@@ -94,14 +95,14 @@ router.get(
     try {
       await ensureLeagueTables();
       const r = await pool.query(
-        `SELECT l.id, l.name, (SELECT COUNT(*) FROM league_members m WHERE m.league_id = l.id)::int AS members
+        `SELECT l.id, l.name, l.kind, (SELECT COUNT(*) FROM league_members m WHERE m.league_id = l.id)::int AS members
            FROM leagues l WHERE l.invite_token = $1`,
         [token],
       );
-      const row = r.rows[0] as { id: number; name: string; members: number } | undefined;
+      const row = r.rows[0] as { id: number; name: string; kind: string; members: number } | undefined;
       if (!row) { res.status(404).json({ error: "not_found" }); return; }
       res.setHeader("Cache-Control", "no-store");
-      res.json({ name: row.name, memberCount: row.members, full: row.members >= MAX_LEAGUE_MEMBERS });
+      res.json({ name: row.name, kind: asLeagueKind(row.kind), memberCount: row.members, full: row.members >= MAX_LEAGUE_MEMBERS });
     } catch (err) {
       console.warn("[leagues] invite lookup failed:", err);
       res.status(500).json({ error: "read_failed" });
@@ -152,20 +153,21 @@ router.get("/leagues", async (req: Request, res: Response): Promise<void> => {
     await ensureLeagueTables();
     const ids = await idsOfPerson(await personOf(userId));
     const r = await pool.query(
-      `SELECT l.id, l.name, MIN(CASE WHEN m.role = 'admin' THEN 0 ELSE 1 END) AS admin_rank,
+      `SELECT l.id, l.name, l.kind, MIN(CASE WHEN m.role = 'admin' THEN 0 ELSE 1 END) AS admin_rank,
               (SELECT COUNT(*) FROM league_members c WHERE c.league_id = l.id)::int AS members
          FROM leagues l JOIN league_members m ON m.league_id = l.id
         WHERE m.user_id = ANY($1::int[])
-        GROUP BY l.id, l.name
+        GROUP BY l.id, l.name, l.kind
         ORDER BY l.created_at DESC`,
       [ids],
     );
     res.setHeader("Cache-Control", "no-store");
     res.json({
       canCreate: await isSuperAdminUser(userId),
-      leagues: (r.rows as Array<{ id: number; name: string; admin_rank: number; members: number }>).map((l) => ({
+      leagues: (r.rows as Array<{ id: number; name: string; kind: string; admin_rank: number; members: number }>).map((l) => ({
         id: l.id,
         name: l.name,
+        kind: asLeagueKind(l.kind),
         role: Number(l.admin_rank) === 0 ? "admin" : "member",
         memberCount: l.members,
       })),
@@ -190,8 +192,8 @@ router.post(
       await ensureLeagueTables();
       const myName = cleanName(req.body?.myName) ?? (await accountName(userId)) ?? "Me";
       const made = await pool.query(
-        `INSERT INTO leagues (name, invite_token, created_by) VALUES ($1, $2, $3) RETURNING id`,
-        [name, newInviteToken(), userId],
+        `INSERT INTO leagues (name, invite_token, created_by, kind) VALUES ($1, $2, $3, $4) RETURNING id`,
+        [name, newInviteToken(), userId, asLeagueKind(req.body?.kind)],
       );
       const id = Number(made.rows[0]!.id);
       await pool.query(
@@ -225,6 +227,7 @@ router.get("/leagues/:id", async (req: Request, res: Response): Promise<void> =>
       league: {
         id: a.league.id,
         name: a.league.name,
+        kind: await leagueKind(a.league.id),
         role: a.me?.role ?? null,
         canManage: a.canManage,
         // The private link goes to the people who may hand it out, and to no one else.

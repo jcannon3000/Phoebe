@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError, apiRequest } from "@/lib/queryClient";
 import { ensureAnonymousUser } from "@/lib/guestProvision";
 import { leagueErrorMessage, leaguesKey, suggestedName, type InviteInfo } from "@/lib/leagues";
+import { addHomeCard, readCachedHomeLayout, saveHomeLayout } from "@/lib/homeLayoutCache";
 import { FAINT, FONT, GroupPage, SAGE, WARM, card, inputStyle, primaryButton } from "@/components/GroupBits";
 
 /**
@@ -53,6 +54,21 @@ export default function LeagueJoinPage() {
       }
       const r = await apiRequest("POST", "/api/leagues/join", { token, name: clean }) as { id: number };
       queryClient.invalidateQueries({ queryKey: leaguesKey });
+      /**
+       * A QUIZ GROUP PUTS THE DAILY QUIZ IN THEIR ROUTINE (owner, 2026-12-12:
+       * "make sure the quizzes, the daily quizzes, are in their account").
+       * Saved durably to the account (device user or real). A phone with no
+       * saved layout yet gets it from the first-open seed, which already
+       * includes the Daily Quiz — and writing a one-card layout here would
+       * turn every other card on (hidden: [] means all on).
+       */
+      if (isQuiz) {
+        const cached = readCachedHomeLayout();
+        if (cached) {
+          const { layout, changed } = addHomeCard(cached, "study");
+          if (changed) await saveHomeLayout(layout).catch(() => { /* the card can be added from the customizer */ });
+        }
+      }
       setLocation(`/groups/${r.id}`);
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
@@ -66,6 +82,7 @@ export default function LeagueJoinPage() {
     }
   };
 
+  const isQuiz = info.data?.kind === "quiz";
   const missing = info.isError && info.error instanceof ApiError && info.error.status === 404;
 
   return (
@@ -91,9 +108,36 @@ export default function LeagueJoinPage() {
             <p style={{ fontSize: 40, margin: 0, lineHeight: "48px" }} aria-hidden>🏆</p>
             <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: FAINT, margin: "8px 0 2px", fontWeight: 600 }}>You're invited to</p>
             <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>{info.data.name}</h1>
-            <p style={{ fontSize: 15, color: SAGE, margin: "0 0 18px", lineHeight: 1.55 }}>
-              {info.data.memberCount} {info.data.memberCount === 1 ? "person" : "people"} keeping score together. Each practice you keep in a day is a point, and each week has a winner.
-            </p>
+            {isQuiz ? (
+              /* WHAT JOINING MEANS, for a quiz group (owner, 2026-12-12: "think
+                 about the onboarding … explain what's going to go on"). */
+              <div style={{ margin: "0 0 18px" }}>
+                <p style={{ fontSize: 15, color: SAGE, margin: "0 0 12px", lineHeight: 1.55 }}>
+                  {info.data.memberCount} {info.data.memberCount === 1 ? "person" : "people"} doing the Daily Quizzes together. Here's how it works:
+                </p>
+                {[
+                  ["📖", "Monday to Saturday, a Daily Quiz: a short reading (this Sunday's scripture, or a saint on their feast day), then four questions. It goes on your home screen."],
+                  ["⭐", "2 points for each answer right the first time, 1 on a second try. 2 more for a perfect quiz, and 3 more a day once you're on a five-day streak."],
+                  ["🏆", "Everyone's week shows on the leaderboard. On Monday the board starts over and the winner is announced."],
+                ].map(([e, t]) => (
+                  <div key={e} style={{ display: "flex", gap: 10, margin: "0 0 10px" }}>
+                    <span aria-hidden style={{ fontSize: 18, lineHeight: "24px" }}>{e}</span>
+                    <span style={{ fontSize: 15, lineHeight: 1.5 }}>{t}</span>
+                  </div>
+                ))}
+                {(!user || user.isAnonymous) && (
+                  <p style={{ fontSize: 14, color: FAINT, margin: "4px 0 0", lineHeight: 1.5 }}>
+                    No account needed to join: your place is kept on this phone. To keep it on another phone too,{" "}
+                    <a href="/signin" onClick={(e) => { e.preventDefault(); setLocation("/signin"); }} style={{ color: SAGE, textDecoration: "underline" }}>create an account</a>
+                    {" "}after you join.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p style={{ fontSize: 15, color: SAGE, margin: "0 0 18px", lineHeight: 1.55 }}>
+                {info.data.memberCount} {info.data.memberCount === 1 ? "person" : "people"} keeping score together. Each practice you keep in a day is a point, and each week has a winner.
+              </p>
+            )}
 
             {info.data.full ? (
               <p style={{ fontSize: 15, margin: 0, lineHeight: 1.55 }}>This group is full right now.</p>

@@ -60,7 +60,7 @@ function PastRow({ w }: { w: PastWeek }) {
     <li style={{ display: "flex", gap: 12, alignItems: "baseline", padding: "12px 14px", borderTop: "1px solid rgba(46,107,64,0.22)" }}>
       <span style={{ flex: "0 0 auto", width: 96, fontSize: 13, color: FAINT, lineHeight: "20px" }}>{when}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "22px" }}>
-        {who ? <>🏆 <strong>{who}</strong> · {pointsLabel(w.top)}</> : <span style={{ color: FAINT }}>Nobody kept a practice</span>}
+        {who ? <>🏆 <strong>{who}</strong> · {pointsLabel(w.top)}</> : <span style={{ color: FAINT }}>No points that week</span>}
         {w.myRank != null && <span style={{ display: "block", fontSize: 12, color: FAINT, lineHeight: "18px" }}>You were {ordinal(w.myRank)}</span>}
       </span>
     </li>
@@ -168,7 +168,7 @@ export default function LeagueDetailPage() {
         <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>{league.name}</h1>
       )}
       <p style={{ fontSize: 14, color: SAGE, margin: "0 0 18px", lineHeight: 1.5 }}>
-        {league.memberCount} {league.memberCount === 1 ? "person" : "people"} · each practice you keep in a day is a point
+        {league.memberCount} {league.memberCount === 1 ? "person" : "people"} · {league.kind === "quiz" ? "scored on the Daily Quizzes" : "each practice you keep in a day is a point"}
       </p>
 
       {lastWinners && (
@@ -204,7 +204,7 @@ export default function LeagueDetailPage() {
           </p>
           <input readOnly value={link} aria-label="Private invite link" onFocus={(e) => e.currentTarget.select()} style={{ ...inputStyle, fontSize: 16, marginBottom: 10 }} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" style={{ ...primaryButton, padding: "10px 16px", fontSize: 14 }} onClick={async () => { const r = await shareLeagueInvite(league.name, link); if (r.copied) toast({ title: "Link copied." }); }}>Share link</button>
+            <button type="button" style={{ ...primaryButton, padding: "10px 16px", fontSize: 14 }} onClick={async () => { const r = await shareLeagueInvite(league.name, link, league.kind); if (r.copied) toast({ title: "Link copied." }); }}>Share link</button>
             <button type="button" style={quietButton} onClick={async () => { const r = await copyLink(link); if (r.copied) toast({ title: "Link copied." }); }}>Copy</button>
             {!confirmRotate ? (
               <button type="button" style={quietButton} onClick={() => setConfirmRotate(true)}>Make a new link</button>

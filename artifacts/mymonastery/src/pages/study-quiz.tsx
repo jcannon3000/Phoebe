@@ -11,6 +11,7 @@ import {
   type QuizQuestion,
 } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
+import { useQuizGroupsVisible } from "@/lib/appSettings";
 import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 function phoebeHaptic(ok: boolean): void {
@@ -128,7 +129,8 @@ export default function StudyQuizPage() {
   const [answer, setAnswer] = useState<Answer>(null);
   const [checked, setChecked] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [score, setScore] = useState<{ earned: number; weekPoints: number } | null>(null);
+  const [score, setScore] = useState<{ earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number } | null>(null);
+  const boardVisible = useQuizGroupsVisible();
   const [streak, setStreak] = useState(0);
   /**
    * AFTER THE QUIZ, A PRAYER (owner, 2026-12-10: "after the quiz is over,
@@ -199,21 +201,14 @@ export default function StudyQuizPage() {
     phoebeHaptic(ok);
   };
   const submit = (all: Record<number, Answer[]>) => {
-    if (user && lessonSlug) {
-      const answers = Object.entries(all).map(([n, t]) => ({ q: Number(n), tries: t }));
-      apiRequest<{ ok: boolean; earned: number; weekPoints: number }>("POST", "/api/saints-course/answers", { slug: lessonSlug, answers })
-        .then((r) => {
-          if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints });
-          void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
-        })
-        .catch(() => { /* points are a bonus; the lesson is still kept on the device */ });
-      return;
-    }
+    // A course lesson scores nothing (owner, 2026-12-12: "If you're doing it
+    // through the module, those points don't count to the leaderboard").
+    if (lessonSlug) return;
     if (!user || !step || !sundayDate) return;
     const answers = Object.entries(all).map(([n, t]) => ({ q: Number(n), tries: t }));
-    apiRequest<{ ok: boolean; earned: number; weekPoints: number }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
+    apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
       .then((r) => {
-        if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints });
+        if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak });
         void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
       })
       .catch(() => { /* points are a bonus; the day is still kept on the device */ });
@@ -318,13 +313,26 @@ export default function StudyQuizPage() {
         </p>
         {graded > 0 && (
           <>
-            <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "14px 0 0", letterSpacing: "-0.02em" }}>
-              +{score?.earned ?? localPoints}<span style={{ color: SAGE, fontWeight: 600, fontSize: 30 }}> points</span>
-            </div>
+            {lessonSlug ? (
+              <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "14px 0 0", letterSpacing: "-0.02em" }}>
+                {right}<span style={{ color: SAGE, fontWeight: 600, fontSize: 30 }}> of {graded}</span>
+              </div>
+            ) : (
+              <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "14px 0 0", letterSpacing: "-0.02em" }}>
+                +{score?.earned ?? localPoints}<span style={{ color: SAGE, fontWeight: 600, fontSize: 30 }}> points</span>
+              </div>
+            )}
+            {/* THE BONUSES (owner, 2026-12-12) — lib/studyScores awardBonuses. */}
+            {!!score?.perfectBonus && (
+              <p style={{ fontSize: 15, fontWeight: 700, color: "#CFEFD3", margin: "6px 0 0" }}>⭐ +{score.perfectBonus} for a perfect quiz</p>
+            )}
+            {!!score?.streakBonus && (
+              <p style={{ fontSize: 15, fontWeight: 700, color: "#FFD3A8", margin: "4px 0 0" }}>🔥 +{score.streakBonus} for a {score.streak}-day streak</p>
+            )}
             <p style={{ fontSize: 19, fontWeight: 600, margin: "4px 0 0" }}>
               {right === graded ? "Every one right the first time" : `${right} of ${graded} right the first time`}
             </p>
-            {score && (
+            {score && !lessonSlug && (
               <p style={{ fontSize: 15, color: SAGE, margin: "4px 0 0" }}>{score.weekPoints} this week</p>
             )}
             <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
@@ -382,7 +390,7 @@ export default function StudyQuizPage() {
         )}
       </div>,
       <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
-        {score && (
+        {score && boardVisible && (
           <button type="button" onClick={() => { studyHaptic("light"); setLocation("/study-week#leaderboard"); }}
             style={{ width: "100%", padding: "12px", marginBottom: 10, borderRadius: 16, border: "2px solid rgba(46,107,64,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
             🏆 Leaderboard

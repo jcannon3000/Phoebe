@@ -72,6 +72,11 @@ export function ensureLeagueTables(): Promise<void> {
         PRIMARY KEY (league_id, user_id)
       )`);
     await pool.query(`CREATE INDEX IF NOT EXISTS league_members_user_idx ON league_members (user_id)`);
+    // QUIZ GROUPS (owner, 2026-12-12: "a version of group … only for the
+    // quizzes … when you go to the quizzes and you see the leaderboard, you
+    // only see the groups"). 'practice' scores practices kept; 'quiz' scores
+    // the Daily Quizzes' points. See weekPoints.
+    await pool.query(`ALTER TABLE leagues ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'practice'`);
     await pool.query(`
       CREATE TABLE IF NOT EXISTS league_weeks (
         league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
@@ -162,10 +167,41 @@ SELECT person, COUNT(*)::int AS points
  WHERE day >= $2 AND day <= $1 AND practice <> 'engaged'
  GROUP BY person`;
 
-export async function weekPoints(people: number[], week: GroupWeek): Promise<Map<number, number>> {
+export type LeagueKind = "practice" | "quiz";
+export const asLeagueKind = (v: unknown): LeagueKind => (v === "quiz" ? "quiz" : "practice");
+
+export async function leagueKind(leagueId: number): Promise<LeagueKind> {
+  const r = await pool.query(`SELECT kind FROM leagues WHERE id = $1`, [leagueId]);
+  return asLeagueKind(r.rows[0]?.kind);
+}
+
+/**
+ * A QUIZ GROUP'S POINTS: the Daily Quizzes' own (lib/studyScores), for the
+ * quiz week ending on this week's Sunday — the same Monday-to-Sunday week.
+ * Course lessons ("course-…") never count (owner, 2026-12-12: "If you're
+ * doing it through the module, those points don't count").
+ */
+const QUIZ_SCORES_SQL = `
+SELECT COALESCE(u.merged_into_user_id, u.id) AS person, COALESCE(SUM(p.points), 0)::int AS points
+  FROM study_quiz_points p JOIN users u ON u.id = p.user_id
+ WHERE p.sunday_date = $1 AND p.step_key NOT LIKE 'course-%'
+   AND COALESCE(u.merged_into_user_id, u.id) = ANY($2::int[])
+ GROUP BY 1`;
+
+export async function weekPoints(people: number[], week: GroupWeek, kind: LeagueKind = "practice"): Promise<Map<number, number>> {
   const out = new Map<number, number>();
   const ids = [...new Set(people)];
   if (!ids.length) return out;
+  if (kind === "quiz") {
+    try {
+      const q = await pool.query(QUIZ_SCORES_SQL, [week.end, ids]);
+      for (const row of q.rows as Array<{ person: number; points: number }>) out.set(Number(row.person), Number(row.points));
+    } catch (err) {
+      // No quiz has been scored on this server yet: the table isn't there.
+      if (!/study_quiz_points/.test(String((err as Error)?.message))) throw err;
+    }
+    return out;
+  }
   const [y, m, d] = week.start.split("-").map((n) => parseInt(n, 10));
   // A day earlier than the week's first, so a late-evening Eastern session is
   // not cut off by a UTC day boundary (the same allowance App Metrics makes).
@@ -200,7 +236,7 @@ export function rankMembers(members: Member[], points: Map<number, number>): Sta
 
 export async function standingsFor(leagueId: number, week: GroupWeek): Promise<Standing[]> {
   const members = await leagueMembers(leagueId);
-  return rankMembers(members, await weekPoints(members.map((m) => m.person), week));
+  return rankMembers(members, await weekPoints(members.map((m) => m.person), week, await leagueKind(leagueId)));
 }
 
 // ── A finished week ──────────────────────────────────────────────────────────
@@ -224,7 +260,7 @@ export function resultOf(standings: Standing[]): WeekResult {
 /** The result of a finished week, as it stood — who was in the group by that Sunday. */
 export async function computeWeekResult(leagueId: number, week: GroupWeek): Promise<WeekResult> {
   const members = (await leagueMembers(leagueId)).filter((m) => etYmd(new Date(m.joinedAt)) <= week.end);
-  const standings = rankMembers(members, await weekPoints(members.map((m) => m.person), week));
+  const standings = rankMembers(members, await weekPoints(members.map((m) => m.person), week, await leagueKind(leagueId)));
   return resultOf(standings);
 }
 

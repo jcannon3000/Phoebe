@@ -26,6 +26,9 @@ import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { storedStudyQuiz, comingSundayYmd, type QuizQuestion } from "./studyQuiz";
 import { planFor } from "./studyWeekPlan";
+import { pool } from "@workspace/db";
+import { ensureLeagueTables, idsOfPerson, personOf, standingsFor } from "./leagues";
+import { addDays } from "./leagueWeek";
 
 let tableReady: Promise<void> | null = null;
 function ensureTable(): Promise<void> {
@@ -64,7 +67,7 @@ function daysToSunday(sundayDate: string, now = new Date()): number {
 
 export type Submission = { q: number; tries: unknown[] };
 export type ScoreResult =
-  | { ok: true; earned: number; weekPoints: number }
+  | { ok: true; earned: number; weekPoints: number; perfectBonus: number; streakBonus: number; streak: number }
   | { ok: false; error: "not_this_week" | "no_such_quiz" | "not_open_yet" | "bad_answers" };
 
 /** Grade a finished quiz and keep its points. */
@@ -104,99 +107,137 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
         SET points = GREATEST(study_quiz_points.points, LEAST(EXCLUDED.points, 1)),
             updated_at = NOW()`);
   }
+  const { perfectBonus, streakBonus, streak } = await awardBonuses(userId, sundayDate, stepKey, questions.length);
   const r = await db.execute(sql`
     SELECT
       COALESCE(SUM(points), 0)::int AS week,
       COALESCE(SUM(points) FILTER (WHERE step_key = ${stepKey}), 0)::int AS step
-    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate}`);
+    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key NOT LIKE 'course-%'`);
   const row = (r.rows as Array<{ week: number; step: number }>)[0];
-  return { ok: true, earned: Number(row?.step ?? 0), weekPoints: Number(row?.week ?? 0) };
+  return { ok: true, earned: Number(row?.step ?? 0), weekPoints: Number(row?.week ?? 0), perfectBonus, streakBonus, streak };
 }
 
 /**
- * A SAINTS COURSE LESSON (lib/saintsCourse) scores into the week it is done
- * in, on the same rule, keyed "course-<slug>". Once per lesson ever: a lesson
- * first finished in an earlier week can be retaken, but earns nothing new.
+ * BONUSES (owner, 2026-12-12: "What if we do 3 points if it's a streak? Or a
+ * streak of 5 … or a perfect lesson, you get an extra point. Or you get an
+ * extra 2 points"). Kept as rows of their own under the quiz's step, so every
+ * board that sums the week counts them with no change:
+ *   • PERFECT, q_index -1: every question right on the first try → +2, once.
+ *   • STREAK,  q_index -2: this quiz makes five quiz days in a row or more →
+ *     +3, once a day. The streak is the person's, from their scored days:
+ *     back from today, a day with a quiz kept counts, a Sunday or a day the
+ *     week's plan gave no quiz is passed over, any other day ends it.
  */
-export async function recordCourseQuiz(userId: number, slug: string, questions: QuizQuestion[], answers: Submission[]): Promise<ScoreResult> {
-  const sundayDate = comingSundayYmd();
-  const stepKey = `course-${slug}`;
-  questions = questions.filter((q) => q.type !== "reflect");
-  if (!questions.length) return { ok: false, error: "no_such_quiz" };
-  if (!Array.isArray(answers) || answers.length > questions.length * 2) return { ok: false, error: "bad_answers" };
-  await ensureTable();
-  const earlier = await db.execute(sql`
-    SELECT 1 FROM study_quiz_points WHERE user_id = ${userId} AND step_key = ${stepKey} AND sunday_date <> ${sundayDate} LIMIT 1`);
-  if (!(earlier.rows as unknown[]).length) {
-    const seen = new Set<number>();
-    for (const a of answers) {
-      const qi = Number(a?.q);
-      if (!Number.isInteger(qi) || qi < 0 || qi >= questions.length || seen.has(qi)) continue;
-      if (!Array.isArray(a.tries) || !a.tries.length) continue;
-      seen.add(qi);
-      const q = questions[qi]!;
-      const tries = a.tries.slice(0, 2);
-      const points = isRight(q, tries[0]) ? 2 : tries.slice(1).some((t) => isRight(q, t)) ? 1 : 0;
+export const PERFECT_BONUS = 2;
+export const STREAK_BONUS = 3;
+export const STREAK_DAYS = 5;
+
+async function awardBonuses(userId: number, sundayDate: string, stepKey: string, count: number): Promise<{ perfectBonus: number; streakBonus: number; streak: number }> {
+  const perfect = await db.execute(sql`
+    SELECT COUNT(*) FILTER (WHERE points = 2)::int AS twos FROM study_quiz_points
+    WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey} AND q_index >= 0`);
+  if (Number((perfect.rows as Array<{ twos: number }>)[0]?.twos ?? 0) >= count) {
+    await db.execute(sql`
+      INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
+      VALUES (${userId}, ${sundayDate}, ${stepKey}, -1, ${PERFECT_BONUS}) ON CONFLICT DO NOTHING`);
+  }
+  const streak = await quizStreakDays(userId);
+  if (streak >= STREAK_DAYS) {
+    const today = nyYmd(new Date());
+    const had = await db.execute(sql`
+      SELECT 1 FROM study_quiz_points WHERE user_id = ${userId} AND q_index = -2
+        AND to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD') = ${today} LIMIT 1`);
+    if (!(had.rows as unknown[]).length) {
       await db.execute(sql`
         INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
-        VALUES (${userId}, ${sundayDate}, ${stepKey}, ${qi}, ${points})
-        ON CONFLICT (user_id, sunday_date, step_key, q_index) DO UPDATE
-          SET points = GREATEST(study_quiz_points.points, LEAST(EXCLUDED.points, 1)),
-              updated_at = NOW()`);
+        VALUES (${userId}, ${sundayDate}, ${stepKey}, -2, ${STREAK_BONUS}) ON CONFLICT DO NOTHING`);
     }
   }
-  const r = await db.execute(sql`
+  const b = await db.execute(sql`
     SELECT
-      COALESCE(SUM(points), 0)::int AS week,
-      COALESCE(SUM(points) FILTER (WHERE step_key = ${stepKey}), 0)::int AS step
-    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate}`);
-  const row = (r.rows as Array<{ week: number; step: number }>)[0];
-  return { ok: true, earned: Number(row?.step ?? 0), weekPoints: Number(row?.week ?? 0) };
+      COALESCE(SUM(points) FILTER (WHERE q_index = -1), 0)::int AS perfect,
+      COALESCE(SUM(points) FILTER (WHERE q_index = -2), 0)::int AS streak
+    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey}`);
+  const row = (b.rows as Array<{ perfect: number; streak: number }>)[0];
+  return { perfectBonus: Number(row?.perfect ?? 0), streakBonus: Number(row?.streak ?? 0), streak };
+}
+
+function nyYmd(d: Date): string {
+  return d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+}
+
+/** Quiz days in a row, ending today (see awardBonuses). */
+async function quizStreakDays(userId: number): Promise<number> {
+  const r = await db.execute(sql`
+    SELECT DISTINCT to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD') AS d
+      FROM study_quiz_points
+     WHERE user_id = ${userId} AND q_index >= 0 AND step_key NOT LIKE 'course-%'
+       AND created_at > NOW() - INTERVAL '45 days'`);
+  const done = new Set((r.rows as Array<{ d: string }>).map((x) => x.d));
+  const today = nyYmd(new Date());
+  if (!done.has(today)) return 0;
+  // The days each week's plan sets a quiz on, by date.
+  const quizDays = new Map<string, Set<string>>();
+  const quizDaysOf = async (sunday: string): Promise<Set<string>> => {
+    let set = quizDays.get(sunday);
+    if (set) return set;
+    set = new Set<string>();
+    try {
+      const { plan } = await planFor(sunday);
+      for (const d of plan.days) if (d.kind !== "read") set.add(addDays(sunday, -d.before));
+    } catch { /* unknown week: every weekday counts as a quiz day */ }
+    quizDays.set(sunday, set);
+    return set;
+  };
+  let n = 0;
+  for (let i = 0; i < 40; i++) {
+    const day = addDays(today, -i);
+    if (done.has(day)) { n++; continue; }
+    const [y, m, dd] = day.split("-").map(Number);
+    const dow = new Date(Date.UTC(y!, m! - 1, dd!)).getUTCDay();
+    if (dow === 0) continue; // Sunday: no quiz
+    const sunday = addDays(day, 7 - dow);
+    const set = await quizDaysOf(sunday);
+    if (set.size && !set.has(day)) continue; // the plan set no quiz that day
+    break;
+  }
+  return n;
 }
 
 export type BoardRow = { name: string; avatarUrl: string | null; points: number; rank: number; isMe: boolean };
 export type GroupBoard = { slug: string; name: string; emoji: string | null; rows: BoardRow[] };
 
-/** "Jeremy Cannon" → "Jeremy C." — enough to know each other, no more. */
-function shortName(full: string | null | undefined): string {
-  const parts = String(full ?? "").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "Someone";
-  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]![0]!.toUpperCase()}.` : parts[0]!;
-}
-
-/** The viewer's own points this week and a board for each group they belong to. */
+/**
+ * THE QUIZ LEADERBOARD READS QUIZ GROUPS ONLY (owner, 2026-12-12: "when you
+ * go to the quizzes and you see the leaderboard, you only see the groups …
+ * It doesn't just automatically go into all groups, just this one"). The
+ * groups are lib/leagues' with kind 'quiz': an app admin starts one and sends
+ * its private link. One board each, every member ranked by this quiz week's
+ * points, under the name they joined with. Course lessons never count.
+ */
 export async function leaderboards(userId: number, sundayDate: string): Promise<{ myPoints: number; groups: GroupBoard[] }> {
   await ensureTable();
   const mine = await db.execute(sql`
     SELECT COALESCE(SUM(points), 0)::int AS p FROM study_quiz_points
-    WHERE user_id = ${userId} AND sunday_date = ${sundayDate}`);
+    WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key NOT LIKE 'course-%'`);
   const myPoints = Number((mine.rows as Array<{ p: number }>)[0]?.p ?? 0);
 
-  const groups = await db.execute(sql`
-    SELECT g.id, g.slug, g.name, g.emoji FROM group_members gm
-    JOIN groups g ON g.id = gm.group_id
-    WHERE gm.user_id = ${userId} AND gm.joined_at IS NOT NULL
-    ORDER BY g.name`);
+  await ensureLeagueTables();
+  const ids = await idsOfPerson(await personOf(userId));
+  const myPerson = await personOf(userId);
+  const r = await pool.query(
+    `SELECT DISTINCT l.id, l.name, l.created_at FROM leagues l JOIN league_members m ON m.league_id = l.id
+      WHERE l.kind = 'quiz' AND m.user_id = ANY($1::int[]) ORDER BY l.created_at`,
+    [ids],
+  );
+  const week = { start: addDays(sundayDate, -6), end: sundayDate };
   const out: GroupBoard[] = [];
-  for (const g of groups.rows as Array<{ id: number; slug: string; name: string; emoji: string | null }>) {
-    const r = await db.execute(sql`
-      SELECT u.id AS user_id, u.name, u.avatar_url, COALESCE(SUM(p.points), 0)::int AS points
-      FROM group_members gm
-      JOIN users u ON u.id = gm.user_id
-      LEFT JOIN study_quiz_points p ON p.user_id = gm.user_id AND p.sunday_date = ${sundayDate}
-      WHERE gm.group_id = ${g.id} AND gm.joined_at IS NOT NULL
-        AND (gm.user_id = ${userId} OR gm.role IN ('member', 'admin'))
-      GROUP BY u.id, u.name, u.avatar_url
-      HAVING COALESCE(SUM(p.points), 0) > 0 OR u.id = ${userId}
-      ORDER BY points DESC, u.name ASC
-      LIMIT 50`);
-    let rank = 0; let last = -1;
-    const rows: BoardRow[] = (r.rows as Array<{ user_id: number; name: string; avatar_url: string | null; points: number }>).map((x, i) => {
-      const pts = Number(x.points);
-      if (pts !== last) { rank = i + 1; last = pts; }
-      return { name: shortName(x.name), avatarUrl: x.avatar_url, points: pts, rank, isMe: x.user_id === userId };
+  for (const g of r.rows as Array<{ id: number; name: string }>) {
+    const standings = await standingsFor(Number(g.id), week);
+    out.push({
+      slug: String(g.id), name: g.name, emoji: "🏆",
+      rows: standings.map((s) => ({ name: s.name, avatarUrl: null, points: s.points, rank: s.rank, isMe: s.person === myPerson })),
     });
-    out.push({ slug: g.slug, name: g.name, emoji: g.emoji, rows });
   }
   return { myPoints, groups: out };
 }

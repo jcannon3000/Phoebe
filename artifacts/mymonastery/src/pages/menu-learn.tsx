@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useCacLibrary } from "@/hooks/useCacLibrary";
 import { useCacCourses, useShowCourses, courseCompletion } from "@/lib/cacCourses";
 import { seasonCardLines } from "@/components/HomeLearnSection";
+import { SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { useSaintsCourse, useLessonsDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 // Courses — the guided courses, as their own menu category (the drawer's
@@ -90,8 +91,10 @@ export default function MenuLearnPage() {
       title="Learn"
       emoji="🎓"
       subtitle="Guided courses in the life of prayer."
+      // Phoebe offers the saints course until it is begun; then its row, with progress.
+      headerSlot={saintsDoneCount === 0 ? <SaintsCourseInviteCard /> : undefined}
       groups={[
-        {
+        ...(saintsDoneCount === 0 ? [] : [{
           // THE SAINTS COURSE (owner, 2026-12-12: "have this new Saints
           // course be under learn") — first, as the one course read rather
           // than played. lib/saintsCourse.
@@ -105,7 +108,7 @@ export default function MenuLearnPage() {
             muted: !online,
             onClick: () => go(COURSE_PATH),
           }],
-        },
+        }]),
         {
           /**
            * OFFLINE NOTHING HERE PLAYS (owner, 2026-09-06: "same thing with

@@ -2,15 +2,12 @@
  * THE SAINTS COURSE (owner, 2026-12-12) — lib/saintsCourse.
  *   GET  /api/saints-course               the path: units and their lessons
  *   GET  /api/saints-course/quiz?slug=    a lesson's four questions (written once, the first time)
- *   POST /api/saints-course/answers       { slug, answers } — points, signed in only
+ * No points: the leaderboard counts the Daily Quizzes only (owner, 2026-12-12).
  * Open to everyone, like the Daily Quizzes: progress is kept on the device.
  */
 import { Router, type IRouter, type Request, type Response } from "express";
 import { courseOutline, isCourseSlug, lessonQuiz } from "../lib/saintsCourse";
-import { recordCourseQuiz, type Submission } from "../lib/studyScores";
-import { perUserRateLimit } from "../lib/rate-limit";
 
-type SessionUser = { id: number } | undefined;
 const router: IRouter = Router();
 
 router.get("/saints-course", (_req: Request, res: Response): void => {
@@ -31,26 +28,5 @@ router.get("/saints-course/quiz", async (req: Request, res: Response): Promise<v
     res.status(500).json({ error: "read_failed" });
   }
 });
-
-router.post(
-  "/saints-course/answers",
-  perUserRateLimit("saints-course-answers", { max: 60, windowMs: 60 * 60 * 1000 }),
-  async (req: Request, res: Response): Promise<void> => {
-    const user = req.user as SessionUser;
-    if (!user) { res.status(401).json({ error: "not_authenticated" }); return; }
-    const slug = String(req.body?.slug ?? "");
-    if (!isCourseSlug(slug)) { res.status(400).json({ error: "bad_request" }); return; }
-    try {
-      const questions = await lessonQuiz(slug);
-      if (!questions) { res.status(409).json({ ok: false, error: "no_such_quiz" }); return; }
-      const r = await recordCourseQuiz(user.id, slug, questions, (req.body?.answers ?? []) as Submission[]);
-      if (!r.ok) { res.status(409).json(r); return; }
-      res.json(r);
-    } catch (err) {
-      console.warn("[saints-course] answers failed:", err);
-      res.status(500).json({ error: "save_failed" });
-    }
-  },
-);
 
 export default router;

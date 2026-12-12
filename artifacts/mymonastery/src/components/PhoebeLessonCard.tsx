@@ -31,13 +31,44 @@ export function usePhoebeLesson() {
 export function PhoebeLessonCard({ lesson }: { lesson: NonNullable<ReturnType<typeof usePhoebeLesson>> }) {
   const [, setLocation] = useLocation();
   const streak = quizStreak();
-  const open = () => { studyHaptic("light"); setLocation(lesson.href); };
+  return (
+    <PhoebeCard
+      eyebrow={`${CARD_NAME}${streak > 0 ? ` · 🔥 ${streak}` : ""}`}
+      title={lesson.step.title}
+      body="A short read, then four questions."
+      cta="Do today's lesson"
+      onOpen={() => { studyHaptic("light"); setLocation(lesson.href); }}
+    />
+  );
+}
+
+/**
+ * THE SAINTS COURSE, OFFERED BY PHOEBE (owner, 2026-12-12: "maybe also put one
+ * of these on learn advertising learning about the saints"). On the Learn page,
+ * and in the home's Learn until the course is begun (then its progress card
+ * takes over).
+ */
+export function SaintsCourseInviteCard() {
+  const [, setLocation] = useLocation();
+  return (
+    <PhoebeCard
+      eyebrow="Saints of the Church"
+      title="Learn about the saints"
+      body="From Mary and the apostles to today: one life at a time, then four questions."
+      cta="Start the course"
+      onOpen={() => { studyHaptic("light"); setLocation("/saints-course"); }}
+    />
+  );
+}
+
+/** PhoebeHelpCard's shape: Phoebe standing on the card's bottom edge at the left, the words and a pill to her right. */
+export function PhoebeCard({ eyebrow, title, body, cta, onOpen }: { eyebrow: string; title: string; body: string; cta: string; onOpen: () => void }) {
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={open}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
+      onClick={onOpen}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
       style={{
         display: "flex", alignItems: "flex-end", gap: 14, cursor: "pointer",
         background: "rgba(255,255,255,0.04)", border: "1px solid rgba(143,175,150,0.22)",
@@ -54,13 +85,13 @@ export function PhoebeLessonCard({ lesson }: { lesson: NonNullable<ReturnType<ty
       />
       <div style={{ flex: 1, minWidth: 0, padding: "18px 16px 18px 0", textAlign: "left" }}>
         <p style={{ margin: 0, color: SAGE, fontFamily: FONT, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>
-          {CARD_NAME}{streak > 0 ? ` · 🔥 ${streak}` : ""}
+          {eyebrow}
         </p>
         <h2 style={{ margin: "4px 0 0", color: WARM, fontFamily: FONT, fontSize: 22, fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.2 }}>
-          {lesson.step.title}
+          {title}
         </h2>
         <p style={{ margin: "6px 0 0", color: "rgba(240,237,230,0.75)", fontFamily: FONT, fontSize: 14, lineHeight: 1.45 }}>
-          A short read, then four questions.
+          {body}
         </p>
         <span
           style={{
@@ -69,7 +100,7 @@ export function PhoebeLessonCard({ lesson }: { lesson: NonNullable<ReturnType<ty
             padding: "11px 20px", fontSize: 15, fontWeight: 700, fontFamily: FONT,
           }}
         >
-          Do today's lesson
+          {cta}
         </span>
       </div>
     </div>

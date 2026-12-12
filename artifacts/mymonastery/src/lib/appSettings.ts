@@ -13,8 +13,8 @@ import { useAuth } from "@/hooks/useAuth";
  * reads useAndrewsVisible() now, so the switch reaches them all at once and
  * none can drift.
  */
-export type AppSettings = { andrewsPublic: boolean; livingChurchPublic: boolean };
-const DEFAULTS: AppSettings = { andrewsPublic: false, livingChurchPublic: false };
+export type AppSettings = { andrewsPublic: boolean; livingChurchPublic: boolean; quizGroupsPublic: boolean };
+const DEFAULTS: AppSettings = { andrewsPublic: false, livingChurchPublic: false, quizGroupsPublic: false };
 export const APP_SETTINGS_KEY = ["/api/app-settings"] as const;
 
 export function useAppSettings(): AppSettings {
@@ -41,6 +41,14 @@ export function useLivingChurchVisible(): boolean {
   const { user } = useAuth();
   const { livingChurchPublic } = useAppSettings();
   return !!(user as { isSuperAdmin?: boolean } | null | undefined)?.isSuperAdmin || livingChurchPublic;
+}
+
+/** Quiz groups and the Daily Quizzes' leaderboard (owner, 2026-12-12): super
+ *  admins always, everyone once Admin Tools turns quizGroupsPublic on. */
+export function useQuizGroupsVisible(): boolean {
+  const { user } = useAuth();
+  const { quizGroupsPublic } = useAppSettings();
+  return !!(user as { isSuperAdmin?: boolean } | null | undefined)?.isSuperAdmin || quizGroupsPublic;
 }
 
 /** Admin Tools: flip one switch. Optimistic on the cached settings, then the
