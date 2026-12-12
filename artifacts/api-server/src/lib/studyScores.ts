@@ -50,7 +50,10 @@ function ensureTable(): Promise<void> {
 
 function isRight(q: QuizQuestion, a: unknown): boolean {
   switch (q.type) {
-    case "choice": return a === q.answer;
+    // The option's WORDS as well as its place: positions are settled on read
+    // (settleQuestions), so a phone still holding a quiz cached before that
+    // would send the old place. The client now sends the words.
+    case "choice": return a === q.answer || (typeof a === "string" && a.trim() === (q.options[q.answer] ?? "").trim());
     case "blank": return typeof a === "string" && a.trim().toLowerCase() === q.answer.trim().toLowerCase();
     case "truefalse": return a === q.answer;
     default: return false;

@@ -105,7 +105,7 @@ export default function StudyQuizPage() {
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
   const quizName = found ? found.lesson.name : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
-  // the quizes ahead"); admins aren't locked.
+  // the quizes ahead"); admins too (2026-12-12).
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
   useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
 
@@ -205,7 +205,11 @@ export default function StudyQuizPage() {
     // through the module, those points don't count to the leaderboard").
     if (lessonSlug) return;
     if (!user || !step || !sundayDate) return;
-    const answers = Object.entries(all).map(([n, t]) => ({ q: Number(n), tries: t }));
+    // A choice is sent as its words, not its place (see studyScores isRight).
+    const answers = Object.entries(all).map(([n, t]) => {
+      const q = questions[Number(n)];
+      return { q: Number(n), tries: t.map((a) => (q?.type === "choice" && typeof a === "number" ? (q.options[a] ?? a) : a)) };
+    });
     apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
       .then((r) => {
         if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak });

@@ -287,6 +287,23 @@ router.delete("/leagues/:id", async (req: Request, res: Response): Promise<void>
   }
 });
 
+// PATCH /api/leagues/:id/kind { kind } — what the group is scored on (owner,
+// 2026-12-12: "the points are not working in the leaderboard"). A group started
+// before quiz groups existed was saved as "practice", so the Daily Quizzes'
+// board never listed it; its admin can turn it into a quiz group here.
+router.patch("/leagues/:id/kind", async (req: Request, res: Response): Promise<void> => {
+  try {
+    const a = await accessTo(req, res, { manage: true });
+    if (!a) return;
+    const kind = asLeagueKind(req.body?.kind);
+    await pool.query(`UPDATE leagues SET kind = $2 WHERE id = $1`, [a.league.id, kind]);
+    res.json({ ok: true, kind });
+  } catch (err) {
+    console.warn("[leagues] kind failed:", err);
+    res.status(500).json({ error: "save_failed" });
+  }
+});
+
 // POST /api/leagues/:id/rotate-invite — a new private link; the old one stops working.
 router.post("/leagues/:id/rotate-invite", async (req: Request, res: Response): Promise<void> => {
   try {

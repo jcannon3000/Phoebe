@@ -25,7 +25,7 @@ const FONT = "'Space Grotesk', sans-serif";
  * ahead"). It answers at /study-week, and at /admin/study-week for the admin
  * portal's link. Readings open on any day; a day gone by can be made up ("if
  * someone is behind in the week they can make up past ones"); a quiz ahead of
- * its day is locked, except for admins. See lib/studyWeek.
+ * its day is locked, admins included. See lib/studyWeek.
  */
 export default function StudyWeekPage() {
   const [location, setLocation] = useLocation();
@@ -124,7 +124,11 @@ export default function StudyWeekPage() {
               const isToday = d.key === today;
               const isDone = done.has(d.key);
               const past = isStepPast(sundayDate, d);
-              const locked = d.kind === "quiz" && isQuizLocked(sundayDate, d, isAdmin);
+              // The quiz waits for its day (everyone, admins too). A quiz-only
+              // day is locked outright; a saint's or a study day still opens
+              // its reading, and says when its questions come.
+              const quizWaits = d.kind !== "read" && isQuizLocked(sundayDate, d, isAdmin);
+              const locked = d.kind === "quiz" && quizWaits;
               const studyDay = d.kind !== "saint";
               const waiting = studyDay && !haveStudy;
               const nq = questionsFor(week, d).length;
@@ -132,6 +136,8 @@ export default function StudyWeekPage() {
                 ? "This Sunday's reflection isn't published yet"
                 : locked
                   ? `Opens ${info.day}`
+                  : quizWaits
+                    ? `Read now · quiz opens ${info.day}`
                   : d.kind === "saint"
                     ? "Their life, then four questions"
                     : d.kind === "quiz"
@@ -144,7 +150,7 @@ export default function StudyWeekPage() {
                   emoji={locked ? "🔒" : info.emoji}
                   title={`${info.day}${tag}`}
                   blurb={`${stepDateLabel(sundayDate, d.before).replace(/^\w+, /, "")} · ${info.title} · ${detail}`}
-                  cta={locked ? "Locked" : "Start"}
+                  cta={locked ? `Opens ${info.day.slice(0, 3)}` : quizWaits ? "Read" : "Start"}
                   doneCta={d.kind === "quiz" ? "Retake" : "Again"}
                   done={isDone}
                   rgb={rhythmGradientRgb(i, plan.days.length)}
@@ -262,9 +268,22 @@ function Leaderboard({ sundayDate }: { sundayDate: string }) {
 
 function Board({ g }: { g: GroupBoard }) {
   const medal = (rank: number, points: number) => (points > 0 && rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank));
+  // THE BOARD OPENS ITS GROUP (owner, 2026-12-12: "When I click on the group
+  // of a leaderboard card, it should open the group"). slug = the group's id.
+  const open = () => { window.history.pushState({}, "", `/groups/${g.slug}`); window.dispatchEvent(new PopStateEvent("popstate")); };
   return (
-    <div style={{ borderRadius: 18, border: "1.5px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.4)", padding: "12px 14px" }}>
-      <p style={{ fontSize: 15, fontWeight: 700, color: WARM, margin: "0 0 8px" }}>{g.emoji ? `${g.emoji} ` : ""}{g.name}</p>
+    <div
+      role="link"
+      tabIndex={0}
+      aria-label={`Open ${g.name}`}
+      onClick={open}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
+      style={{ borderRadius: 18, border: "1.5px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.4)", padding: "12px 14px", cursor: "pointer" }}
+    >
+      <p style={{ display: "flex", alignItems: "center", fontSize: 15, fontWeight: 700, color: WARM, margin: "0 0 8px" }}>
+        <span style={{ flex: 1, minWidth: 0 }}>{g.emoji ? `${g.emoji} ` : ""}{g.name}</span>
+        <span aria-hidden style={{ color: SAGE, fontSize: 18, fontWeight: 600 }}>›</span>
+      </p>
       {g.rows.length <= 1 && (g.rows[0]?.points ?? 0) === 0 && (
         <p style={{ fontSize: 13, color: SAGE, margin: "0 0 6px" }}>No one has scored yet this week.</p>
       )}

@@ -74,6 +74,15 @@ export default function LeagueDetailPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const setKind = useMutation({
+    mutationFn: (kind: "quiz" | "practice") => apiRequest("PATCH", `/api/leagues/${id}/kind`, { kind }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: leagueKey(id) });
+      queryClient.invalidateQueries({ queryKey: leaguesKey });
+      queryClient.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
+    },
+    onError: () => toast({ title: "Couldn't change that. Try again." }),
+  });
   const valid = Number.isInteger(id) && id > 0;
 
   const q = useQuery<LeagueDetail>({
@@ -170,6 +179,23 @@ export default function LeagueDetailPage() {
       <p style={{ fontSize: 14, color: SAGE, margin: "0 0 18px", lineHeight: 1.5 }}>
         {league.memberCount} {league.memberCount === 1 ? "person" : "people"} · {league.kind === "quiz" ? "scored on the Daily Quizzes" : "each practice you keep in a day is a point"}
       </p>
+      {/* WHAT IT'S SCORED ON, for whoever runs it. A group started before quiz
+          groups existed was saved as "practices kept", and the Daily Quizzes'
+          leaderboard only lists quiz groups. */}
+      {league.canManage && (
+        <div role="radiogroup" aria-label="Scored on" style={{ display: "flex", gap: 8, margin: "-8px 0 18px" }}>
+          {([["quiz", "Daily Quizzes"], ["practice", "Practices kept"]] as const).map(([k, label]) => {
+            const on = (league.kind ?? "practice") === k;
+            return (
+              <button key={k} type="button" role="radio" aria-checked={on} disabled={setKind.isPending}
+                onClick={() => { if (!on) setKind.mutate(k); }}
+                style={{ ...quietButton, padding: "8px 14px", fontSize: 13, background: on ? "rgba(46,107,64,0.55)" : quietButton.background, border: on ? "1px solid rgba(110,180,130,0.6)" : quietButton.border }}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {lastWinners && (
         <div style={{ ...card, padding: "14px 16px", marginBottom: 16, background: "rgba(46,107,64,0.22)" }}><CardLayers />

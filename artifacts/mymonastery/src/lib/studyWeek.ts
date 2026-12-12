@@ -128,10 +128,16 @@ export function isStepPast(sundayDate: string, d: { before: number }): boolean {
  * THE ONE LOCK (owner, 2026-12-10: "let typical users see the full week, they
  * just cant do the quizes ahead"): a quiz whose day hasn't come — a quiz day,
  * or the quiz at the end of a saint's or a study day. The reading itself is
- * open any day, and a day gone by can always be made up. Admins aren't locked.
+ * open any day, and a day gone by can always be made up.
+ *
+ * ADMINS TOO (owner, 2026-12-12: "Make sure for all users, including the
+ * admin, … it doesn't let them take the quiz until that day"). The server
+ * never scored a quiz ahead of its day for anyone (studyScores recordQuiz →
+ * not_open_yet), so an admin taking one early earned nothing — the points
+ * that "weren't working". `_isAdmin` is kept so callers needn't change.
  */
-export function isQuizLocked(sundayDate: string, d: PlanDay, isAdmin: boolean): boolean {
-  if (isAdmin || d.kind === "read") return false;
+export function isQuizLocked(sundayDate: string, d: PlanDay, _isAdmin?: boolean): boolean {
+  if (d.kind === "read") return false;
   return d.before < daysToSunday(sundayDate);
 }
 
