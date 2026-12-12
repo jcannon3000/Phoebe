@@ -237,10 +237,45 @@ export function markStudyStepDone(sundayDate: string, stepKey: string): void {
  * no day and so no card. The href opens today's day itself; the week page is
  * where earlier days are made up.
  */
+/**
+ * THE SUNDAY REVIEW (owner, 2026-12-12: "didnt i ask for a sunday quiz that
+ * pulls questions from each day?"). On the Sunday that ends a week, one
+ * question from each of the week's quizzes, in order: the k-th quiz day gives
+ * its question k (wrapping). The server picks with the same rule
+ * (api-server lib/studyScores reviewQuestions) and grades it under that
+ * Sunday's week, so it counts toward Monday's winner. Open on that Sunday only.
+ */
+export const REVIEW_KEY = "sunday-review";
+export const REVIEW_DAY: PlanDay = { before: 0, key: REVIEW_KEY, kind: "quiz" };
+export const REVIEW_TITLE = "Sunday Review";
+export function reviewQuestions(data: { quiz: StudyQuiz | null; saintDays: Record<string, QuizQuestion[]>; plan?: StudyPlan | null }): QuizQuestion[] {
+  const out: QuizQuestion[] = [];
+  let k = 0;
+  for (const d of data.plan?.days ?? []) {
+    if (d.kind === "read") continue;
+    const qs = questionsFor(data, d);
+    if (!qs.length) continue;
+    out.push(qs[k % qs.length]!);
+    k++;
+  }
+  return out;
+}
+
 export function useTodaysStudyStep(): { sundayDate: string; step: { title: string; emoji: string; kind: "read" | "quiz" }; done: boolean; href: string } | null {
   const sundayDate = nextSundayYmdNY();
-  const { plan } = useStudyWeek(sundayDate);
+  const week = useStudyWeek(sundayDate);
+  const { plan } = week;
   const done = useStudyStepsDone(sundayDate);
+  // Sunday: the week's plan is the one ending today, so its review is today's.
+  if (plan && daysToSunday(sundayDate) === 0) {
+    if (!reviewQuestions(week).length) return null;
+    return {
+      sundayDate,
+      step: { title: REVIEW_TITLE, emoji: "🏁", kind: "quiz" },
+      done: done.has(REVIEW_KEY),
+      href: `/study-quiz?date=${sundayDate}&review=1`,
+    };
+  }
   const d = plan ? todaysPlanDay(plan) : null;
   if (!d) return null;
   const info = dayInfo(sundayDate, d);

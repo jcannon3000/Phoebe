@@ -7,6 +7,7 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
 import {
+  REVIEW_KEY, REVIEW_TITLE, reviewQuestions,
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
   useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, PART_SHORT, type GroupBoard,
 } from "@/lib/studyWeek";
@@ -178,6 +179,36 @@ export default function StudyWeekPage() {
                 </div>
               );
             })}
+            {/* THE SUNDAY REVIEW — the week's last card, one question from each
+                quiz day. Locked until that Sunday, for everyone. */}
+            {(() => {
+              const rq = reviewQuestions(week).length;
+              if (!rq) return null;
+              const waits = daysToSunday(sundayDate) > 0;
+              return (
+                <div id="study-day-sunday-review">
+                  <PracticeCard
+                    emoji={waits ? "🔒" : "🏁"}
+                    title={`Sunday${daysToSunday(sundayDate) === 0 ? " · Today" : ""}`}
+                    blurb={`${stepDateLabel(sundayDate, 0).replace(/^\w+, /, "")} · ${REVIEW_TITLE} · ${waits ? "Opens Sunday" : `${rq} questions, one from each day`}`}
+                    cta={waits ? "Opens Sun" : "Start"}
+                    doneCta="Retake"
+                    done={done.has(REVIEW_KEY)}
+                    rgb={rhythmGradientRgb(plan.days.length, plan.days.length + 1)}
+                    pulseOnLoad={false}
+                    onClick={() => {
+                      if (waits) {
+                        studyHaptic("warning");
+                        toast({ title: "The review opens Sunday", description: "One question from each day of the week." });
+                        return;
+                      }
+                      studyHaptic("light");
+                      setLocation(`/study-quiz?date=${sundayDate}&review=1`);
+                    }}
+                  />
+                </div>
+              );
+            })()}
           </div>
 
           {user && boardVisible && <Leaderboard sundayDate={sundayDate} />}

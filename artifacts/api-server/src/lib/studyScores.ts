@@ -25,7 +25,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { storedStudyQuiz, comingSundayYmd, type QuizQuestion } from "./studyQuiz";
-import { planFor } from "./studyWeekPlan";
+import { planFor, type StudyPlan } from "./studyWeekPlan";
 import { pool } from "@workspace/db";
 import { ensureLeagueTables, idsOfPerson, personOf, standingsFor } from "./leagues";
 import { addDays } from "./leagueWeek";
@@ -73,19 +73,50 @@ export type ScoreResult =
   | { ok: true; earned: number; weekPoints: number; perfectBonus: number; streakBonus: number; streak: number }
   | { ok: false; error: "not_this_week" | "no_such_quiz" | "not_open_yet" | "bad_answers" };
 
+/**
+ * THE SUNDAY REVIEW (owner, 2026-12-12: "didnt i ask for a sunday quiz that
+ * pulls questions from each day?"). On the Sunday that ends a week, one
+ * question from each of that week's quizzes, in the week's order: the k-th
+ * quiz day gives its question k (wrapping). The app picks with the same rule
+ * (lib/studyWeek reviewQuestions) over the same settled questions, so the
+ * places it sends are the places graded here. Scored under the week ending
+ * that Sunday, so it counts in that week's groups before Monday's winner.
+ */
+export const REVIEW_KEY = "sunday-review";
+export function reviewQuestions(plan: StudyPlan, saintDays: Record<string, QuizQuestion[]>, studyDays: Record<string, QuizQuestion[]> | undefined): QuizQuestion[] {
+  const out: QuizQuestion[] = [];
+  let k = 0;
+  for (const d of plan.days) {
+    if (d.kind === "read") continue;
+    const raw = d.kind === "saint" ? saintDays[d.key] : studyDays?.[d.part];
+    const qs = (raw ?? []).filter((q) => q.type !== "reflect");
+    if (!qs.length) continue;
+    out.push(qs[k % qs.length]!);
+    k++;
+  }
+  return out;
+}
+
 /** Grade a finished quiz and keep its points. */
 export async function recordQuiz(userId: number, sundayDate: string, stepKey: string, answers: Submission[]): Promise<ScoreResult> {
-  if (sundayDate !== comingSundayYmd()) return { ok: false, error: "not_this_week" };
+  const review = stepKey === REVIEW_KEY;
+  // The review belongs to the Sunday it ends: open that day only.
+  if (review ? daysToSunday(sundayDate) !== 0 : sundayDate !== comingSundayYmd()) return { ok: false, error: "not_this_week" };
   const { plan, saintDays } = await planFor(sundayDate);
-  const day = plan.days.find((d) => d.key === stepKey);
-  if (!day || day.kind === "read") return { ok: false, error: "no_such_quiz" };
-  if (day.before < daysToSunday(sundayDate)) return { ok: false, error: "not_open_yet" };
 
   let questions: QuizQuestion[] = [];
-  if (day.kind === "saint") questions = saintDays[stepKey] ?? [];
-  else {
+  if (review) {
     const quiz = await storedStudyQuiz(sundayDate);
-    questions = quiz?.days?.[day.part] ?? [];
+    questions = reviewQuestions(plan, saintDays, quiz?.days as Record<string, QuizQuestion[]> | undefined);
+  } else {
+    const day = plan.days.find((d) => d.key === stepKey);
+    if (!day || day.kind === "read") return { ok: false, error: "no_such_quiz" };
+    if (day.before < daysToSunday(sundayDate)) return { ok: false, error: "not_open_yet" };
+    if (day.kind === "saint") questions = saintDays[stepKey] ?? [];
+    else {
+      const quiz = await storedStudyQuiz(sundayDate);
+      questions = quiz?.days?.[day.part] ?? [];
+    }
   }
   // The same list the app shows: never an open-ended one.
   questions = questions.filter((q) => q.type !== "reflect");

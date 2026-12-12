@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { openOfficeReading } from "@/lib/openExternal";
 import {
+  REVIEW_DAY, REVIEW_TITLE, reviewQuestions,
   markStudyStepDone, PART_TITLE, CARD_NAME, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
   recordQuizDay, quizStreak,
   type QuizQuestion,
@@ -92,6 +93,8 @@ export default function StudyQuizPage() {
   const saintMd = params.get("saint");
   // A SAINTS COURSE LESSON (owner, 2026-12-12) — lib/saintsCourse.
   const lessonSlug = params.get("lesson");
+  // THE SUNDAY REVIEW — lib/studyWeek reviewQuestions.
+  const review = !lessonSlug && params.get("review") === "1";
   const course = useSaintsCourse();
   const found = findLesson(course.data?.units, lessonSlug);
   const lessonQuiz = useLessonQuiz(lessonSlug);
@@ -100,10 +103,10 @@ export default function StudyQuizPage() {
   const week = useStudyWeek(lessonSlug ? null : sundayDate || null);
   const quizLoading = lessonSlug ? lessonQuiz.isLoading : week.isLoading;
   // This day of the week's plan: a saint's, or one part of the study.
-  const step = lessonSlug ? null : week.plan?.days.find((d) => (saintMd
+  const step = lessonSlug ? null : review ? (week.plan ? REVIEW_DAY : null) : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
-  const quizName = found ? found.lesson.name : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
+  const quizName = found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins too (2026-12-12).
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
@@ -111,7 +114,7 @@ export default function StudyQuizPage() {
 
   const questions: QuizQuestion[] = lessonSlug
     ? (lessonQuiz.data?.questions ?? []).filter((x) => x.type !== "reflect")
-    : questionsFor(week, step);
+    : review ? reviewQuestions(week) : questionsFor(week, step);
   const weekDone = useStudyStepsDone(sundayDate || null);
   const quizDays = (week.plan?.days ?? []).filter((d) => dayInfo(sundayDate, d).hasQuiz);
 
