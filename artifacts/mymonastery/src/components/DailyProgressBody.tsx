@@ -1788,8 +1788,10 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     key: "study", emoji: studyToday?.emoji ?? "📖", rgb: "120,150,120", done: studyDone, href: studyToday?.href ?? "/study-week",
     // DAILY QUIZ, then the day's subject (owner, 2026-12-12: "when it's in a
     // card on the routine quiz, and then the thing").
-    title: t("rhythm.card_daily_quiz", { defaultValue: "Daily Quiz" }),
-    blurb: studyDone ? kept : (studyToday ? studyToday.title : t("rhythm.blurb_daily_quiz", { defaultValue: "Read, then four questions" })),
+    // In the title itself (owner, 2026-12-12: "it needs to say daily quiz
+    // like : and then what the quiz is").
+    title: `${t("rhythm.card_daily_quiz", { defaultValue: "Daily Quiz" })}${studyToday?.title ? `: ${studyToday.title}` : ""}`,
+    blurb: studyDone ? kept : t("rhythm.blurb_daily_quiz", { defaultValue: "Read, then four questions" }),
     cta: t("rhythm.start_quiz", { defaultValue: "Start" }),
     later: false,
   };

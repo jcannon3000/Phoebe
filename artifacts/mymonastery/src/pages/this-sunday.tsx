@@ -60,7 +60,7 @@ export default function ThisSundayPage() {
     const [y, m, d] = sunday.sundayDate.split("-").map(Number);
     const day = getDay(new Date(y!, (m ?? 1) - 1, d ?? 1), { observeLesserFeasts: readLesserFeastsPref() });
     const proper = /prop(\d+)/i.exec(sunday.url ?? "")?.[1];
-    return [day.name, proper ? `Proper ${proper}` : null].filter(Boolean).join(" · ");
+    return { name: day.name, proper: proper ? `Proper ${proper}` : null };
   }, [sunday]);
   /**
    * WHAT THE SAVED DECK KNOWS, when the lectionary call can't be made.
@@ -179,9 +179,14 @@ export default function ThisSundayPage() {
           <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>
             {t("this_sunday.title", { defaultValue: "This Sunday" })} 🗓️
           </h1>
+          {/* THE SUNDAY BY NAME (owner, 2026-12-12: "this Sunday, third Sunday
+              of Advent"), then its date and Proper. */}
+          {liturgicalLine?.name && (
+            <p style={{ fontSize: 19, fontWeight: 600, color: WARM, margin: "0 0 2px", lineHeight: 1.3 }}>{liturgicalLine.name}</p>
+          )}
           <p style={{ fontSize: 14, color: SAGE, margin: "0 0 20px", lineHeight: 1.5 }}>
             {sunday
-              ? [sundayLabel(sunday.sundayDate), liturgicalLine].filter(Boolean).join(" · ")
+              ? [sundayLabel(sunday.sundayDate), liturgicalLine?.proper].filter(Boolean).join(" · ")
               : t("this_sunday.sub_loading", { defaultValue: "The coming Sunday — its readings, an image, and a word on them." })}
           </p>
           {hasTrack2 && (
@@ -217,6 +222,11 @@ export default function ThisSundayPage() {
               have these three, then a little gap and the rest of these"):
               Sunday readings and the study's three movements together, then
               a gap, then Lectio, Visio and the commentaries. */}
+          {/* TWO SECTIONS (owner, 2026-12-12: "do a header scripture study
+              with a line, just like we do home screen headers, and then …
+              more … divider line, and then do the 5 other ones") — the
+              home's header recipe (HomeLearnSection / DailyProgressBody). */}
+          <SectionHeader label={t("this_sunday.section_study", { defaultValue: "Scripture Study" })} />
           <div key={sunday ? "live" : savedSunday ? "saved" : "loading"} style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
             {cards.slice(0, 1).map((c) => (
               <PracticeCard
@@ -256,22 +266,25 @@ export default function ThisSundayPage() {
                     /**
                      * THE TAIZÉ MODEL (owner, 2026-12-09): the publisher's own
                      * page, in Phoebe's reader, landed on this movement — not
-                     * their words re-set inside the app. "Back", not "Done":
-                     * this is a step sideways, not something completed.
+                     * their words re-set inside the app. "Done" at the top
+                     * (owner, 2026-12-12: "instead of back at the top, have it
+                     * say done").
                      */
                     onClick={() => {
                       if (!study) return;
                       openExternalThenMarkRead(studyPartUrl(study, p, undefined, true), () => {
                         if (studyDate) markStudyStepDone(studyDate, `${p.key}-read`);
-                      }, { reader: true, back: true });
+                      }, { reader: true });
                     }}
                     pulseOnLoad={false}
                   />
                 ))}
           </div>
 
-          {/* The gap, then everything else. */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform", marginTop: 28 }}>
+          <div style={{ marginTop: 28 }}>
+            <SectionHeader label={t("this_sunday.section_more", { defaultValue: "More" })} />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
             {cards.slice(1).map((c, i) => (
               <PracticeCard
                 key={c.key}
@@ -290,5 +303,14 @@ export default function ThisSundayPage() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+function SectionHeader({ label }: { label: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+      <h3 style={{ fontSize: 18, fontWeight: 600, color: WARM, fontFamily: FONT, margin: 0, lineHeight: 1.4 }}>{label}</h3>
+      <div style={{ flex: 1, height: 1, background: "rgba(200,212,192,0.15)" }} />
+    </div>
   );
 }

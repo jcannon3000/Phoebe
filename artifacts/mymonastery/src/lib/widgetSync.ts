@@ -360,7 +360,7 @@ export function useWidgetSync(): void {
       { active: r.complineActive, done: r.complineDone, slot: "evening", key: "compline", emoji: "🌙", title: "Compline", eyebrow: "The night office", subtitle: "The night office", cta: "Begin", kind: "office" },
       // Midday Prayer, fixed at midday for the same reason.
       // The study week, Monday to Saturday (owner, 2026-12-10).
-      { active: r.studyActive, done: r.studyDone, slot: "anytime" as CustomSlot, key: "study", emoji: r.studyToday?.emoji ?? "📖", title: "Daily Quiz", eyebrow: "Today's quiz", subtitle: r.studyToday?.title ?? "Read, then four questions", cta: "Start", kind: "reflect" as const },
+      { active: r.studyActive, done: r.studyDone, slot: "anytime" as CustomSlot, key: "study", emoji: r.studyToday?.emoji ?? "📖", title: r.studyToday?.title ? `Daily Quiz: ${r.studyToday.title}` : "Daily Quiz", eyebrow: "Today's quiz", subtitle: "Read, then four questions", cta: "Start", kind: "reflect" as const },
       { active: r.noondayActive, done: r.noondayDone, slot: "midday", key: "noonday", emoji: "☀️", title: "Midday Prayer", eyebrow: "The noonday office", subtitle: "A short office for noon", cta: "Begin", kind: "office" },
       { active: r.readingActive, done: r.readingDone, slot: getPracticeSlot("reading"), key: "reading", emoji: "📚", title: "Reading", eyebrow: "Your reading rule", subtitle: "Log what you read", cta: "Log", kind: "office" },
       // Prayer List is NOT a routine anchor here either — same exclusion as

@@ -11,6 +11,7 @@ import {
   type QuizQuestion,
 } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
+import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 function phoebeHaptic(ok: boolean): void {
   studyHaptic(ok ? "success" : "error");
@@ -88,21 +89,28 @@ export default function StudyQuizPage() {
   const sundayDate = params.get("date") || "";
   const part = (params.get("part") || "big") as StudyPartKey;
   const saintMd = params.get("saint");
+  // A SAINTS COURSE LESSON (owner, 2026-12-12) — lib/saintsCourse.
+  const lessonSlug = params.get("lesson");
+  const course = useSaintsCourse();
+  const found = findLesson(course.data?.units, lessonSlug);
+  const lessonQuiz = useLessonQuiz(lessonSlug);
   const { user, isLoading } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
-  const week = useStudyWeek(sundayDate || null);
-  const quizLoading = week.isLoading;
+  const week = useStudyWeek(lessonSlug ? null : sundayDate || null);
+  const quizLoading = lessonSlug ? lessonQuiz.isLoading : week.isLoading;
   // This day of the week's plan: a saint's, or one part of the study.
-  const step = week.plan?.days.find((d) => (saintMd
+  const step = lessonSlug ? null : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
-  const quizName = step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
+  const quizName = found ? found.lesson.name : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins aren't locked.
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
   useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
 
-  const questions: QuizQuestion[] = questionsFor(week, step);
+  const questions: QuizQuestion[] = lessonSlug
+    ? (lessonQuiz.data?.questions ?? []).filter((x) => x.type !== "reflect")
+    : questionsFor(week, step);
   const weekDone = useStudyStepsDone(sundayDate || null);
   const quizDays = (week.plan?.days ?? []).filter((d) => dayInfo(sundayDate, d).hasQuiz);
 
@@ -134,7 +142,15 @@ export default function StudyQuizPage() {
   const { data: study } = useBibleStudy(sundayDate || null);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
   const closing: { eyebrow: string; title: string; body: string; cta: string; open: () => void } | null =
-    step?.kind === "saint" && step.saint
+    found
+      ? {
+          eyebrow: "A prayer to close",
+          title: `The collect for ${found.lesson.name}`,
+          body: "The Church's own prayer for this day. Pray it slowly, aloud if you can.",
+          cta: "Pray the collect",
+          open: () => openOfficeReading(`${found.lesson.url}#phoebe-collect=1`, { officeTitle: COURSE_NAME, slideLabel: "After the quiz", sectionLabel: "Their collect" }),
+        }
+    : step?.kind === "saint" && step.saint
       ? {
           eyebrow: "A prayer to close",
           title: `The collect for ${step.saint.name}`,
@@ -183,6 +199,16 @@ export default function StudyQuizPage() {
     phoebeHaptic(ok);
   };
   const submit = (all: Record<number, Answer[]>) => {
+    if (user && lessonSlug) {
+      const answers = Object.entries(all).map(([n, t]) => ({ q: Number(n), tries: t }));
+      apiRequest<{ ok: boolean; earned: number; weekPoints: number }>("POST", "/api/saints-course/answers", { slug: lessonSlug, answers })
+        .then((r) => {
+          if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints });
+          void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
+        })
+        .catch(() => { /* points are a bonus; the lesson is still kept on the device */ });
+      return;
+    }
     if (!user || !step || !sundayDate) return;
     const answers = Object.entries(all).map(([n, t]) => ({ q: Number(n), tries: t }));
     apiRequest<{ ok: boolean; earned: number; weekPoints: number }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
@@ -196,7 +222,8 @@ export default function StudyQuizPage() {
     if (pos + 1 >= order.length) {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
-      recordQuizDay(week.plan);
+      if (lessonSlug) markLessonDone(lessonSlug);
+      recordQuizDay(lessonSlug ? null : week.plan);
       setStreak(quizStreak());
       submit(tries);
       studyHaptic("celebration");
@@ -208,7 +235,7 @@ export default function StudyQuizPage() {
     setAnswer(null);
     setChecked(false);
   };
-  const close = () => { studyHaptic("light"); setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
+  const close = () => { studyHaptic("light"); if (lessonSlug) { setLocation(COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
   const pick = (a: Answer) => { studyHaptic("light"); setAnswer(a); };
 
   if (locked) return null;
@@ -232,12 +259,16 @@ export default function StudyQuizPage() {
     </div>
   );
 
-  if (quizLoading) return shell(<p style={{ color: SAGE }}>Loading…</p>);
+  if (quizLoading) {
+    return shell(lessonSlug
+      ? <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><PhoebeSays>Getting your questions ready…</PhoebeSays></div>
+      : <p style={{ color: SAGE }}>Loading…</p>);
+  }
   if (!questions.length) {
     return shell(
       <div style={{ textAlign: "center", marginTop: 80 }}>
         <p style={{ fontSize: 18, margin: "0 0 8px" }}>This quiz isn't written yet.</p>
-        <p style={{ color: SAGE, margin: 0 }}>{saintMd ? "The saints' questions are written early in the week." : "The questions are written once this Sunday's reflection is published."}</p>
+        <p style={{ color: SAGE, margin: 0 }}>{lessonSlug ? "Phoebe couldn't write this lesson's questions just now. Try again in a few minutes." : saintMd ? "The saints' questions are written early in the week." : "The questions are written once this Sunday's reflection is published."}</p>
       </div>,
     );
   }
@@ -246,7 +277,7 @@ export default function StudyQuizPage() {
     return shell(
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", alignItems: "center", gap: 10, animation: "phoebe-study-after 420ms ease-out 1" }}>
         <style>{"@keyframes phoebe-study-after{from{opacity:0}to{opacity:1}}"}</style>
-        <span aria-hidden style={{ fontSize: 40 }}>{step?.kind === "saint" ? "🕯️" : "🕊️"}</span>
+        <span aria-hidden style={{ fontSize: 40 }}>{found || step?.kind === "saint" ? "🕯️" : "🕊️"}</span>
         <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "6px 0 0" }}>{closing.eyebrow}</p>
         <h1 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.2, margin: "4px 0 0", maxWidth: 420 }}>{closing.title}</h1>
         <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "8px 0 0", maxWidth: 380 }}>{closing.body}</p>
@@ -299,7 +330,7 @@ export default function StudyQuizPage() {
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
-              {right === graded ? "You were paying close attention." : saintMd ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
+              {right === graded ? "You were paying close attention." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
             </p>
           </>
         )}

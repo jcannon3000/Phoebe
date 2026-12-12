@@ -39,7 +39,7 @@ import {
 import type { StudyPartKey } from "./bibleStudy";
 import { logger } from "./logger";
 
-const FM_ROOT = "https://prayer.forwardmovement.org";
+export const FM_ROOT = "https://prayer.forwardmovement.org";
 const KALENDAR = `${FM_ROOT}/data/kalendar.json`;
 export const MAX_SAINTS = 3;
 const PARTS: StudyPartKey[] = ["big", "deeper", "invitation"];
@@ -52,10 +52,10 @@ export type StudyPlan = { sundayDate: string; days: PlanDay[] };
 
 // ─── Forward Movement's calendar ─────────────────────────────────────────────
 
-type Kal = { slug?: string; name?: string; mmdd?: string; kalendar?: string; bio?: unknown };
+export type Kal = { slug?: string; name?: string; mmdd?: string; kalendar?: string; bio?: unknown };
 const kalCache = new TtlCache<Kal[]>(12 * 60 * 60 * 1000);
 
-async function kalendar(): Promise<Kal[]> {
+export async function kalendar(): Promise<Kal[]> {
   const hit = kalCache.get("all");
   if (hit) return hit;
   try {
@@ -70,7 +70,7 @@ async function kalendar(): Promise<Kal[]> {
 }
 
 /** The life itself: the paragraphs before the page turns to the collect. */
-function bioText(e: Kal): string {
+export function bioText(e: Kal): string {
   if (!Array.isArray(e.bio)) return "";
   const out: string[] = [];
   for (const p of e.bio) {

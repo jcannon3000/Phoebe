@@ -491,6 +491,7 @@ const AdminToolsPage = lazy(() => import("./pages/admin-tools"));
 const AdminStudyWeekPage = lazy(() => import("./pages/admin-study-week"));
 const StudyReadPage = lazy(() => import("./pages/study-read"));
 const StudyQuizPage = lazy(() => import("./pages/study-quiz"));
+const SaintsCoursePage = lazy(() => import("./pages/saints-course"));
 const AdminArtLibraryPage = lazy(() => import("./pages/admin-art-library"));
 const AdminVisioCalendarPage = lazy(() => import("./pages/admin-visio-calendar"));
 const AdminAudioLibraryPage = lazy(() => import("./pages/admin-audio-library"));
@@ -1101,7 +1102,7 @@ const GUEST_ALLOWED_PREFIX = [
    * THE STUDY WEEK (owner, 2026-12-10: "let typical users see the full week").
    * Its quizzes answer without a session and its progress is on the device.
    */
-  "/study-week", "/study-read", "/study-quiz",
+  "/study-week", "/study-read", "/study-quiz", "/saints-course",
   /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
    * pilot groups get bounced").
@@ -1404,6 +1405,7 @@ function Router() {
       <Route path="/study-week" component={AdminStudyWeekPage} />
       <Route path="/study-read" component={StudyReadPage} />
       <Route path="/study-quiz" component={StudyQuizPage} />
+      <Route path="/saints-course" component={SaintsCoursePage} />
       <Route path="/admin/art-library" component={AdminArtLibraryPage} />
       <Route path="/admin/audio-library" component={AdminAudioLibraryPage} />
       {/* The Visio year, one row per week — super-admin only, gated in the page. */}

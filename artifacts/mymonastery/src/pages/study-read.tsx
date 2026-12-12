@@ -6,6 +6,7 @@ import { openOfficeReading } from "@/lib/openExternal";
 import { markStudyStepDone, PART_TITLE, CARD_NAME, studyHaptic, useStudyWeek, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
 import { useAuth } from "@/hooks/useAuth";
+import { useSaintsCourse, findLesson, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -32,23 +33,35 @@ export default function StudyReadPage() {
   const sundayDate = params.get("date") || "";
   const part = (params.get("part") || "big") as StudyPartKey;
   const saintMd = params.get("saint");
+  /**
+   * A SAINTS COURSE LESSON (owner, 2026-12-12) — lib/saintsCourse. The same
+   * shape as a feast day, untied from its date: no week, no lock.
+   */
+  const lessonSlug = params.get("lesson");
+  const course = useSaintsCourse();
+  const found = findLesson(course.data?.units, lessonSlug);
+  const isLife = !!saintMd || !!lessonSlug;
+  const isFeast = found?.unit.key === "feasts";
+  const home = lessonSlug ? COURSE_PATH : "/study-week";
   const { user } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
 
   const { data: study } = useBibleStudy(sundayDate || null);
   const week = useStudyWeek(sundayDate || null);
   // This day of the plan: a saint's, or one part of the study.
-  const day: PlanDay | null = week.plan?.days.find((d) => (saintMd
+  const day: PlanDay | null = lessonSlug ? null : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : d.kind !== "saint" && d.kind !== "quiz" && d.part === part)) ?? null;
-  const saint = saintMd ? day?.saint ?? null : null;
+  const saint = lessonSlug
+    ? (found ? { name: found.lesson.name, url: found.lesson.url } : null)
+    : saintMd ? day?.saint ?? null : null;
   // A "both" day (and a saint's) goes on to its quiz once the reading is done.
-  const thenQuiz = !!saintMd || params.get("then") === "quiz" || day?.kind === "both";
+  const thenQuiz = isLife || params.get("then") === "quiz" || day?.kind === "both";
   const quizDay: PlanDay | null = saintMd ? day : (thenQuiz ? day : week.plan?.days.find((d) => d.kind === "quiz" && d.part === part) ?? null);
-  const quizLocked = !!quizDay && !!sundayDate && isQuizLocked(sundayDate, quizDay, isAdmin);
+  const quizLocked = !lessonSlug && !!quizDay && !!sundayDate && isQuizLocked(sundayDate, quizDay, isAdmin);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
   const wordRef = study?.wordRef ?? null;
-  const wordUrl = !saintMd && wordRef ? bibleUrl(wordRef) : null;
+  const wordUrl = !isLife && wordRef ? bibleUrl(wordRef) : null;
 
   /**
    * NO TRANSITION SLIDES (owner, 2026-12-12: "I don't think there needs to be
@@ -58,17 +71,17 @@ export default function StudyReadPage() {
    * reader's Next on the last one goes straight to the quiz. The reading
    * slides below only show if the reader is closed partway.
    */
-  const slides: Slide[] = useMemo(() => saintMd
+  const slides: Slide[] = useMemo(() => isLife
     ? [{ kind: "intro" }, { kind: "life" }]
     : [
       { kind: "intro" },
       ...(wordUrl ? [{ kind: "word" as const }] : []),
       { kind: "study" },
-    ], [wordUrl, saintMd]);
+    ], [wordUrl, isLife]);
   const [i, setI] = useState(0);
   const total = slides.length;
   const label = (n: number) => `${n + 1} of ${total}`;
-  const officeTitle = CARD_NAME;
+  const officeTitle = lessonSlug ? COURSE_NAME : CARD_NAME;
 
   /** Open a reading beat in the same tick as the tap (web popup rules). */
   const openFor = (n: number) => {
@@ -89,7 +102,7 @@ export default function StudyReadPage() {
     } else if (s.kind === "life" && saint) {
       // Forward Movement's own page, as the feast-day card opens it.
       // The life alone: their collect is prayed after the quiz.
-      openOfficeReading(`${saint.url}#phoebe-life=1`, { officeTitle, slideLabel: label(n), sectionLabel: "Their life" });
+      openOfficeReading(`${saint.url}#phoebe-life=1`, { officeTitle, slideLabel: label(n), sectionLabel: isFeast ? "The feast" : "Their life" });
     }
   };
   const goTo = (n: number) => {
@@ -120,19 +133,21 @@ export default function StudyReadPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slides, study, studyPart, saint]);
 
-  const quizHref = saintMd
+  const quizHref = lessonSlug
+    ? `/study-quiz?lesson=${encodeURIComponent(lessonSlug)}`
+    : saintMd
     ? `/study-quiz?date=${sundayDate}&saint=${saintMd}`
     : `/study-quiz?date=${sundayDate}&part=${part}`;
   const finish = () => {
     // The reading is marked as read; the day itself is kept by its quiz.
-    if (!saintMd) markStudyStepDone(sundayDate, `${part}-read`);
+    if (!isLife) markStudyStepDone(sundayDate, `${part}-read`);
     if (thenQuiz && !quizLocked) {
       studyHaptic("light");
       setLocation(quizHref);
       return;
     }
     studyHaptic("success");
-    setLocation("/study-week");
+    setLocation(home);
   };
 
   const slide = slides[i]!;
@@ -140,8 +155,10 @@ export default function StudyReadPage() {
   const dayName = day ? dayInfo(sundayDate, day).day : "";
 
   const quizLater = !thenQuiz || quizLocked;
-  let eyebrow = dayName ? `${dayName} · ${CARD_NAME}` : CARD_NAME;
-  let title = saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
+  let eyebrow = lessonSlug
+    ? (found ? `${found.unit.title} · ${found.index + 1} of ${found.unit.lessons.length}` : COURSE_NAME)
+    : dayName ? `${dayName} · ${CARD_NAME}` : CARD_NAME;
+  let title = lessonSlug ? (saint?.name ?? "") : saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
   /**
    * PHOEBE SAYS WHAT IS COMING (owner, 2026-12-12: "show Phoebe on the first
    * slide … after you read this passage of scripture, you will be invited to
@@ -151,7 +168,11 @@ export default function StudyReadPage() {
   const quizLine = quizLater
     ? `The four questions open on ${quizDayName}.`
     : "Then you'll answer four questions to help you remember it.";
-  const say = saintMd
+  const say = lessonSlug
+    ? (isFeast
+      ? `This lesson is ${saint?.name ?? "a feast of the Church"}. First you'll read what the Church remembers on this day. Then four questions to help you remember it. We'll close by praying its collect.`
+      : `This lesson is ${saint?.name ?? "a saint of the Church"}. First you'll read about their life. Then four questions to help you remember it. We'll close by praying their collect.`)
+    : saintMd
     ? `Today the Church remembers ${saint?.name ?? "a saint"}. First you'll read about their life. ${quizLine} We'll close by praying their collect.`
     : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`;
   let body: string | null = null;
@@ -167,7 +188,7 @@ export default function StudyReadPage() {
     body = studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church.";
     action = { label: "Open the reflection", onClick: () => openFor(i) };
   } else if (slide.kind === "life") {
-    eyebrow = "Their life";
+    eyebrow = isFeast ? "The feast" : "Their life";
     title = saint?.name ?? "";
     body = "From Forward Movement's calendar of the saints.";
     action = { label: "Read their life", onClick: () => openFor(i) };
@@ -179,7 +200,7 @@ export default function StudyReadPage() {
         <button
           type="button"
           aria-label="Close"
-          onClick={() => { studyHaptic("light"); setLocation("/study-week"); }}
+          onClick={() => { studyHaptic("light"); setLocation(home); }}
           style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}
         >
           ✕

@@ -1,6 +1,5 @@
 import { useLocation } from "wouter";
 import { useTodaysStudyStep, quizStreak, studyHaptic, CARD_NAME } from "@/lib/studyWeek";
-import { useRhythmState } from "@/hooks/useRhythmState";
 
 const FONT = "'Space Grotesk', system-ui, sans-serif";
 const WARM = "#F0EDE6";
@@ -16,15 +15,16 @@ const SAGE = "#8FAF96";
  * card's bottom edge at the left, the line and a pill to her right.
  *
  * Shown only when there IS a lesson today (Monday to Saturday, not a rest day)
- * and it isn't done. Not for someone who already has Daily Quiz in their
- * routine: their routine card is that same lesson, and two cards for one thing
- * is the noise the home avoids. useTodaysStudyStep reads the same week plan
- * and done-set as the routine card, so finishing the quiz takes this away too.
+ * and it isn't done — for everyone, Daily Quiz in their routine or not (owner,
+ * 2026-12-12: "I actually didn't see that new card"; it had been held back
+ * from anyone with the quiz in their routine, which the default routine now
+ * is). Finished, it goes (owner: "if they've done it, make that card
+ * disappear"): useTodaysStudyStep reads the same week plan and done-set as
+ * the routine card, so the quiz finishing takes both.
  */
 export function usePhoebeLesson() {
   const today = useTodaysStudyStep();
-  const { studyActive } = useRhythmState();
-  if (!today || today.done || studyActive) return null;
+  if (!today || today.done) return null;
   return today;
 }
 

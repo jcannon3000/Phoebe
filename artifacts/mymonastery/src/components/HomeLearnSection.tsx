@@ -20,6 +20,7 @@ import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
 import { PhoebeLessonCard, usePhoebeLesson } from "@/components/PhoebeLessonCard";
+import { useSaintsCourse, useLessonsDone, nextLesson, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { Play } from "lucide-react";
@@ -401,6 +402,14 @@ export function HomeLearnSection() {
   // Today's Daily Quiz, offered with Phoebe at the top of Learn (owner,
   // 2026-12-12) — see PhoebeLessonCard for when. A hook, so above the returns.
   const lesson = usePhoebeLesson();
+  // THE SAINTS COURSE, a standing card under Learn (owner, 2026-12-12: "have
+  // this new Saints course be under learn") — lib/saintsCourse.
+  const saintsCourse = useSaintsCourse();
+  const saintsDone = useLessonsDone();
+  const saintsUnits = saintsCourse.data?.units;
+  const saintsTotal = (saintsUnits ?? []).reduce((n, u) => n + u.lessons.length, 0);
+  const saintsCount = (saintsUnits ?? []).reduce((n, u) => n + u.lessons.filter((l) => saintsDone.has(l.slug)).length, 0);
+  const saintsNext = nextLesson(saintsUnits, saintsDone);
   const onHome = cards.filter((c) => !isCourseHiddenFromHome(c.courseId));
   const show = selectHomeCourses(onHome, WAY_OF_LOVE.id, courseOfferedSince(WAY_OF_LOVE.id));
   // The never-started offer starts its 14-day clock the first time it is
@@ -412,7 +421,7 @@ export function HomeLearnSection() {
     if (offeringWol) markCourseOffered(WAY_OF_LOVE.id);
   }, [offeringWol]);
   if (beforeRoutine) return null;
-  if (show.length === 0 && !lesson) return null;
+  if (show.length === 0 && !lesson && !saintsTotal) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
   // card a beat behind. Held hidden until the SECTION scrolls into view (it sits
@@ -443,6 +452,38 @@ export function HomeLearnSection() {
             <PhoebeLessonCard lesson={lesson} />
           </motion.div>
         )}
+        {saintsTotal > 0 && (
+          <motion.div {...enterUp(1 + (lesson ? 1 : 0))}>
+            <button
+              onClick={() => setLocation(COURSE_PATH)}
+              className="w-full text-left rounded-2xl px-4 py-3.5 transition-opacity hover:opacity-95 active:scale-[0.99]"
+              style={{ ...frostBox("rgba(9,26,16,0.4)"), boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}
+            >
+              <FrostLayers border="rgba(46,107,64,0.38)" />
+              <div className="flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="truncate text-[10.5px] font-semibold uppercase tracking-widest leading-[14px]" style={{ color: "rgba(143,175,150,0.7)", fontFamily: FONT }}>
+                    {saintsCount > 0 ? "Continue" : "Start course"} · {COURSE_NAME}
+                  </p>
+                  <p className="truncate text-[15px] font-semibold mt-0.5 leading-5" style={{ color: WARM, fontFamily: FONT }}>
+                    {saintsNext ? `Next: ${saintsNext.name}` : "Every lesson done"}
+                  </p>
+                </div>
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full" style={{ background: "#23492F", color: WARM }} aria-hidden>
+                  <Play size={16} style={{ marginLeft: 2 }} />
+                </span>
+              </div>
+              <div className="mt-2.5 flex items-center gap-2.5">
+                <div className="h-1 flex-1 overflow-hidden rounded-full" style={{ background: "rgba(200,212,192,0.12)" }}>
+                  <div className="h-full rounded-full" style={{ width: `${Math.round((saintsCount / saintsTotal) * 100)}%`, background: "linear-gradient(90deg,#23492F,#4EA96C)" }} />
+                </div>
+                <span className="text-[11px] leading-4 flex-shrink-0" style={{ color: SAGE, fontFamily: FONT }}>
+                  {saintsCount} of {saintsTotal}
+                </span>
+              </div>
+            </button>
+          </motion.div>
+        )}
         {show.map((c, cardIdx) => {
           /**
            * THE OLD CARD, BACK (owner, 2026-09-19: "I actually like the old
@@ -455,7 +496,7 @@ export function HomeLearnSection() {
            */
           const pct = Math.round((c.done / Math.max(1, c.total)) * 100);
           return (
-            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0))}>
+            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0) + (saintsTotal ? 1 : 0))}>
             {/* FrostRing, not blur + border on the button (owner, 2026-09-15:
                 "the ui is having the animation issues on the cards"). The
                 app-wide index.css rules turned that into a 1.5px border under

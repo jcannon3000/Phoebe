@@ -113,6 +113,47 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
   return { ok: true, earned: Number(row?.step ?? 0), weekPoints: Number(row?.week ?? 0) };
 }
 
+/**
+ * A SAINTS COURSE LESSON (lib/saintsCourse) scores into the week it is done
+ * in, on the same rule, keyed "course-<slug>". Once per lesson ever: a lesson
+ * first finished in an earlier week can be retaken, but earns nothing new.
+ */
+export async function recordCourseQuiz(userId: number, slug: string, questions: QuizQuestion[], answers: Submission[]): Promise<ScoreResult> {
+  const sundayDate = comingSundayYmd();
+  const stepKey = `course-${slug}`;
+  questions = questions.filter((q) => q.type !== "reflect");
+  if (!questions.length) return { ok: false, error: "no_such_quiz" };
+  if (!Array.isArray(answers) || answers.length > questions.length * 2) return { ok: false, error: "bad_answers" };
+  await ensureTable();
+  const earlier = await db.execute(sql`
+    SELECT 1 FROM study_quiz_points WHERE user_id = ${userId} AND step_key = ${stepKey} AND sunday_date <> ${sundayDate} LIMIT 1`);
+  if (!(earlier.rows as unknown[]).length) {
+    const seen = new Set<number>();
+    for (const a of answers) {
+      const qi = Number(a?.q);
+      if (!Number.isInteger(qi) || qi < 0 || qi >= questions.length || seen.has(qi)) continue;
+      if (!Array.isArray(a.tries) || !a.tries.length) continue;
+      seen.add(qi);
+      const q = questions[qi]!;
+      const tries = a.tries.slice(0, 2);
+      const points = isRight(q, tries[0]) ? 2 : tries.slice(1).some((t) => isRight(q, t)) ? 1 : 0;
+      await db.execute(sql`
+        INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
+        VALUES (${userId}, ${sundayDate}, ${stepKey}, ${qi}, ${points})
+        ON CONFLICT (user_id, sunday_date, step_key, q_index) DO UPDATE
+          SET points = GREATEST(study_quiz_points.points, LEAST(EXCLUDED.points, 1)),
+              updated_at = NOW()`);
+    }
+  }
+  const r = await db.execute(sql`
+    SELECT
+      COALESCE(SUM(points), 0)::int AS week,
+      COALESCE(SUM(points) FILTER (WHERE step_key = ${stepKey}), 0)::int AS step
+    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate}`);
+  const row = (r.rows as Array<{ week: number; step: number }>)[0];
+  return { ok: true, earned: Number(row?.step ?? 0), weekPoints: Number(row?.week ?? 0) };
+}
+
 export type BoardRow = { name: string; avatarUrl: string | null; points: number; rank: number; isMe: boolean };
 export type GroupBoard = { slug: string; name: string; emoji: string | null; rows: BoardRow[] };
 
