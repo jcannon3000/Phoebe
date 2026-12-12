@@ -236,8 +236,15 @@ export default function ThisSundayPage() {
                   <PracticeCard
                     key={p.key}
                     emoji={p.key === "big" ? "🔍" : p.key === "deeper" ? "📖" : "🕯️"}
-                    title={p.title}
-                    blurb={p.minutes ? `${p.minutes} min` : "The Episcopal Church"}
+                    // "Scripture: Big Picture" … (owner, 2026-12-12: "write
+                    // scripture, big picture, scripture, deeper meaning,
+                    // scripture, invitation") over the passage the study is
+                    // on — the book named on the card, not just inside it.
+                    // Card lines truncate: the longest, "Scripture: Deeper
+                    // Meaning", measures ~182px at 14.5px semibold, inside the
+                    // 195px of room on a 15/16 and 204 on a 17 Pro.
+                    title={`Scripture: ${p.title}`}
+                    blurb={[study?.wordRef?.trim(), p.minutes ? `${p.minutes} min` : null].filter(Boolean).join(" · ") || "The Episcopal Church"}
                     cta={t("rhythm.read", { defaultValue: "Read" })}
                     // CHECKED ONCE READ (owner, 2026-12-10: "when they have
                     // read one of the studies, have it checked"). Marked when
@@ -254,7 +261,7 @@ export default function ThisSundayPage() {
                      */
                     onClick={() => {
                       if (!study) return;
-                      openExternalThenMarkRead(studyPartUrl(study, p), () => {
+                      openExternalThenMarkRead(studyPartUrl(study, p, undefined, true), () => {
                         if (studyDate) markStudyStepDone(studyDate, `${p.key}-read`);
                       }, { reader: true, back: true });
                     }}

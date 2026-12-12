@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
+import { bibleUrl } from "@/lib/bibleGatewayUrl";
 
 /**
  * The coming Sunday's Bible study — THE LINK, NOT THE TEXT.
@@ -50,8 +51,23 @@ export type BibleStudy = {
  * questions alone, to sit with after it. The reader does the cutting
  * (BibleWebViewController studyPick); nothing is copied into Phoebe.
  */
-export function studyPartUrl(study: BibleStudy, part: StudyPart, mode?: "noq" | "questions"): string {
-  return `${study.url}#phoebe-part=${part.key}${mode ? `&phoebe-${mode}=1` : ""}:~:text=${encodeURIComponent(part.anchor)}`;
+export function studyPartUrl(
+  study: BibleStudy,
+  part: StudyPart,
+  mode?: "noq" | "questions",
+  /** This Sunday's cards only: the reader draws the passage as a row under the study's title, with a pill that opens it. */
+  withPassage?: boolean,
+): string {
+  const word = withPassage ? study.wordRef?.trim() : "";
+  const wordUrl = word ? bibleUrl(word) : null;
+  // `phoebe-ref` is the words, `phoebe-passage` the oremus page the pill opens
+  // (the same address the study week's scripture slide reads, so both land on
+  // one saved page). Both are encoded, so neither can end the fragment early;
+  // the reader stops each at `&` or at the `:~:` directive below.
+  const passage = word && wordUrl
+    ? `&phoebe-ref=${encodeURIComponent(word)}&phoebe-passage=${encodeURIComponent(wordUrl)}`
+    : word ? `&phoebe-ref=${encodeURIComponent(word)}` : "";
+  return `${study.url}#phoebe-part=${part.key}${mode ? `&phoebe-${mode}=1` : ""}${passage}:~:text=${encodeURIComponent(part.anchor)}`;
 }
 
 /**

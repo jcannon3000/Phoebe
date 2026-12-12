@@ -613,6 +613,13 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         'h2.passageref,.copyright,.phoebe-reader-note{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;}',
         'h2.passageref{max-width:none;margin:0!important;padding:14px 0 6px!important;',
         'font-size:13px!important;letter-spacing:.16em;text-transform:uppercase;color:rgba(200,212,192,0.75)!important;font-weight:600!important;}',
+        /* "Study": the way back to the Bible study this passage was opened
+           from (studyBack). Same pill as the study's "Passage", in the same
+           20px gutter as the reading under it. */
+        '.phoebe-study-back.phoebe-study-back{display:block!important;margin:0!important;padding:14px 20px 0!important;box-sizing:border-box;}',
+        '.phoebe-study-back a.phoebe-study-pill{display:inline-block;font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
+        'font-size:14px!important;font-weight:600;line-height:1!important;padding:9px 16px;border-radius:999px;',
+        'background:rgba(46,107,64,0.45)!important;border:1px solid rgba(168,197,160,0.6);color:#F0EDE6!important;text-decoration:none!important;}',
         /* No horizontal padding of its own: these sit inside .bible, which
            owns the gutter, so 20px here stacked on top of it and set every
            section heading further right than the verses under it. */
@@ -883,6 +890,22 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         '.single-entry .entry-title.entry-title{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
         'font-size:13px!important;letter-spacing:.16em!important;text-transform:uppercase!important;font-weight:600!important;',
         'line-height:1.5!important;color:#A8C5A0!important;margin:0!important;padding:18px 0 14px!important;text-align:left!important;}',
+        /* THE PASSAGE ROW AND ITS PILL (owner, 2026-12-12: "have a row that
+           lists the passage we're talking about … put a pill at the top that
+           says passage, and that would open the passage in the reader view").
+           Drawn by studyPassage() between the title and the movement, inside
+           the article, so the article's 20px is its only margin — the same
+           gutter as the title above it and the text below. The pill sits
+           right; a long reference wraps on the left rather than pushing it
+           off the edge. */
+        '.single-entry .phoebe-study-passage.phoebe-study-passage{display:flex!important;align-items:center;justify-content:space-between;gap:14px;',
+        'margin:0!important;padding:0 0 18px!important;box-sizing:border-box;}',
+        '.single-entry .phoebe-study-passage .phoebe-study-ref{flex:1 1 auto;min-width:0;',
+        'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;font-size:19px!important;line-height:1.35!important;font-weight:500;color:#F0EDE6!important;}',
+        '.single-entry .phoebe-study-passage a.phoebe-study-pill{flex:none;display:inline-block;',
+        'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;font-size:14px!important;font-weight:600;line-height:1!important;',
+        'padding:9px 16px;border-radius:999px;background:rgba(46,107,64,0.45)!important;border:1px solid rgba(168,197,160,0.6);',
+        'color:#F0EDE6!important;text-decoration:none!important;}',
         '.single-entry .entry-content{margin:0!important;padding:0!important;}',
         '.single-entry .entry-content p,.single-entry .entry-content li{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;',
         'font-size:22px!important;line-height:1.7!important;color:#F0EDE6!important;margin:0 0 1.15em!important;}',
@@ -1565,6 +1588,80 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         try { window.scrollTo(0, 0); } catch (e) {}
       }
 
+      /**
+       * THE PASSAGE, AS A ROW AND A PILL (owner, 2026-12-12, of This Sunday's
+       * study: "make sure where it says Bible Study Advent 3, have a row that
+       * lists the passage we're talking about. And then … a pill at the top
+       * that says passage, and that would open the passage in the reader
+       * view").
+       *
+       * This Sunday's cards name the passage in the fragment (phoebe-ref, the
+       * words, and phoebe-passage, the oremus page for them — the same address
+       * the study week's scripture slide reads). The row goes between the
+       * study's title and the movement. Only that card passes them: the study
+       * week's deck already has the passage as its own slide, and a pill that
+       * navigated away from the deck would break its Next.
+       *
+       * The pill carries the study's own address in ITS fragment
+       * (phoebe-study), so studyBack() can offer the way home on the passage.
+       * A page with no phoebe-ref gets no row, as before. Both values stop at
+       * `&` or at the `:~:` directive; encodeURIComponent keeps either from
+       * appearing inside them.
+       */
+      function studyPassage() {
+        if (document.querySelector('.phoebe-study-passage')) return;
+        var hdr = document.querySelector('.single-entry .entry-header');
+        if (!hdr || !hdr.parentNode) return;
+        var rm = /[#&]phoebe-ref=([^&:]*)/.exec(location.hash || '');
+        if (!rm) return;
+        var ref = '';
+        try { ref = decodeURIComponent(rm[1]); } catch (e) {}
+        if (!ref) return;
+        var um = /[#&]phoebe-passage=([^&:]*)/.exec(location.hash || '');
+        var url = '';
+        try { url = um ? decodeURIComponent(um[1]) : ''; } catch (e) {}
+        /* Only oremus, whatever the fragment says: this is a link out of a
+           page we do not control, built from text in a URL. */
+        if (url.indexOf('https://bible.oremus.org/') !== 0) url = '';
+        var row = document.createElement('div');
+        row.className = 'phoebe-study-passage';
+        var label = document.createElement('span');
+        label.className = 'phoebe-study-ref';
+        label.textContent = ref;
+        row.appendChild(label);
+        if (url) {
+          var pill = document.createElement('a');
+          pill.className = 'phoebe-study-pill';
+          pill.textContent = 'Passage';
+          pill.href = url + '#phoebe-study=' + encodeURIComponent(location.href);
+          row.appendChild(pill);
+        }
+        hdr.parentNode.insertBefore(row, hdr.nextSibling);
+      }
+
+      /**
+       * THE WAY BACK, on the passage that study's pill opened. The sheet has
+       * no web Back (its toolbar is hidden), so without this the passage was
+       * a one-way trip out of the study. Only for a study on episcopalchurch.org
+       * — the fragment is read, but never followed anywhere else.
+       */
+      function studyBack() {
+        if (document.querySelector('.phoebe-study-back') || !document.body) return;
+        var m = /[#&]phoebe-study=([^&]*)/.exec(location.hash || '');
+        if (!m) return;
+        var back = '';
+        try { back = decodeURIComponent(m[1]); } catch (e) {}
+        if (back.indexOf('https://www.episcopalchurch.org/bible_study/') !== 0) return;
+        var row = document.createElement('div');
+        row.className = 'phoebe-study-back';
+        var pill = document.createElement('a');
+        pill.className = 'phoebe-study-pill';
+        pill.textContent = 'Study';
+        pill.href = back;
+        row.appendChild(pill);
+        document.body.insertBefore(row, document.body.firstChild);
+      }
+
       function ecNorm(s) {
         return String(s || '').replace(/\\u00a0/g, ' ').replace(/\\s+/g, ' ')
           .trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -1780,7 +1877,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          * credit note are ours, not the publisher's, and Standard means the
          * page as they render it — not their page with our furniture on it.
          */
-        var mine = document.querySelectorAll('.phoebe-reader-masthead, .phoebe-reader-note, .phoebe-brsp');
+        var mine = document.querySelectorAll('.phoebe-reader-masthead, .phoebe-reader-note, .phoebe-brsp, .phoebe-study-passage, .phoebe-study-back');
         for (var i = 0; i < mine.length; i++) mine[i].style.display = on ? '' : 'none';
       };
 
@@ -2063,14 +2160,14 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          */
         if (isTaize) taizePick();
         if (isEc) ecPick();
-        if (isEcStudy) studyPick();
+        if (isEcStudy) { studyPick(); studyPassage(); }
         var sheet = document.getElementById('phoebe-reader');
         if (!isOremus && ISOLATE_TARGET && !document.querySelector(ISOLATE_TARGET)) {
           if (sheet) sheet.media = 'not all';
           return;
         }
         if (sheet) sheet.media = '';
-        if (isOremus) { tidy(); credit(); }
+        if (isOremus) { tidy(); credit(); studyBack(); }
         else { isolate(); if (isFdd) fddTrim(); if (isSubstack) substackHead(); if (isTlc) tlcHead(); sourceNote(); saintCredit(); }
         masthead();
         /* Tells the native side the reader has taken the page — the loading
