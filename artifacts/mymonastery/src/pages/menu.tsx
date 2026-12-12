@@ -150,6 +150,9 @@ export default function MenuPage() {
   // NO GOSPEL SIMPLICITY (owner, 2026-12-12: "Let's take out the Gospel
   // Simplicity series from the Learn") — off this menu as well as the Learn
   // page and the home, since the two menus must agree.
+  // The saints course first (owner, 2026-12-12: "have this new Saints course
+  // be under learn") — the Learn page lists it the same way.
+  learn.items.push({ emoji: "😇", label: "Saints of the Church", sub: "A life, then four questions", onClick: () => go("/saints-course") });
   learn.items.push({ emoji: "🕯️", label: "Centering Prayer", sub: "Learn the practice with Fr. Keating", onClick: () => go("/centering-prayer") });
   learn.items.push({ emoji: "🎓", label: "The Spiritual Journey", sub: "Keating's full contemplative series", onClick: () => go("/journey") });
   learn.items.push({ emoji: "❤️", label: "The Way of Love with Bishop Budde", sub: "Bishop Mariann Budde", onClick: () => go("/way-of-love-course") });
