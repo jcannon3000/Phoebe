@@ -52,11 +52,21 @@ export type PlanDay = {
 
 export type StudyPlan = { sundayDate: string; days: PlanDay[] };
 
+/**
+ * DAILY QUIZZES (owner, 2026-12-12: "have it be daily quizzes as the feature
+ * … instead of just big picture … do lectionary big picture"). The feature's
+ * name everywhere it is shown; the study's parts are named for the lectionary
+ * they are on, so a card reads "Daily Quiz · Lectionary Big Picture".
+ */
+export const FEATURE_NAME = "Daily Quizzes";
+export const CARD_NAME = "Daily Quiz";
 export const PART_TITLE: Record<StudyPartKey, string> = {
-  big: "Big Picture",
-  deeper: "Deeper Meaning",
-  invitation: "Invitation",
+  big: "Lectionary Big Picture",
+  deeper: "Lectionary Deeper Meaning",
+  invitation: "Lectionary Invitation",
 };
+/** One word for the week strip, where every part would otherwise read "Lectionary". */
+export const PART_SHORT: Record<StudyPartKey, string> = { big: "Big", deeper: "Deeper", invitation: "Invite" };
 const PART_EMOJI: Record<StudyPartKey, string> = { big: "🔍", deeper: "📖", invitation: "🕯️" };
 const WEEKDAY = ["Sunday", "Saturday", "Friday", "Thursday", "Wednesday", "Tuesday", "Monday"];
 
@@ -73,7 +83,7 @@ export function legacyPlan(sundayDate: string): StudyPlan {
 export function dayInfo(sundayDate: string, d: PlanDay): { day: string; title: string; emoji: string; href: string; hasQuiz: boolean } {
   const day = WEEKDAY[d.before] ?? "";
   if (d.kind === "saint" && d.saint) {
-    return { day, title: d.saint.name, emoji: "🕊️", href: `/study-read?date=${sundayDate}&saint=${d.saint.md}`, hasQuiz: true };
+    return { day, title: `Feast of ${d.saint.name}`, emoji: "🕊️", href: `/study-read?date=${sundayDate}&saint=${d.saint.md}`, hasQuiz: true };
   }
   const part = d.part ?? "big";
   if (d.kind === "quiz") {
@@ -234,6 +244,70 @@ export function useTodaysStudyStep(): { sundayDate: string; step: { title: strin
     done: done.has(d.key),
     href: info.href,
   };
+}
+
+// ─── the streak, on this device ──────────────────────────────────────────────
+
+/**
+ * THE STREAK (owner, 2026-12-12: "on the completion, maybe do a streak of how
+ * many days they have one with a kind of fire emoji").
+ *
+ * Days in a row with a quiz finished, counted by the date it was FINISHED (a
+ * made-up Monday finished on Wednesday keeps Wednesday). A day with no quiz to
+ * do never breaks it: every Sunday, and a week's rest days — remembered from
+ * the plan whenever a quiz is finished, since an older week's plan is not to
+ * hand later. Today unfinished doesn't break it either; it just isn't counted
+ * yet.
+ */
+const STREAK_KEY = "phoebe:quiz-streak";
+type StreakStore = { done: string[]; off: string[] };
+
+function localYmd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function readStreak(): StreakStore {
+  try {
+    const v = JSON.parse(localStorage.getItem(STREAK_KEY) || "{}");
+    return { done: Array.isArray(v?.done) ? v.done : [], off: Array.isArray(v?.off) ? v.off : [] };
+  } catch {
+    return { done: [], off: [] };
+  }
+}
+
+/** Record today's finished quiz, and the week's rest days from its plan. */
+export function recordQuizDay(plan: StudyPlan | null): void {
+  try {
+    const st = readStreak();
+    const done = new Set(st.done);
+    done.add(localYmd(new Date()));
+    const off = new Set(st.off);
+    if (plan) {
+      const [y, m, d] = plan.sundayDate.split("-").map(Number);
+      for (const before of [6, 5, 4, 3, 2, 1]) {
+        if (plan.days.some((x) => x.before === before)) continue;
+        off.add(localYmd(new Date(y!, m! - 1, d! - before)));
+      }
+    }
+    // A year is plenty; keep the store small.
+    const keep = (xs: Set<string>) => [...xs].sort().slice(-400);
+    localStorage.setItem(STREAK_KEY, JSON.stringify({ done: keep(done), off: keep(off) }));
+  } catch { /* private mode */ }
+}
+
+/** Days in a row, ending today (or yesterday, while today is still to do). */
+export function quizStreak(): number {
+  const st = readStreak();
+  const done = new Set(st.done);
+  const off = new Set(st.off);
+  let n = 0;
+  const day = new Date();
+  for (let i = 0; i < 800; i++) {
+    const ymd = localYmd(day);
+    if (done.has(ymd)) n++;
+    else if (i > 0 && day.getDay() !== 0 && !off.has(ymd)) break;
+    day.setDate(day.getDate() - 1);
+  }
+  return n;
 }
 
 export function useStudyStepsDone(sundayDate: string | null): Set<string> {

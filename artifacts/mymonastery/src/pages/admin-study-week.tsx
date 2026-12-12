@@ -8,7 +8,7 @@ import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
 import {
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
-  useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, type GroupBoard,
+  useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, PART_SHORT, type GroupBoard,
 } from "@/lib/studyWeek";
 
 const WARM = "#F0EDE6";
@@ -55,9 +55,9 @@ export default function StudyWeekPage() {
               ← Admin Tools
             </button>
           )}
-          <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>Study week 📖</h1>
+          <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>{FEATURE_NAME} 📖</h1>
           <p style={{ fontSize: 14, color: SAGE, margin: "0 0 16px", lineHeight: 1.5 }}>
-            {haveStudy && study ? study.title.replace(/^Bible Study:\s*/i, "") : "This Sunday's Bible study, a day at a time."}
+            {haveStudy && study ? `This Sunday: ${study.title.replace(/^Bible Study:\s*/i, "")}` : "This Sunday's scripture and the week's saints, a day at a time."}
             {doneCount > 0 ? ` · ${doneCount} of ${plan.days.length} done` : ""}
           </p>
           {/* HOW IT WORKS, behind a link (owner, 2026-12-10: "take the how it
@@ -68,7 +68,7 @@ export default function StudyWeekPage() {
             onClick={() => { studyHaptic("light"); setAboutOpen(true); }}
             style={{ background: "none", border: "none", padding: 0, margin: "0 0 18px", color: SAGE, fontFamily: FONT, fontSize: 14, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}
           >
-            ⓘ About the study week
+            ⓘ About {FEATURE_NAME}
           </button>
 
           {/* THE SCHEDULE AT A GLANCE (owner, 2026-12-10: "then show the
@@ -81,7 +81,7 @@ export default function StudyWeekPage() {
               const info = d ? dayInfo(sundayDate, d) : null;
               const isToday = !!d && d.key === today || (!d && before === daysToSunday(sundayDate));
               const isDone = !!d && done.has(d.key);
-              const short = !d ? "Rest" : d.kind === "saint" ? (d.saint?.name ?? "").split(/\s+(of|and|&|de)\s+|,/)[0]!.split(" ").slice(-1)[0]! : info!.title.split(" ")[0]!;
+              const short = !d ? "Rest" : d.kind === "saint" ? (d.saint?.name ?? "").split(/\s+(of|and|&|de)\s+|,/)[0]!.split(" ").slice(-1)[0]! : PART_SHORT[d.part ?? "big"];
               return (
                 <button
                   key={before}
@@ -127,14 +127,14 @@ export default function StudyWeekPage() {
               const waiting = studyDay && !haveStudy;
               const nq = questionsFor(week, d).length;
               const detail = waiting
-                ? "The study isn't published yet"
+                ? "This Sunday's reflection isn't published yet"
                 : locked
                   ? `Opens ${info.day}`
                   : d.kind === "saint"
                     ? "Their life, then four questions"
                     : d.kind === "quiz"
                       ? (nq ? `${nq} questions` : "Not ready yet")
-                      : `${study?.wordRef ? `${study.wordRef}, then the study` : "The study"}${d.kind === "both" ? ", then a quiz" : ""}`;
+                      : `${study?.wordRef ? `${study.wordRef}, then a reflection` : "The scripture, then a reflection"}${d.kind === "both" ? ", then four questions" : ""}`;
               const tag = isToday ? " · Today" : past && !isDone ? " · Catch up" : "";
               return (
                 <div key={d.key} id={`study-day-${d.key}`}>
@@ -142,7 +142,7 @@ export default function StudyWeekPage() {
                   emoji={locked ? "🔒" : info.emoji}
                   title={`${info.day}${tag}`}
                   blurb={`${stepDateLabel(sundayDate, d.before).replace(/^\w+, /, "")} · ${info.title} · ${detail}`}
-                  cta={locked ? "Locked" : d.kind === "quiz" ? "Start" : d.kind === "saint" ? "Begin" : "Read"}
+                  cta={locked ? "Locked" : "Start"}
                   doneCta={d.kind === "quiz" ? "Retake" : "Again"}
                   done={isDone}
                   rgb={rhythmGradientRgb(i, plan.days.length)}
@@ -150,7 +150,7 @@ export default function StudyWeekPage() {
                   onClick={() => {
                     if (waiting) {
                       studyHaptic("warning");
-                      toast({ title: "Not published yet", description: "The Episcopal Church hasn't put out this Sunday's study yet." });
+                      toast({ title: "Not published yet", description: "The Episcopal Church hasn't put out this Sunday's reflection yet." });
                       return;
                     }
                     if (locked) {
@@ -179,7 +179,7 @@ export default function StudyWeekPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="About the study week"
+          aria-label={`About ${FEATURE_NAME}`}
           onClick={() => setAboutOpen(false)}
           style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(4,12,7,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", animation: "phoebe-about-fade 220ms ease both" }}
         >
@@ -188,20 +188,20 @@ export default function StudyWeekPage() {
             onClick={(e) => e.stopPropagation()}
             style={{ width: "100%", maxWidth: 560, background: "#0F2918", border: "1px solid rgba(46,107,64,0.5)", borderBottom: "none", borderRadius: "22px 22px 0 0", padding: "22px 22px calc(env(safe-area-inset-bottom) + 22px)", color: WARM, fontFamily: FONT, animation: "phoebe-about-up 260ms ease both" }}
           >
-            <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>About the study week</p>
+            <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>About {FEATURE_NAME}</p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
-              Each week walks through the Episcopal Church's Bible study for the coming Sunday, a little each day.
+              Monday to Saturday, one short read and four questions to help you learn it.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
-              Up to <strong>three days</strong> are saints the Church remembers that week: you read their life, then answer four quick questions.{" "}
-              The <strong>other days</strong> walk through the Bible study, one part a day — the passage, the study, then four questions (three on the study, one on the passage).
+              On <strong>feast days</strong> (up to three a week) you read the life of a saint the Church remembers, answer four questions, then pray their collect.{" "}
+              On the <strong>lectionary days</strong> you read this Sunday's scripture, then a reflection on it from The Episcopal Church, one part a day (Big Picture, Deeper Meaning, Invitation). Four questions follow, one of them on the scripture itself, and then a few questions to sit with in prayer.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
               <strong>Points:</strong> 2 for each answer right the first time, 1 for one you get on a second try. Whoever in your group has the most by Saturday night is at the top.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
               Fell behind? Past days stay open to catch up. A quiz opens on its own day.
-              You can add the study to your routine under Additional practices.
+              Add Daily Quizzes to your routine under Additional practices, and keep your 🔥 streak going.
             </p>
             <button
               type="button"

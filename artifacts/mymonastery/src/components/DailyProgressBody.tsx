@@ -1786,9 +1786,11 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
   // today's step marked done on the device (lib/studyWeek); nothing to unlog.
   const studyCard = {
     key: "study", emoji: studyToday?.emoji ?? "📖", rgb: "120,150,120", done: studyDone, href: studyToday?.href ?? "/study-week",
-    title: t("rhythm.card_study", { defaultValue: "Bible Study" }),
-    blurb: studyDone ? kept : (studyToday ? `${studyToday.title}${studyToday.kind === "read" ? " · read, then quiz" : ""}` : t("rhythm.blurb_study", { defaultValue: "This Sunday's study" })),
-    cta: studyToday?.kind === "quiz" ? t("rhythm.start_quiz", { defaultValue: "Start" }) : t("rhythm.read", { defaultValue: "Read" }),
+    // DAILY QUIZ, then the day's subject (owner, 2026-12-12: "when it's in a
+    // card on the routine quiz, and then the thing").
+    title: t("rhythm.card_daily_quiz", { defaultValue: "Daily Quiz" }),
+    blurb: studyDone ? kept : (studyToday ? studyToday.title : t("rhythm.blurb_daily_quiz", { defaultValue: "Read, then four questions" })),
+    cta: t("rhythm.start_quiz", { defaultValue: "Start" }),
     later: false,
   };
   // Every rhythm card carries the time of day it belongs to (its CustomSlot).

@@ -317,8 +317,8 @@ export default function AdminToolsPage() {
                 />
                 <LinkRow
                   emoji="📖"
-                  label="Study week"
-                  description="This Sunday's Bible study, a day at a time, with quizzes"
+                  label="Daily Quizzes"
+                  description="This Sunday's scripture and the week's saints, a day at a time, with quizzes"
                   onClick={() => setLocation("/admin/study-week")}
                 />
                 <LinkRow

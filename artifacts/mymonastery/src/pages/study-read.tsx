@@ -3,14 +3,15 @@ import { useLocation, useSearch } from "wouter";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { openOfficeReading } from "@/lib/openExternal";
-import { markStudyStepDone, PART_TITLE, studyHaptic, useStudyWeek, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
+import { markStudyStepDone, PART_TITLE, CARD_NAME, studyHaptic, useStudyWeek, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
+import { PhoebeSays } from "@/components/PhoebeSays";
 import { useAuth } from "@/hooks/useAuth";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
 const FONT = "'Space Grotesk', sans-serif";
 
-type Slide = { kind: "intro" | "word" | "study" | "life" | "done" };
+type Slide = { kind: "intro" | "word" | "study" | "life" };
 
 /**
  * A READING DAY OF THE STUDY WEEK (owner, 2026-12-10: "just like how lectio
@@ -49,18 +50,25 @@ export default function StudyReadPage() {
   const wordRef = study?.wordRef ?? null;
   const wordUrl = !saintMd && wordRef ? bibleUrl(wordRef) : null;
 
+  /**
+   * NO TRANSITION SLIDES (owner, 2026-12-12: "I don't think there needs to be
+   * like the transition slides. After, just go from the scripture to the
+   * reflection to the quizzes"). Phoebe says what is coming once, on the first
+   * slide; then the readings, one after another in the reader; and the
+   * reader's Next on the last one goes straight to the quiz. The reading
+   * slides below only show if the reader is closed partway.
+   */
   const slides: Slide[] = useMemo(() => saintMd
-    ? [{ kind: "intro" }, { kind: "life" }, { kind: "done" }]
+    ? [{ kind: "intro" }, { kind: "life" }]
     : [
       { kind: "intro" },
       ...(wordUrl ? [{ kind: "word" as const }] : []),
       { kind: "study" },
-      { kind: "done" },
     ], [wordUrl, saintMd]);
   const [i, setI] = useState(0);
   const total = slides.length;
   const label = (n: number) => `${n + 1} of ${total}`;
-  const officeTitle = saintMd ? "Saint of the Day" : "Bible Study";
+  const officeTitle = CARD_NAME;
 
   /** Open a reading beat in the same tick as the tap (web popup rules). */
   const openFor = (n: number) => {
@@ -72,12 +80,12 @@ export default function StudyReadPage() {
       // glitches between loading each slide").
       const nextSlide = slides[n + 1];
       const next = nextSlide?.kind === "study" && study && studyPart
-        ? { url: studyPartUrl(study, studyPart, "noq"), slideLabel: label(n + 1), sectionLabel: PART_TITLE[part] }
+        ? { url: studyPartUrl(study, studyPart, "noq"), slideLabel: label(n + 1), sectionLabel: "The reflection" }
         : undefined;
-      openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: "The Word", next });
+      openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: "The scripture", next });
     } else if (s.kind === "study" && study && studyPart) {
       // Without its questions: those come after the quiz, to sit with.
-      openOfficeReading(studyPartUrl(study, studyPart, "noq"), { officeTitle, slideLabel: label(n), sectionLabel: PART_TITLE[part] });
+      openOfficeReading(studyPartUrl(study, studyPart, "noq"), { officeTitle, slideLabel: label(n), sectionLabel: "The reflection" });
     } else if (s.kind === "life" && saint) {
       // Forward Movement's own page, as the feast-day card opens it.
       // The life alone: their collect is prayed after the quiz.
@@ -85,6 +93,8 @@ export default function StudyReadPage() {
     }
   };
   const goTo = (n: number) => {
+    // Past the last reading: straight on to the quiz.
+    if (n >= total) { finish(); return; }
     const t = Math.max(0, Math.min(total - 1, n));
     if (t !== iRef.current) studyHaptic("light");
     setI(t);
@@ -129,40 +139,38 @@ export default function StudyReadPage() {
   const quizDayName = quizDay ? dayInfo(sundayDate, quizDay).day : "Tomorrow";
   const dayName = day ? dayInfo(sundayDate, day).day : "";
 
-  let eyebrow = saintMd ? `${dayName} · Saint of the day` : `${dayName} · Bible study`;
-  let title = saintMd ? (saint?.name ?? "") : PART_TITLE[part];
-  let body = saintMd
-    ? "Read their life, then four short questions on it."
-    : wordRef
-      ? `First the passage this week's study is on, ${wordRef}. Then the study's ${PART_TITLE[part]}${thenQuiz ? ", and four questions" : ""}.`
-      : `This week's study, its ${PART_TITLE[part]}.`;
-  let action: { label: string; onClick: () => void } | null = null;
+  const quizLater = !thenQuiz || quizLocked;
+  let eyebrow = dayName ? `${dayName} · ${CARD_NAME}` : CARD_NAME;
+  let title = saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
+  /**
+   * PHOEBE SAYS WHAT IS COMING (owner, 2026-12-12: "show Phoebe on the first
+   * slide … after you read this passage of scripture, you will be invited to
+   * … a reflection on the scripture, and then you will answer some questions
+   * to help you learn. Same kind of thing with the feasts").
+   */
+  const quizLine = quizLater
+    ? `The four questions open on ${quizDayName}.`
+    : "Then you'll answer four questions to help you remember it.";
+  const say = saintMd
+    ? `Today the Church remembers ${saint?.name ?? "a saint"}. First you'll read about their life. ${quizLine} We'll close by praying their collect.`
+    : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`;
+  let body: string | null = null;
+  let action: { label: string; onClick: () => void } | null = { label: "Begin", onClick: () => goTo(1) };
   if (slide.kind === "word") {
-    eyebrow = "The Word";
+    eyebrow = "The scripture";
     title = wordRef ?? "";
-    body = "Read the passage slowly, once through, before the study.";
-    action = { label: "Open the passage", onClick: () => openFor(i) };
+    body = "Read the passage slowly, once through.";
+    action = { label: "Open the scripture", onClick: () => openFor(i) };
   } else if (slide.kind === "study") {
-    eyebrow = "The study";
+    eyebrow = "The reflection";
     title = PART_TITLE[part];
     body = studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church.";
-    action = { label: `Read ${PART_TITLE[part]}`, onClick: () => openFor(i) };
+    action = { label: "Open the reflection", onClick: () => openFor(i) };
   } else if (slide.kind === "life") {
     eyebrow = "Their life";
     title = saint?.name ?? "";
     body = "From Forward Movement's calendar of the saints.";
     action = { label: "Read their life", onClick: () => openFor(i) };
-  } else if (slide.kind === "done") {
-    eyebrow = "Well read";
-    if (thenQuiz && !quizLocked) {
-      title = "Now, four questions";
-      body = saintMd ? `On ${saint?.name ?? "their life"}.` : "Three on the study, one on the passage.";
-      action = { label: "Take the quiz", onClick: finish };
-    } else {
-      title = "That's today";
-      body = `${quizDayName}: four short questions on what you read.`;
-      action = { label: "Done", onClick: finish };
-    }
   }
 
   return (
@@ -183,7 +191,9 @@ export default function StudyReadPage() {
       <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", padding: "0 28px", animation: "phoebe-study-slide 380ms ease both" }}>
         <p style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: SAGE, margin: "0 0 12px", fontWeight: 600 }}>{eyebrow}</p>
         <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 14px", lineHeight: 1.2 }}>{title}</h1>
-        <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "0 0 26px", maxWidth: 420 }}>{body}</p>
+        {slide.kind === "intro"
+          ? <div style={{ width: "100%", maxWidth: 440, textAlign: "left", margin: "4px 0 10px" }}><PhoebeSays size="large">{say}</PhoebeSays></div>
+          : <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "0 0 26px", maxWidth: 420 }}>{body}</p>}
         {action && (
           <button
             type="button"
@@ -204,7 +214,7 @@ export default function StudyReadPage() {
           <span style={{ fontSize: 11.5, letterSpacing: "0.16em", color: SAGE, textTransform: "uppercase" }}>{label(i)}</span>
           <button type="button" onClick={() => (i === total - 1 ? finish() : goTo(i + 1))}
             className="rounded-full" style={{ padding: "9px 18px", background: "rgba(46,107,64,0.75)", border: "none", color: WARM, fontFamily: FONT, fontWeight: 600, cursor: "pointer" }}>
-            {i === total - 1 ? (thenQuiz && !quizLocked ? "Quiz" : "Done") : "Next"}
+            {i === total - 1 ? (quizLater ? "Done" : "Quiz") : "Next"}
           </button>
         </div>
       </div>

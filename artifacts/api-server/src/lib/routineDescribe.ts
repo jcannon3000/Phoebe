@@ -86,7 +86,7 @@ const PRACTICE_LABEL: Record<string, string> = {
    * loop's own comment records for Visio, one list further down (audit
    * 2026-09-03). Keep in step with HOME_MODULE_KEYS.
    */
-  compline: "Compline", noonday: "Midday Prayer", study: "Bible Study", icons: "Praying with Icons", taize: "Taizé meditation",
+  compline: "Compline", noonday: "Midday Prayer", study: "Daily Quizzes", icons: "Praying with Icons", taize: "Taizé meditation",
   andrews: "Andrew's Version",
   spirituals: "Meditating on Spirituals", podcasts: "Podcasts", lectio: "Lectio Divina",
   // The Rosary and Pray As You Go have cards and, until now, no row (found 2026-10-02 when the

@@ -5292,7 +5292,7 @@ export default function WayOfLoveRuleFlow({
           {/* THE STUDY WEEK (owner, 2026-12-10: "have the study be aviable in
               routine customization as an aditional practice"): a card Monday
               to Saturday that opens that day's step of this Sunday's study. */}
-          {choiceRow(contemplative.study, `📖 ${t("wol_rule.cp_study", { defaultValue: "Bible Study" })}`, t("wol_rule.cp_study_sub", { defaultValue: "This Sunday's study, a little each day — read Monday, Wednesday, Friday; a short quiz the day after." }), () => toggleContemplative("study"))}
+          {choiceRow(contemplative.study, `📖 ${t("wol_rule.cp_daily_quizzes", { defaultValue: "Daily Quizzes" })}`, t("wol_rule.cp_daily_quizzes_sub", { defaultValue: "Monday to Saturday: this Sunday's scripture or a saint's life, then four questions to help you learn it." }), () => toggleContemplative("study"))}
           {/* NO READING and NO SPIRITUALS rows (owner, 2026-09-05: "take out
               reading and spirituals from the practices ... both on the main
               practice page and in the customizer"). Their `contemplative.reading`
@@ -7466,7 +7466,7 @@ export default function WayOfLoveRuleFlow({
     // No time-of-day sub-label anymore — these add-ons are just available
     // all day (see the "contemplative" step for the "with your prayer"
     // exception, when Breathing Together IS the side's primary sit style).
-    ...(contemplative.study ? [{ emoji: "📖", label: "Bible Study", sub: "This Sunday's study, Monday to Saturday", step: "contemplative" as Step, editId: "slot:study", remove: () => toggleContemplative("study") }] : []),
+    ...(contemplative.study ? [{ emoji: "📖", label: "Daily Quizzes", sub: "A scripture or a saint, then four questions", step: "contemplative" as Step, editId: "slot:study", remove: () => toggleContemplative("study") }] : []),
     ...(contemplative.noonday ? [{ emoji: "☀️", label: "Midday Prayer", sub: "The noonday office", step: "contemplative" as Step, editId: "slot:noonday", remove: () => toggleContemplative("noonday") }] : []),
     ...(contemplative.compline ? [{ emoji: "🌙", label: "Compline", sub: "Available from 7pm", step: "contemplative" as Step, editId: "slot:compline", remove: () => toggleContemplative("compline") }] : []),
     /**

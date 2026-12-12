@@ -6,9 +6,11 @@ import { apiRequest } from "@/lib/queryClient";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { openOfficeReading } from "@/lib/openExternal";
 import {
-  markStudyStepDone, PART_TITLE, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
+  markStudyStepDone, PART_TITLE, CARD_NAME, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
+  recordQuizDay, quizStreak,
   type QuizQuestion,
 } from "@/lib/studyWeek";
+import { PhoebeSays } from "@/components/PhoebeSays";
 
 function phoebeHaptic(ok: boolean): void {
   studyHaptic(ok ? "success" : "error");
@@ -48,36 +50,6 @@ const KIND_LABEL: Record<QuizQuestion["type"], string> = {
   truefalse: "True or false?",
   reflect: "Reflect",
 };
-
-/**
- * PHOEBE ASKS (owner, 2026-12-10: "have the phoeve figure apear too … like
- * duolingo"). The figure beside a speech bubble, the way Duolingo's owl puts
- * each question: she asks, the reader answers.
- */
-function PhoebeSays({ children }: { children: React.ReactNode }) {
-  return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 10, margin: "0 0 22px" }}>
-      <img
-        src="/brand/phoebe-character-420.png"
-        alt=""
-        aria-hidden
-        style={{ width: 78, height: "auto", flexShrink: 0, filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.35))" }}
-      />
-      <div style={{
-        position: "relative", flex: 1, padding: "14px 16px", borderRadius: 18, marginBottom: 14,
-        background: "rgba(240,237,230,0.08)", border: "2px solid rgba(240,237,230,0.18)",
-        fontSize: 19, fontWeight: 700, lineHeight: 1.38, color: WARM,
-      }}>
-        {/* The bubble's tail, toward her. */}
-        <span aria-hidden style={{
-          position: "absolute", left: -9, bottom: 16, width: 14, height: 14, transform: "rotate(45deg)",
-          background: "#13301E", borderLeft: "2px solid rgba(240,237,230,0.18)", borderBottom: "2px solid rgba(240,237,230,0.18)",
-        }} />
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function Tile({ children, selected, onClick, disabled }: { children: React.ReactNode; selected: boolean; onClick: () => void; disabled?: boolean }) {
   return (
@@ -124,7 +96,7 @@ export default function StudyQuizPage() {
   const step = week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
-  const quizName = step?.kind === "saint" ? (step.saint?.name ?? "Saint") : PART_TITLE[part];
+  const quizName = step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins aren't locked.
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
@@ -149,6 +121,7 @@ export default function StudyQuizPage() {
   const [checked, setChecked] = useState(false);
   const [finished, setFinished] = useState(false);
   const [score, setScore] = useState<{ earned: number; weekPoints: number } | null>(null);
+  const [streak, setStreak] = useState(0);
   /**
    * AFTER THE QUIZ, A PRAYER (owner, 2026-12-10: "after the quiz is over,
    * then show the collect itself just as a prayer" · on the study, "do another
@@ -167,15 +140,15 @@ export default function StudyQuizPage() {
           title: `The collect for ${step.saint.name}`,
           body: "The Church's own prayer for this day. Pray it slowly, aloud if you can.",
           cta: "Pray the collect",
-          open: () => openOfficeReading(`${step.saint!.url}#phoebe-collect=1`, { officeTitle: "Saint of the Day", slideLabel: "After the quiz", sectionLabel: "Their collect" }),
+          open: () => openOfficeReading(`${step.saint!.url}#phoebe-collect=1`, { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: "Their collect" }),
         }
       : study && studyPart
         ? {
             eyebrow: "To sit with",
             title: PART_TITLE[part],
-            body: "A few questions from the study. Nothing to write down: read them slowly, let one stay with you, and bring it to God.",
+            body: "A few questions from the reflection. Nothing to write down: read them slowly, let one stay with you, and bring it to God.",
             cta: "Open the questions",
-            open: () => openOfficeReading(studyPartUrl(study, studyPart, "questions"), { officeTitle: "Bible Study", slideLabel: "After the quiz", sectionLabel: "To sit with" }),
+            open: () => openOfficeReading(studyPartUrl(study, studyPart, "questions"), { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: "To sit with" }),
           }
         : null;
   const qc = useQueryClient();
@@ -223,6 +196,8 @@ export default function StudyQuizPage() {
     if (pos + 1 >= order.length) {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
+      recordQuizDay(week.plan);
+      setStreak(quizStreak());
       submit(tries);
       studyHaptic("celebration");
       return;
@@ -262,7 +237,7 @@ export default function StudyQuizPage() {
     return shell(
       <div style={{ textAlign: "center", marginTop: 80 }}>
         <p style={{ fontSize: 18, margin: "0 0 8px" }}>This quiz isn't written yet.</p>
-        <p style={{ color: SAGE, margin: 0 }}>{saintMd ? "The saints' questions are written early in the week." : "The questions are written once the week's study is published."}</p>
+        <p style={{ color: SAGE, margin: 0 }}>{saintMd ? "The saints' questions are written early in the week." : "The questions are written once this Sunday's reflection is published."}</p>
       </div>,
     );
   }
@@ -324,9 +299,23 @@ export default function StudyQuizPage() {
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
-              {right === graded ? "You were paying close attention." : saintMd ? "Worth another look at their life." : "Worth a second look at the study before Sunday."}
+              {right === graded ? "You were paying close attention." : saintMd ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
             </p>
           </>
+        )}
+        {/* THE STREAK (owner, 2026-12-12: "a streak of how many days … with a
+            kind of fire emoji"). lib/studyWeek quizStreak. */}
+        {streak > 0 && (
+          <div style={{
+            display: "flex", alignItems: "center", gap: 8, marginTop: 18, padding: "10px 18px", borderRadius: 999,
+            background: "rgba(255,150,60,0.14)", border: "2px solid rgba(255,170,90,0.45)",
+            animation: "phoebe-quiz-hop 700ms ease-out 250ms both",
+          }}>
+            <span aria-hidden style={{ fontSize: 26, lineHeight: 1 }}>🔥</span>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#FFD3A8" }}>
+              {streak} day streak
+            </span>
+          </div>
         )}
         {/* THE WEEK'S QUIZZES (owner, 2026-12-10: "on the second and third
             quiz for the qeek it should show the other quizes from that week …
