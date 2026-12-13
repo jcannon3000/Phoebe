@@ -6,7 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { openOfficeReading } from "@/lib/openExternal";
 import {
-  REVIEW_DAY, REVIEW_TITLE, reviewQuestions, useStudyLeaderboard,
+  REVIEW_DAY, REVIEW_TITLE, reviewQuestions, useStudyLeaderboard, streakDays,
   markStudyStepDone, PART_TITLE, CARD_NAME, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
   recordQuizDay, quizStreak,
   type QuizQuestion,
@@ -334,8 +334,11 @@ export default function StudyQuizPage() {
      * A slide with nothing on it is left out; the last one's button is the
      * old Continue / Done.
      */
-    const showWeekStrip = !!step && quizDays.findIndex((d) => d.key === step.key) > 0;
-    const weekSlide = streak > 0 || showWeekStrip || (!!score && !lessonSlug);
+    // On Sunday's review the whole week's quizzes show too.
+    const showWeekStrip = !!step && (review || quizDays.findIndex((d) => d.key === step.key) > 0);
+    // Not after a course lesson (owner, 2026-12-13: "when it's just in the
+    // course and it's not the daily quiz, don't do the streak slide").
+    const weekSlide = !lessonSlug && (streak > 0 || showWeekStrip || !!score);
     const boards = boardVisible && !lessonSlug ? (endBoard.data?.groups ?? []) : [];
     const endSlides: Array<"result" | "week" | "board" | "collect"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : []), ...(sundayCollect ? ["collect" as const] : [])];
     const at = Math.min(endPage, endSlides.length - 1);
@@ -426,17 +429,34 @@ export default function StudyQuizPage() {
             </span>
           </div>
         )}
+        {/* The last week of it, not the number alone (owner, 2026-12-13:
+            "it says 2-day streak. Have it show the last few days"). */}
+        {streak > 0 && (
+          <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 14 }}>
+            {streakDays(7).map((d) => (
+              <div key={d.ymd} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5, width: 38 }}>
+                <div aria-label={`${d.label}: ${d.state === "done" ? "kept" : d.state === "rest" ? "no quiz" : d.state === "today" ? "today" : "missed"}`} style={{
+                  width: 32, height: 32, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1,
+                  background: d.state === "done" ? "rgba(255,150,60,0.18)" : "transparent",
+                  border: d.state === "done" ? "2px solid rgba(255,170,90,0.55)" : d.state === "rest" ? "2px solid rgba(240,237,230,0.12)" : "2px dashed rgba(240,237,230,0.3)",
+                  color: SAGE,
+                }}>{d.state === "done" ? "🔥" : d.state === "rest" ? "·" : ""}</div>
+                <span style={{ fontSize: 11, color: d.state === "done" ? "#FFD3A8" : SAGE }}>{d.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
         {/* THE WEEK'S QUIZZES (owner, 2026-12-10: "on the second and third
             quiz for the qeek it should show the other quizes from that week …
             progress … that they have beeen completed"). This one counts as
             done: it was marked as the slide opened. */}
-        {!!step && quizDays.findIndex((d) => d.key === step.key) > 0 && (
+        {showWeekStrip && !!step && (
           <div style={{ marginTop: 22, width: "100%", maxWidth: 380 }}>
             <p style={{ fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>This week's quizzes</p>
             <div style={{ display: "flex", justifyContent: "center", gap: 12 }}>
               {quizDays.map((d) => {
                 const s = { key: d.key, title: dayInfo(sundayDate, d).day.slice(0, 3) };
-                const isDone = weekDone.has(d.key) || d.key === step.key;
+                const isDone = weekDone.has(d.key) || d.key === step!.key;
                 return (
                   <div key={s.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 52 }}>
                     <div style={{

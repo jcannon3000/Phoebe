@@ -357,6 +357,27 @@ export function quizStreak(): number {
   return n;
 }
 
+/**
+ * THE LAST FEW DAYS OF THE STREAK (owner, 2026-12-13: "it says 2-day streak.
+ * Have it show the last few days"). Oldest first, ending today: a day kept,
+ * a day with nothing to do (Sunday, a rest day), or one missed. Today still
+ * to do is "today", not missed.
+ */
+export function streakDays(count = 7): Array<{ ymd: string; label: string; state: "done" | "rest" | "missed" | "today" }> {
+  const st = readStreak();
+  const done = new Set(st.done);
+  const off = new Set(st.off);
+  const out: Array<{ ymd: string; label: string; state: "done" | "rest" | "missed" | "today" }> = [];
+  const day = new Date();
+  for (let i = 0; i < count; i++) {
+    const ymd = localYmd(day);
+    const state = done.has(ymd) ? "done" : day.getDay() === 0 || off.has(ymd) ? "rest" : i === 0 ? "today" : "missed";
+    out.unshift({ ymd, label: day.toLocaleDateString("en-US", { weekday: "short" }), state });
+    day.setDate(day.getDate() - 1);
+  }
+  return out;
+}
+
 export function useStudyStepsDone(sundayDate: string | null): Set<string> {
   const read = useCallback(() => new Set(sundayDate ? readAll()[sundayDate] ?? [] : []), [sundayDate]);
   const [done, setDone] = useState<Set<string>>(read);
