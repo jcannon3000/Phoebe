@@ -19,8 +19,8 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
-import { PhoebeLessonCard, usePhoebeLesson, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
-import { useSaintsCourse, useLessonsDone, nextLesson, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
+import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
+import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { Play } from "lucide-react";
@@ -439,6 +439,14 @@ export function HomeLearnSection() {
   // of these on learn advertising learning about the saints") — unless she is
   // already on the section with today's quiz, one Phoebe card at a time.
   const saintsInvite = saintsTotal > 0 && !saintsStarted && !lesson;
+  // TODAY'S QUIZ DONE, THE COURSE UNDER WAY: Phoebe asks them on to the next
+  // lesson instead of the plain progress card (owner, 2026-12-13: "if they've
+  // done the daily quiz and the card under Learn for daily quiz is gone, and
+  // they have a course going, like the Saints of the Church, instead of ...
+  // the podcast card, do a Phoebe image card that somehow invites them to do
+  // the next one"). Still one Phoebe card at a time: while today's quiz is
+  // open hers is the quiz's, and the course keeps its progress card.
+  const saintsPhoebe = saintsStarted && !lesson && !!saintsNext;
   if (show.length === 0 && !lesson && !saintsStarted && !saintsInvite) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
@@ -475,7 +483,20 @@ export function HomeLearnSection() {
             <SaintsCourseInviteCard />
           </motion.div>
         )}
-        {saintsStarted && (
+        {saintsPhoebe && saintsNext && (
+          <motion.div {...enterUp(1)}>
+            <PhoebeCard
+              eyebrow={`${COURSE_NAME}${saintsUnit ? ` · Unit ${saintsUnitIdx + 1}` : ""}`}
+              title={`Next: ${saintsNext.name}`}
+              body={saintsUnit
+                ? `Today's quiz is done. Ready for another? ${unitDone} of ${unitTotal} in ${saintsUnit.title}.`
+                : "Today's quiz is done. Ready for another?"}
+              cta="Do the next lesson"
+              onOpen={() => setLocation(lessonHref(saintsNext.slug))}
+            />
+          </motion.div>
+        )}
+        {saintsStarted && !saintsPhoebe && (
           <motion.div {...enterUp(1 + (lesson ? 1 : 0))}>
             <button
               onClick={() => setLocation(COURSE_PATH)}
