@@ -24,7 +24,32 @@ export interface PracticeEntry {
   label: string;
   sub: string;
   href: string;
+  /** What the Practices search also matches: what's inside, not just the name. */
+  keywords?: string;
 }
+
+/**
+ * WHAT EACH PRACTICE IS, FOR SEARCH (owner, 2026-12-13: "have a search bar,
+ * and each one of them, consider like not just the name, but what's in there,
+ * or like for pray as you go, like guided scripture reflection"). Keyed by
+ * href, never the label (labels are copy the owner edits by feel).
+ */
+const SEARCH_WORDS: Record<string, string> = {
+  "/bcp/daily-office": "office morning prayer evening prayer midday noonday compline night prayer psalms canticles collects book of common prayer bcp liturgy hours",
+  "/bcp/daily-office?mode=scripture": "bible lectionary readings lessons psalm gospel epistle old testament daily office readings scripture",
+  "/prayers": "prayer library collects intercessions prayers for others petitions prayer book bcp search occasions",
+  "/study-week": "quiz bible study sunday lectionary saints feasts learn questions points leaderboard streak",
+  "/contemplation?begin=1": "silence silent prayer centering prayer meditation sit timer stillness quiet",
+  "/lectio?read=1": "lectio divina sacred reading slow reading scripture meditation listen word",
+  "/reading-plans": "reading plan bible plan days devotional",
+  "/guided-prayer": "guided prayer pact praise ask confess thanks thanksgiving confession simple",
+  "/examen": "examen ignatian review of the day consolation desolation evening reflection gratitude",
+  "/reflect/payg": "pray as you go jesuit audio podcast guided scripture reflection listen daily meditation music",
+  "/cobreathe": "breathing breath breath prayer creation nature together earth calm",
+  "/creation-prayers": "climate creation earth environment season of creation care for creation",
+  "/listening": "audio divina music song listening worship hymn spiritual listen",
+  "/rosary": "rosary anglican rosary beads mysteries hail mary decade",
+};
 
 export function usePracticeDirectory(): PracticeEntry[] {
   // PUBLIC no-login version: a few rows still wait for an account, and
@@ -211,5 +236,5 @@ export function usePracticeDirectory(): PracticeEntry[] {
      * source, and the Pray card's fourth row) and the Taizé Songs in Audio
      * Divina — see memory "project_taize_four_things".
      */
-  ];
+  ].map((p) => ({ ...p, keywords: SEARCH_WORDS[p.href] }));
 }

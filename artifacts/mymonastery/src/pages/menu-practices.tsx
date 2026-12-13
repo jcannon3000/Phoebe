@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
 import { OFFLINE_PRACTICES, useOnline } from "@/lib/offline";
@@ -28,13 +29,33 @@ export default function MenuPracticesPage() {
    */
   const { user } = useAuth();
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  /**
+   * THE ORDER FIRST, THEN THE ROWS (owner, 2026-12-13: "it first shows the
+   * default order then flashes ... it should first just show the order. ...
+   * and then have it cascade too"). The last answer is kept on the device and
+   * used at once, so a return visit is already in order; a first visit waits
+   * for the answer before any row shows (the default order on a failure).
+   * Then the rows cascade in (MenuHub `cascade`).
+   */
+  const CACHE = "phoebe:practice-recent";
+  const cached = (() => { try { const v = JSON.parse(localStorage.getItem(CACHE) || "null"); return v && typeof v === "object" && v.days ? v as { days: Record<string, number> } : undefined; } catch { return undefined; } })();
   const recent = useQuery<{ days: Record<string, number> }>({
     queryKey: ["/api/me/practice-recent", tz],
-    queryFn: () => apiRequest("GET", `/api/me/practice-recent?tz=${encodeURIComponent(tz)}`),
+    queryFn: async () => {
+      const r = await apiRequest<{ days: Record<string, number> }>("GET", `/api/me/practice-recent?tz=${encodeURIComponent(tz)}`);
+      try { localStorage.setItem(CACHE, JSON.stringify(r)); } catch { /* private mode */ }
+      return r;
+    },
     enabled: !!user,
     staleTime: 5 * 60_000,
+    // The device's copy is used as it stands, without re-sorting under them
+    // when the fresh answer lands: the order a visit opens on stays put.
+    initialData: cached,
+    initialDataUpdatedAt: 0,
   });
-  const kept = recent.data?.days ?? {};
+  const [openingOrder] = useState(() => cached?.days ?? null);
+  const waiting = !!user && !openingOrder && !recent.data && !recent.isError;
+  const kept = openingOrder ?? recent.data?.days ?? {};
   const practices = all
     .map((p, i) => ({ p, i, n: (p.recentKey && kept[p.recentKey]) || 0 }))
     .sort((a, b) => b.n - a.n || a.i - b.i)
@@ -76,14 +97,50 @@ export default function MenuPracticesPage() {
    * rows read as one list now. The only headings on this page are the ones
    * that mean something: Available / Not available, when offline.
    */
-  const hubGroups: MenuHubGroup[] = [{
-    items: practices.map((p) => ({ offlineKey: p.offlineKey, emoji: p.emoji, label: p.label, sub: p.sub, onClick: () => go(p.href) })),
+  /**
+   * SEARCH (owner, 2026-12-13: "have a search bar, and each one of them,
+   * consider like not just the name, but what's in there, or like for pray as
+   * you go, like guided scripture reflection"). Every word typed has to be
+   * found in the name, the line under it, or what the practice holds
+   * (lib/practiceDirectory SEARCH_WORDS).
+   */
+  const [q, setQ] = useState("");
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = words.length
+    ? practices.filter((p) => { const hay = `${p.label} ${p.sub} ${p.keywords ?? ""}`.toLowerCase(); return words.every((w) => hay.includes(w)); })
+    : practices;
+  const hubGroups: MenuHubGroup[] = waiting ? [] : [{
+    items: shown.map((p) => ({ offlineKey: p.offlineKey, emoji: p.emoji, label: p.label, sub: p.sub, onClick: () => go(p.href) })),
   }];
+  const search = (
+    <div>
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search practices"
+        aria-label="Search practices"
+        enterKeyHint="search"
+        autoCorrect="off"
+        style={{
+          width: "100%", boxSizing: "border-box", padding: "12px 16px", borderRadius: 14,
+          // 16px or larger: Mobile Safari zooms into a smaller field.
+          fontSize: 16, lineHeight: "22px", fontFamily: "inherit", color: "#F0EDE6",
+          background: "rgba(9,26,16,0.45)", border: "1.5px solid rgba(200,212,192,0.22)", outline: "none",
+        }}
+      />
+      {words.length > 0 && !shown.length && (
+        <p style={{ fontSize: 14, color: "#8FAF96", margin: "14px 4px 0" }}>No practice matches “{q.trim()}”.</p>
+      )}
+    </div>
+  );
   return (
     <MenuHub
       title="Practices"
       emoji="🕯️"
       subtitle="Contemplative practices to weave through your day."
+      headerSlot={search}
+      cascade
       groups={online ? hubGroups : splitForOffline(hubGroups)}
     />
   );

@@ -129,6 +129,7 @@ export function MenuHub({
   groups,
   headerSlot,
   titleAction,
+  cascade,
 }: {
   title: string;
   emoji?: string;
@@ -147,6 +148,10 @@ export function MenuHub({
    *  newsletters and commentaries carry in the same corner (Sermons, 2026-09-19).
    *  Omitted everywhere else, so the heading is unchanged. */
   titleAction?: ReactNode;
+  /** Rows fade in one after another, where they stand (opacity only, never a
+   *  rise — reference_page_rise_end_snap), once, as each first mounts. The
+   *  Reflections menu's cascade, for the Practices menu (owner, 2026-12-13). */
+  cascade?: boolean;
 }) {
   const [, setLocation] = useLocation();
   const bgPhoto = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
@@ -177,6 +182,7 @@ export function MenuHub({
         )}
 
         {headerSlot && <div style={{ marginBottom: 22 }}>{headerSlot}</div>}
+        {cascade && <style>{"@keyframes phoebe-menu-row-in{from{opacity:0}to{opacity:1}}"}</style>}
 
         <div style={{ display: "flex", flexDirection: "column", gap: 22, marginTop: subtitle ? 0 : 18 }}>
           {groups.map((g, gi) => (
@@ -188,7 +194,7 @@ export function MenuHub({
               )}
               <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
                 {g.items.map((it, ii) => (
-                  <div key={ii}>
+                  <div key={ii} style={cascade ? { animation: `phoebe-menu-row-in 420ms ease ${Math.min(ii, 12) * 60}ms both` } : undefined}>
                   <MenuRow emoji={it.emoji} label={it.label} sub={it.sub} badge={it.badge} dot={it.dot} muted={it.muted} onClick={it.onClick} />
                   {/* Alternate formats of the SAME item (listen / watch),
                       outside the card button so we never nest buttons. */}
