@@ -308,7 +308,7 @@ export type RhythmState = {
   /** The study week as an opt-in routine card, Monday to Saturday. */
   studyActive: boolean;
   /** Today's step of the study week, for its card (title + where it opens). */
-  studyToday: { title: string; emoji: string; href: string; kind: "read" | "quiz" } | null;
+  studyToday: { title: string; emoji: string; href: string; kind: "read" | "quiz"; review?: boolean } | null;
   cobreatheActive: boolean;
   prayerListActive: boolean;
   /** The card/dot/count gate — see where it is computed. */
@@ -1032,7 +1032,7 @@ export function useRhythmState(): RhythmState {
   const studyActive = homeCardActive(hl, "study") && !!studyStep;
   const studyDone = studyActive && !!studyStep?.done;
   const studyToday = studyStep
-    ? { title: studyStep.step.title, emoji: studyStep.step.emoji, href: studyStep.href, kind: studyStep.step.kind }
+    ? { title: studyStep.step.title, emoji: studyStep.step.emoji, href: studyStep.href, kind: studyStep.step.kind, review: !!studyStep.review }
     : null;
   // Co-Breathe as a standalone anchor — added from the customizer's contemplative
   // step at a chosen time of day (separate from picking Co-Breathe as a side's

@@ -145,6 +145,8 @@ export type StudyWeekData = {
   quiz: StudyQuiz | null;
   plan: StudyPlan | null;
   saintDays: Record<string, QuizQuestion[]>;
+  /** The Sunday review's own questions (api-server lib/studyReview), once written. */
+  review?: QuizQuestion[] | null;
 };
 
 /** The week: the study's quizzes, the plan, and the saints' quizzes (by plan key). */
@@ -160,13 +162,13 @@ export function useStudyWeek(sundayDate: string | null) {
           quiz.days[k] = (quiz.days[k] ?? []).filter((x) => x.type !== "reflect");
         }
       }
-      return { quiz, plan: r?.plan ?? null, saintDays: r?.saintDays ?? {} };
+      return { quiz, plan: r?.plan ?? null, saintDays: r?.saintDays ?? {}, review: r?.review ?? null };
     },
     enabled: !!sundayDate,
     staleTime: 60_000,
   });
   const plan = q.data?.plan?.days?.length ? q.data.plan : sundayDate ? legacyPlan(sundayDate) : null;
-  return { ...q, quiz: q.data?.quiz ?? null, saintDays: q.data?.saintDays ?? {}, plan };
+  return { ...q, quiz: q.data?.quiz ?? null, saintDays: q.data?.saintDays ?? {}, review: q.data?.review ?? null, plan };
 }
 
 export type BoardRow = { name: string; avatarUrl: string | null; points: number; rank: number; isMe: boolean };
@@ -248,7 +250,10 @@ export function markStudyStepDone(sundayDate: string, stepKey: string): void {
 export const REVIEW_KEY = "sunday-review";
 export const REVIEW_DAY: PlanDay = { before: 0, key: REVIEW_KEY, kind: "quiz" };
 export const REVIEW_TITLE = "Sunday Review";
-export function reviewQuestions(data: { quiz: StudyQuiz | null; saintDays: Record<string, QuizQuestion[]>; plan?: StudyPlan | null }): QuizQuestion[] {
+export function reviewQuestions(data: { quiz: StudyQuiz | null; saintDays: Record<string, QuizQuestion[]>; plan?: StudyPlan | null; review?: QuizQuestion[] | null }): QuizQuestion[] {
+  // Its own questions, written to stand on their own (owner, 2026-12-13), when
+  // they're written; the server grades the same list.
+  if (data.review?.length) return data.review.filter((x) => x.type !== "reflect");
   const out: QuizQuestion[] = [];
   let k = 0;
   for (const d of data.plan?.days ?? []) {
@@ -261,7 +266,7 @@ export function reviewQuestions(data: { quiz: StudyQuiz | null; saintDays: Recor
   return out;
 }
 
-export function useTodaysStudyStep(): { sundayDate: string; step: { title: string; emoji: string; kind: "read" | "quiz" }; done: boolean; href: string } | null {
+export function useTodaysStudyStep(): { sundayDate: string; step: { title: string; emoji: string; kind: "read" | "quiz" }; done: boolean; href: string; review?: boolean } | null {
   const sundayDate = nextSundayYmdNY();
   const week = useStudyWeek(sundayDate);
   const { plan } = week;
@@ -274,6 +279,7 @@ export function useTodaysStudyStep(): { sundayDate: string; step: { title: strin
       step: { title: REVIEW_TITLE, emoji: "🏁", kind: "quiz" },
       done: done.has(REVIEW_KEY),
       href: `/study-quiz?date=${sundayDate}&review=1`,
+      review: true,
     };
   }
   const d = plan ? todaysPlanDay(plan) : null;

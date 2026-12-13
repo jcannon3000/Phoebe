@@ -1792,7 +1792,12 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     // In the title itself (owner, 2026-12-12: "it needs to say daily quiz
     // like : and then what the quiz is").
     title: `${t("rhythm.card_daily_quiz", { defaultValue: "Daily Quiz" })}${studyToday?.title ? `: ${studyToday.title}` : ""}`,
-    blurb: studyDone ? kept : t("rhythm.blurb_daily_quiz", { defaultValue: "Read, then four questions" }),
+    // Sunday's is the week's review, not a reading (owner, 2026-12-13: "the
+    // Sunday card ... said reading and 4 questions, but that's not what it
+    // is. So it should say a week review").
+    blurb: studyDone ? kept : studyToday?.review
+      ? t("rhythm.blurb_week_review", { defaultValue: "A review of the week" })
+      : t("rhythm.blurb_daily_quiz", { defaultValue: "Read, then four questions" }),
     cta: t("rhythm.start_quiz", { defaultValue: "Start" }),
     later: false,
   };

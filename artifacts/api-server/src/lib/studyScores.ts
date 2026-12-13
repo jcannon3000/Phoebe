@@ -22,6 +22,7 @@
  * plus the viewer. Followers (anonymous by design) and hidden admins are never
  * listed to others — the same people the group's own roster shows.
  */
+import { storedReviewQuiz } from "./studyReview";
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { storedStudyQuiz, comingSundayYmd, type QuizQuestion } from "./studyQuiz";
@@ -61,7 +62,7 @@ function isRight(q: QuizQuestion, a: unknown): boolean {
 }
 
 /** Days from today (New York) to a YYYY-MM-DD Sunday. */
-function daysToSunday(sundayDate: string, now = new Date()): number {
+export function daysToSunday(sundayDate: string, now = new Date()): number {
   const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const [y, m, d] = sundayDate.split("-").map(Number);
   const [ty, tm, td] = today.split("-").map(Number);
@@ -106,8 +107,13 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
 
   let questions: QuizQuestion[] = [];
   if (review) {
-    const quiz = await storedStudyQuiz(sundayDate);
-    questions = reviewQuestions(plan, saintDays, quiz?.days as Record<string, QuizQuestion[]> | undefined);
+    // Its own questions when written (lib/studyReview), else one from each day.
+    const own = await storedReviewQuiz(sundayDate).catch(() => null);
+    if (own) questions = own;
+    else {
+      const quiz = await storedStudyQuiz(sundayDate);
+      questions = reviewQuestions(plan, saintDays, quiz?.days as Record<string, QuizQuestion[]> | undefined);
+    }
   } else {
     const day = plan.days.find((d) => d.key === stepKey);
     if (!day || day.kind === "read") return { ok: false, error: "no_such_quiz" };

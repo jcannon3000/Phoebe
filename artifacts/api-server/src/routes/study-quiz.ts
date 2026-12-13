@@ -13,7 +13,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { storedStudyQuiz } from "../lib/studyQuiz";
 import { planFor } from "../lib/studyWeekPlan";
-import { recordQuiz, leaderboards, type Submission } from "../lib/studyScores";
+import { recordQuiz, leaderboards, daysToSunday, type Submission } from "../lib/studyScores";
+import { storedReviewQuiz, ensureReviewQuiz } from "../lib/studyReview";
 import { perUserRateLimit } from "../lib/rate-limit";
 import { readAppSettings } from "./app-settings";
 import { isSuperAdminUser } from "../lib/superAdmin";
@@ -38,8 +39,13 @@ async function serve(req: Request, res: Response): Promise<void> {
     // THE WEEK'S PLAN (owner, 2026-12-10): which days are saints and which
     // the study, and the saints' own questions, keyed by their plan key.
     const { plan, saintDays } = await planFor(date).catch(() => ({ plan: null, saintDays: {} }));
+    // THE SUNDAY REVIEW'S OWN QUESTIONS (lib/studyReview): written the first
+    // time they're asked for on the week's Saturday or Sunday.
+    const toSunday = daysToSunday(date);
+    const review = toSunday >= 0 && toSunday <= 1 ? await storedReviewQuiz(date).catch(() => null) : null;
+    if (!review && toSunday >= 0 && toSunday <= 1) void ensureReviewQuiz(date);
     res.setHeader("Cache-Control", "no-store");
-    res.json({ quiz, plan, saintDays });
+    res.json({ quiz, plan, saintDays, review });
   } catch (err) {
     console.warn("[study-quiz] read failed:", err);
     res.status(500).json({ error: "read_failed" });

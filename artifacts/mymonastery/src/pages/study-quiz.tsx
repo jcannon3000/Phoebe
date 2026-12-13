@@ -12,6 +12,7 @@ import {
   type QuizQuestion,
 } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
+import { useCollectSections } from "@/lib/prayerLibrary";
 import { Board } from "@/pages/admin-study-week";
 import { useQuizGroupsVisible } from "@/lib/appSettings";
 import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
@@ -150,8 +151,21 @@ export default function StudyQuizPage() {
   const [after, setAfter] = useState(false);
   const { data: study } = useBibleStudy(sundayDate || null);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
+  // THE SUNDAY REVIEW CLOSES ON THIS SUNDAY'S COLLECT (owner, 2026-12-13: "at
+  // the end, it did the lectionary big picture questions. Maybe it should be
+  // the collect for this Sunday"). The prayer book's own words, kept on our
+  // server (public domain), shown right here rather than in the reader.
+  const collects = useCollectSections();
+  const sundayCollect = (() => {
+    if (!review) return null;
+    const key = collects.data?.todayKey;
+    for (const s of collects.data?.sections ?? []) for (const c of s.collects) if (c.key === key) return c;
+    return null;
+  })();
   const closing: { eyebrow: string; title: string; body: string; cta: string; open: () => void } | null =
-    found
+    review
+      ? null
+    : found
       ? {
           eyebrow: "A prayer to close",
           title: `The collect for ${found.lesson.name}`,
@@ -323,7 +337,7 @@ export default function StudyQuizPage() {
     const showWeekStrip = !!step && quizDays.findIndex((d) => d.key === step.key) > 0;
     const weekSlide = streak > 0 || showWeekStrip || (!!score && !lessonSlug);
     const boards = boardVisible && !lessonSlug ? (endBoard.data?.groups ?? []) : [];
-    const endSlides: Array<"result" | "week" | "board"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : [])];
+    const endSlides: Array<"result" | "week" | "board" | "collect"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : []), ...(sundayCollect ? ["collect" as const] : [])];
     const at = Math.min(endPage, endSlides.length - 1);
     const which = endSlides[at];
     const last = at === endSlides.length - 1;
@@ -379,6 +393,17 @@ export default function StudyQuizPage() {
         )}
         </>)}
         {which === "week" && (<>
+            {/* IT'S SUNDAY (owner, 2026-12-13: "have Phoebe in the slide ...
+                about how many points they have this week ... time to brag to
+                your friends at church, or something like that, because it's
+                Sunday"). */}
+            {review && score && (
+              <div style={{ width: "100%", maxWidth: 420, textAlign: "left", marginBottom: 8 }}>
+                <PhoebeSays>{score.weekPoints > 0
+                  ? `${score.weekPoints} points this week! It's Sunday, so go ahead and brag a little to your friends at church.`
+                  : "It's Sunday! See you at church, and back here tomorrow for a new week."}</PhoebeSays>
+              </div>
+            )}
             {score && !lessonSlug && (
               <>
                 <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: 0 }}>This week</p>
@@ -428,6 +453,15 @@ export default function StudyQuizPage() {
           </div>
         )}
         </>)}
+        {which === "collect" && sundayCollect && (
+          <div style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+            <span aria-hidden style={{ fontSize: 36 }}>🕯️</span>
+            <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "6px 0 0" }}>A prayer to close</p>
+            <h1 style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.25, margin: "2px 0 8px" }}>The collect for the {sundayCollect.title}</h1>
+            <p style={{ fontSize: 18, lineHeight: 1.65, color: "rgba(240,237,230,0.92)", margin: 0, textAlign: "left" }}>{sundayCollect.text}</p>
+            {sundayCollect.bcpReference && <p style={{ fontSize: 13, color: SAGE, margin: "8px 0 0" }}>{sundayCollect.bcpReference}</p>}
+          </div>
+        )}
         {which === "board" && (
           <div style={{ width: "100%", maxWidth: 440, textAlign: "left", display: "flex", flexDirection: "column", gap: 14 }}>
             <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: 0, textAlign: "center" }}>🏆 Your {boards.length === 1 ? "group" : "groups"} this week</p>
@@ -440,7 +474,7 @@ export default function StudyQuizPage() {
           onClick={!last ? () => { studyHaptic("light"); setEndPage(at + 1); } : closing ? () => { studyHaptic("light"); setAfter(true); } : close}
           className="w-full"
           style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
-          {!last || closing ? "Continue" : "Done"}
+          {which === "collect" ? "Amen" : !last || closing ? "Continue" : "Done"}
         </button>
       </div>,
     );
