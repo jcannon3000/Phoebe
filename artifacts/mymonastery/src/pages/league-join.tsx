@@ -82,7 +82,7 @@ export default function LeagueJoinPage() {
     }
   };
 
-  const isQuiz = info.data?.kind === "quiz";
+  const isQuiz = true; // every group is a quiz group (owner, 2026-12-13)
   const missing = info.isError && info.error instanceof ApiError && info.error.status === 404;
 
   return (
@@ -135,7 +135,7 @@ export default function LeagueJoinPage() {
               </div>
             ) : (
               <p style={{ fontSize: 15, color: SAGE, margin: "0 0 18px", lineHeight: 1.55 }}>
-                {info.data.memberCount} {info.data.memberCount === 1 ? "person" : "people"} keeping score together. Each practice you keep in a day is a point, and each week has a winner.
+                {info.data.memberCount} {info.data.memberCount === 1 ? "person" : "people"} keeping score together on the Daily Quizzes. Each quiz earns points, and each week has a winner.
               </p>
             )}
 

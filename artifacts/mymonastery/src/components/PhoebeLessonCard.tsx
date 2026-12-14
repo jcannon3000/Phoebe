@@ -62,7 +62,7 @@ export function SaintsCourseInviteCard() {
 }
 
 /** PhoebeHelpCard's shape: Phoebe standing on the card's bottom edge at the left, the words and a pill to her right. */
-export function PhoebeCard({ eyebrow, title, body, cta, onOpen }: { eyebrow: string; title: string; body: string; cta: string; onOpen: () => void }) {
+export function PhoebeCard({ eyebrow, title, body, cta, onOpen }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void }) {
   return (
     <div
       role="button"
@@ -90,9 +90,11 @@ export function PhoebeCard({ eyebrow, title, body, cta, onOpen }: { eyebrow: str
         <h2 style={{ margin: "4px 0 0", color: WARM, fontFamily: FONT, fontSize: 22, fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.2 }}>
           {title}
         </h2>
-        <p style={{ margin: "6px 0 0", color: "rgba(240,237,230,0.75)", fontFamily: FONT, fontSize: 14, lineHeight: 1.45 }}>
-          {body}
-        </p>
+        {body && (
+          <p style={{ margin: "6px 0 0", color: "rgba(240,237,230,0.75)", fontFamily: FONT, fontSize: 14, lineHeight: 1.45 }}>
+            {body}
+          </p>
+        )}
         <span
           style={{
             display: "inline-block", marginTop: 14, background: "rgba(46,107,64,0.78)", border: "1px solid rgba(110,180,130,0.55)",

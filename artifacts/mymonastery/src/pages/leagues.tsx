@@ -25,8 +25,9 @@ export default function GroupsPage() {
   const [name, setName] = useState("");
   // A QUIZ GROUP (owner, 2026-12-12: "a version of group … only for the
   // quizzes"): scored on the Daily Quizzes, and the only groups their
-  // leaderboard shows. The other kind scores practices kept.
-  const [kind, setKind] = useState<"practice" | "quiz">("quiz");
+  // leaderboard shows. The only kind there is now (owner, 2026-12-13: "There
+  // should be no practice kept leaderboard, leaderboards are only for quizes").
+  const kind = "quiz";
 
   const create = useMutation({
     mutationFn: () => apiRequest("POST", "/api/leagues", { name: name.trim(), kind }) as Promise<{ id: number }>,
@@ -46,7 +47,7 @@ export default function GroupsPage() {
     <GroupPage>
       <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>Groups 🏆</h1>
       <p style={{ fontSize: 14, color: SAGE, margin: "0 0 20px", lineHeight: 1.5 }}>
-        Keep score together. Each practice you keep in a day is a point, and each week has a winner.
+        Keep score together on the Daily Quizzes. Each quiz earns points, and each week has a winner.
       </p>
 
       {waiting && <p style={{ fontSize: 14, color: FAINT }}>Loading…</p>}
@@ -98,15 +99,6 @@ export default function GroupsPage() {
               <label htmlFor="group-name" style={{ fontSize: 14, color: SAGE, lineHeight: 1.5 }}>
                 Name it, then send the private link to the people you want in it.
               </label>
-              <div role="radiogroup" aria-label="What the group scores" style={{ display: "flex", gap: 8 }}>
-                {([["quiz", "Daily Quizzes"], ["practice", "Practices kept"]] as const).map(([k, label]) => (
-                  <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
-                    style={{ flex: 1, padding: "10px 0", borderRadius: 999, fontFamily: "inherit", fontSize: 14, fontWeight: kind === k ? 700 : 500, cursor: "pointer",
-                      color: WARM, background: kind === k ? "rgba(46,107,64,0.55)" : "transparent", border: `1px solid ${kind === k ? "rgba(168,197,160,0.6)" : "rgba(200,212,192,0.22)"}` }}>
-                    {label}
-                  </button>
-                ))}
-              </div>
               <input
                 id="group-name"
                 type="text"

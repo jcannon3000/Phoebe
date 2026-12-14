@@ -488,9 +488,9 @@ export function HomeLearnSection() {
             <PhoebeCard
               eyebrow={`${COURSE_NAME}${saintsUnit ? ` · Unit ${saintsUnitIdx + 1}` : ""}`}
               title={`Next: ${saintsNext.name}`}
-              body={saintsUnit
-                ? `Today's quiz is done. Ready for another? ${unitDone} of ${unitTotal} in ${saintsUnit.title}.`
-                : "Today's quiz is done. Ready for another?"}
+              // No line under the title, to keep the card short (owner,
+              // 2026-12-13: "take out the secondary copy under the title to
+              // condense the height of the card").
               cta="Do the next lesson"
               onOpen={() => setLocation(lessonHref(saintsNext.slug))}
             />

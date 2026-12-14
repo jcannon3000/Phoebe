@@ -17,8 +17,8 @@ import {
  * the winners of the weeks before. A group's admin also gets the private link
  * and the people list, with a way to remove someone.
  *
- * A point is one practice kept in a day (the App Metrics "practice kept" unit —
- * see api-server/src/lib/leagues.ts). The week runs Monday to Sunday, Eastern
+ * Scored on the Daily Quizzes' points — every group is a quiz group (owner,
+ * 2026-12-13: "leaderboards are only for quizes"; api-server lib/leagues). The week runs Monday to Sunday, Eastern
  * Time, and Monday morning the winner is announced.
  */
 
@@ -74,15 +74,6 @@ export default function LeagueDetailPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const setKind = useMutation({
-    mutationFn: (kind: "quiz" | "practice") => apiRequest("PATCH", `/api/leagues/${id}/kind`, { kind }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: leagueKey(id) });
-      queryClient.invalidateQueries({ queryKey: leaguesKey });
-      queryClient.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
-    },
-    onError: () => toast({ title: "Couldn't change that. Try again." }),
-  });
   const valid = Number.isInteger(id) && id > 0;
 
   const q = useQuery<LeagueDetail>({
@@ -177,25 +168,8 @@ export default function LeagueDetailPage() {
         <h1 style={{ fontSize: 28, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>{league.name}</h1>
       )}
       <p style={{ fontSize: 14, color: SAGE, margin: "0 0 18px", lineHeight: 1.5 }}>
-        {league.memberCount} {league.memberCount === 1 ? "person" : "people"} · {league.kind === "quiz" ? "scored on the Daily Quizzes" : "each practice you keep in a day is a point"}
+        {league.memberCount} {league.memberCount === 1 ? "person" : "people"} · scored on the Daily Quizzes
       </p>
-      {/* WHAT IT'S SCORED ON, for whoever runs it. A group started before quiz
-          groups existed was saved as "practices kept", and the Daily Quizzes'
-          leaderboard only lists quiz groups. */}
-      {league.canManage && (
-        <div role="radiogroup" aria-label="Scored on" style={{ display: "flex", gap: 8, margin: "-8px 0 18px" }}>
-          {([["quiz", "Daily Quizzes"], ["practice", "Practices kept"]] as const).map(([k, label]) => {
-            const on = (league.kind ?? "practice") === k;
-            return (
-              <button key={k} type="button" role="radio" aria-checked={on} disabled={setKind.isPending}
-                onClick={() => { if (!on) setKind.mutate(k); }}
-                style={{ ...quietButton, padding: "8px 14px", fontSize: 13, background: on ? "rgba(46,107,64,0.55)" : quietButton.background, border: on ? "1px solid rgba(110,180,130,0.6)" : quietButton.border }}>
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       {lastWinners && (
         <div style={{ ...card, padding: "14px 16px", marginBottom: 16, background: "rgba(46,107,64,0.22)" }}><CardLayers />
@@ -220,7 +194,7 @@ export default function LeagueDetailPage() {
         </ol>
         </div>
         <p style={{ fontSize: 13, color: FAINT, margin: "10px 2px 0", lineHeight: 1.5 }}>
-          {anyPoints ? "The week ends Sunday night." : league.kind === "quiz" ? "Nobody has a point yet. Do today's Daily Quiz and you're first." : "Nobody has a point yet. Keep a practice today and you're first."} The winner is announced Monday morning.
+          {anyPoints ? "The week ends Sunday night." : "Nobody has a point yet. Do today's Daily Quiz and you're first."} The winner is announced Monday morning.
         </p>
       </section>
 

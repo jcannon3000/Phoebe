@@ -107,9 +107,9 @@ export function suggestedName(full: string | null | undefined): string {
  * then the clipboard.
  */
 export async function shareLeagueInvite(groupName: string, url: string, kind?: LeagueKind): Promise<{ copied: boolean }> {
-  const text = kind === "quiz"
-    ? `Join ${groupName} on Phoebe: a Daily Quiz each day, Monday to Saturday, and a leaderboard to see how we're all doing.`
-    : `Join ${groupName} on Phoebe and we can keep score together.`;
+  // Every group is a quiz group (owner, 2026-12-13).
+  void kind;
+  const text = `Join ${groupName} on Phoebe: a Daily Quiz each day, Monday to Saturday, and a leaderboard to see how we're all doing.`;
   const detail = { title: groupName, text, url };
   if (isNativeShell()) {
     window.dispatchEvent(new CustomEvent("phoebe:share", { detail }));

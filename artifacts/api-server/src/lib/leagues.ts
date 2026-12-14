@@ -77,6 +77,12 @@ export function ensureLeagueTables(): Promise<void> {
     // only see the groups"). 'practice' scores practices kept; 'quiz' scores
     // the Daily Quizzes' points. See weekPoints.
     await pool.query(`ALTER TABLE leagues ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'practice'`);
+    // LEADERBOARDS ARE ONLY FOR THE QUIZZES (owner, 2026-12-13: "There should
+    // be no practice kept leaderboard, leaderboards are only for quizes").
+    // Every group is a quiz group: the old ones are moved over, and
+    // asLeagueKind answers "quiz" whatever is stored or sent.
+    await pool.query(`ALTER TABLE leagues ALTER COLUMN kind SET DEFAULT 'quiz'`);
+    await pool.query(`UPDATE leagues SET kind = 'quiz' WHERE kind <> 'quiz'`);
     await pool.query(`
       CREATE TABLE IF NOT EXISTS league_weeks (
         league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
@@ -168,7 +174,8 @@ SELECT person, COUNT(*)::int AS points
  GROUP BY person`;
 
 export type LeagueKind = "practice" | "quiz";
-export const asLeagueKind = (v: unknown): LeagueKind => (v === "quiz" ? "quiz" : "practice");
+// Always "quiz" (owner, 2026-12-13): practices kept are never scored again.
+export const asLeagueKind = (_v: unknown): LeagueKind => "quiz";
 
 export async function leagueKind(leagueId: number): Promise<LeagueKind> {
   const r = await pool.query(`SELECT kind FROM leagues WHERE id = $1`, [leagueId]);
