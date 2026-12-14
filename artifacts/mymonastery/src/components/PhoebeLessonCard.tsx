@@ -35,8 +35,9 @@ export function PhoebeLessonCard({ lesson }: { lesson: NonNullable<ReturnType<ty
     <PhoebeCard
       eyebrow={`${CARD_NAME}${streak > 0 ? ` · 🔥 ${streak}` : ""}`}
       title={lesson.step.title}
-      body="A short read, then four questions."
-      cta="Do today's lesson"
+      // Sunday's is the week's review, not a reading (owner, 2026-12-13).
+      body={lesson.review ? "A review of the week." : "A short read, then four questions."}
+      cta={lesson.review ? "Take the review" : "Do today's lesson"}
       onOpen={() => { studyHaptic("light"); setLocation(lesson.href); }}
     />
   );

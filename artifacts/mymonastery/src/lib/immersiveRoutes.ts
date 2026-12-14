@@ -29,6 +29,10 @@ export const IMMERSIVE_PRACTICE_PREFIXES: readonly string[] = [
   "/rule-of-life", "/customize",
   // A leader's questionnaire page: a form being filled in, not a place for prompts.
   "/with",
+  // The Daily Quizzes' reading and quiz: Check / Continue and the Back / Next
+  // pill sit at the bottom (seen on iPad, 2026-12-13: the notifications
+  // banner covered the quiz's Check button).
+  "/study-read", "/study-quiz",
 ];
 
 /** Is this a full-screen practice deck, whatever mode or params it carries? */
