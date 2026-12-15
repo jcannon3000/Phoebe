@@ -23,7 +23,18 @@
           var iPad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
           if (!iPad) return;
           var m = document.querySelector('meta[name="viewport"]');
-          if (m) m.setAttribute("content", "width=device-width, initial-scale=1.1, minimum-scale=1.1, viewport-fit=cover");
+          if (!m) return;
+          // A layout width 10% narrower than the screen, which WebKit then
+          // scales up to fill it. (initial-scale=1.1 scaled without
+          // narrowing on iPad, same as pageZoom.) Re-measured on rotation.
+          var fit = function () {
+            var land = window.matchMedia && window.matchMedia("(orientation: landscape)").matches;
+            var w = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+            m.setAttribute("content", "width=" + Math.round(w / 1.1) + ", viewport-fit=cover");
+          };
+          fit();
+          window.addEventListener("orientationchange", function () { setTimeout(fit, 50); });
+          window.addEventListener("resize", fit);
         } catch (e) { /* no-op */ }
       })();
     </script>
