@@ -16,6 +16,9 @@ import { useCollectSections } from "@/lib/prayerLibrary";
 import { Board } from "@/pages/admin-study-week";
 import { useQuizGroupsVisible } from "@/lib/appSettings";
 import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
+import { wolQuizFor, WOL_COURSE_PATH } from "@/lib/wayOfLoveQuiz";
+import { markComplete } from "@/lib/courseProgress";
+import { WAY_OF_LOVE } from "@/lib/wayOfLoveCourse";
 
 function phoebeHaptic(ok: boolean): void {
   studyHaptic(ok ? "success" : "error");
@@ -95,26 +98,32 @@ export default function StudyQuizPage() {
   const saintMd = params.get("saint");
   // A SAINTS COURSE LESSON (owner, 2026-12-12) — lib/saintsCourse.
   const lessonSlug = params.get("lesson");
+  // A WAY OF LOVE LESSON (owner, 2026-12-15, a demo) — lib/wayOfLoveQuiz.
+  // Written ahead and shipped with the app; graded here, scores nothing.
+  const wolKey = lessonSlug ? null : params.get("wol");
+  const wol = wolKey ? wolQuizFor(wolKey) : null;
+  // Either course: no points, no streak slide, no boards.
+  const courseLesson = !!lessonSlug || !!wol;
   // THE SUNDAY REVIEW — lib/studyWeek reviewQuestions.
-  const review = !lessonSlug && params.get("review") === "1";
+  const review = !courseLesson && params.get("review") === "1";
   const course = useSaintsCourse();
   const found = findLesson(course.data?.units, lessonSlug);
   const lessonQuiz = useLessonQuiz(lessonSlug);
   const { user, isLoading } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
-  const week = useStudyWeek(lessonSlug ? null : sundayDate || null);
-  const quizLoading = lessonSlug ? lessonQuiz.isLoading : week.isLoading;
+  const week = useStudyWeek(courseLesson ? null : sundayDate || null);
+  const quizLoading = lessonSlug ? lessonQuiz.isLoading : wol ? false : week.isLoading;
   // This day of the week's plan: a saint's, or one part of the study.
-  const step = lessonSlug ? null : review ? (week.plan ? REVIEW_DAY : null) : week.plan?.days.find((d) => (saintMd
+  const step = courseLesson ? null : review ? (week.plan ? REVIEW_DAY : null) : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
-  const quizName = found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
+  const quizName = wol ? wol.name : found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins too (2026-12-12).
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
   useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
 
-  const liveQuestions: QuizQuestion[] = lessonSlug
+  const liveQuestions: QuizQuestion[] = wol ? wol.questions : lessonSlug
     ? (lessonQuiz.data?.questions ?? []).filter((x) => x.type !== "reflect")
     : review ? reviewQuestions(week) : questionsFor(week, step);
   /**
@@ -147,7 +156,7 @@ export default function StudyQuizPage() {
   const boardVisible = useQuizGroupsVisible();
   const [endPage, setEndPage] = useState(0);
   // The groups' boards for the third closing slide — fetched once finished.
-  const endBoard = useStudyLeaderboard(sundayDate || null, boardVisible && !lessonSlug && !!user && finished);
+  const endBoard = useStudyLeaderboard(sundayDate || null, boardVisible && !courseLesson && !!user && finished);
   const [streak, setStreak] = useState(0);
   /**
    * AFTER THE QUIZ, A PRAYER (owner, 2026-12-10: "after the quiz is over,
@@ -233,7 +242,7 @@ export default function StudyQuizPage() {
   const submit = (all: Record<number, Answer[]>) => {
     // A course lesson scores nothing (owner, 2026-12-12: "If you're doing it
     // through the module, those points don't count to the leaderboard").
-    if (lessonSlug) return;
+    if (courseLesson) return;
     if (!user || !step || !sundayDate) return;
     // A choice is sent as its words, not its place (see studyScores isRight).
     const answers = Object.entries(all).map(([n, t]) => {
@@ -257,7 +266,9 @@ export default function StudyQuizPage() {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
       if (lessonSlug) markLessonDone(lessonSlug);
-      recordQuizDay(lessonSlug ? null : week.plan);
+      if (wolKey) markComplete(WAY_OF_LOVE.id, wolKey);
+      // A Way of Love lesson keeps no daily-quiz streak.
+      if (!wol) recordQuizDay(lessonSlug ? null : week.plan);
       setStreak(quizStreak());
       submit(tries);
       studyHaptic("celebration");
@@ -275,7 +286,7 @@ export default function StudyQuizPage() {
    * the page it was opened on. Only an in-app path is followed.
    */
   const backTo = (() => { const b = params.get("back") ?? ""; return b.startsWith("/") && !b.startsWith("//") ? b : null; })();
-  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
+  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } if (wol) { setLocation(WOL_COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
   const pick = (a: Answer) => { studyHaptic("light"); setAnswer(a); };
 
   if (locked) return null;
@@ -352,8 +363,8 @@ export default function StudyQuizPage() {
     const showWeekStrip = !!step && (review || quizDays.findIndex((d) => d.key === step.key) > 0);
     // Not after a course lesson (owner, 2026-12-13: "when it's just in the
     // course and it's not the daily quiz, don't do the streak slide").
-    const weekSlide = !lessonSlug && (streak > 0 || showWeekStrip || !!score);
-    const boards = boardVisible && !lessonSlug ? (endBoard.data?.groups ?? []) : [];
+    const weekSlide = !courseLesson && (streak > 0 || showWeekStrip || !!score);
+    const boards = boardVisible && !courseLesson ? (endBoard.data?.groups ?? []) : [];
     const endSlides: Array<"result" | "week" | "board" | "collect"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : []), ...(sundayCollect ? ["collect" as const] : [])];
     const at = Math.min(endPage, endSlides.length - 1);
     const which = endSlides[at];
@@ -376,7 +387,7 @@ export default function StudyQuizPage() {
         </p>
         {graded > 0 && (
           <>
-            {lessonSlug ? (
+            {courseLesson ? (
               <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "14px 0 0", letterSpacing: "-0.02em" }}>
                 {right}<span style={{ color: SAGE, fontWeight: 600, fontSize: 30 }}> of {graded}</span>
               </div>
@@ -387,7 +398,7 @@ export default function StudyQuizPage() {
             )}
             {/* TAKEN BEFORE: its first time's points stand (owner, 2026-12-15:
                 a retake showed the first time's total as a perfect quiz). */}
-            {!lessonSlug && score?.retake && (
+            {!courseLesson && score?.retake && (
               <p style={{ fontSize: 14, color: SAGE, margin: "6px 0 0", maxWidth: 320, lineHeight: 1.45 }}>
                 You'd taken this quiz before. Its points come from your first time{score.earned > 0 ? ", plus a point for each one you've now got" : ""}.
               </p>
@@ -404,14 +415,14 @@ export default function StudyQuizPage() {
             </p>
             <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
               {marks.map((m, n) => (
-                <div key={n} aria-label={m === 2 ? "Right first time, 2 points" : m === 1 ? "Right on the second try, 1 point" : "Missed"} style={{
+                <div key={n} aria-label={courseLesson ? (m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed") : m === 2 ? "Right first time, 2 points" : m === 1 ? "Right on the second try, 1 point" : "Missed"} style={{
                   width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
-                }}>{m && score?.retake ? "✓" : m === 2 ? "+2" : m === 1 ? "+1" : "✗"}</div>
+                }}>{m && (score?.retake || courseLesson) ? "✓" : m === 2 ? "+2" : m === 1 ? "+1" : "✗"}</div>
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
-              {right === graded ? "You were paying close attention." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
+              {right === graded ? "You were paying close attention." : wol ? "Worth another listen." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
             </p>
           </>
         )}
@@ -428,7 +439,7 @@ export default function StudyQuizPage() {
                   : "It's Sunday! See you at church, and back here tomorrow for a new week."}</PhoebeSays>
               </div>
             )}
-            {score && !lessonSlug && (
+            {score && !courseLesson && (
               <>
                 <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: 0 }}>This week</p>
                 <div style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "6px 0 4px", letterSpacing: "-0.02em" }}>
@@ -617,7 +628,7 @@ export default function StudyQuizPage() {
         {checked && q && (
           <div style={{ marginBottom: 14 }}>
             <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 4px", color: ok ? "#CFEFD3" : "#F6D2CE" }}>
-              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? "Got it! +1" : "Nicely done! +2") : "Not quite"}
+              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? `Got it!${courseLesson ? "" : " +1"}` : `Nicely done!${courseLesson ? "" : " +2"}`) : "Not quite"}
             </p>
             {!ok && !reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>It comes back at the end for another try.</p>}
             {reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>Answer: {rightAnswer(q)}</p>}

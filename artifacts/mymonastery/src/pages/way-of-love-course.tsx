@@ -7,7 +7,10 @@
 // device-locally. Web-only (mirrors the Spiritual Journey course).
 
 import { useMemo } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { wolQuizFor } from "@/lib/wayOfLoveQuiz";
+import { CtaArrow } from "@/components/CtaArrow";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Circle, ListMusic, Pause, Play } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -47,6 +50,12 @@ interface ShowResponse {
 
 export default function WayOfLoveCoursePage() {
   const player = usePodcastPlayer();
+  const [, setLocation] = useLocation();
+  // THE QUIZ DEMO (owner, 2026-12-15: "a demo of a course with questions …
+  // for The Way of Love … 7 questions"). Admins only while the course is on
+  // hold and the Diocese hasn't been asked (lib/wayOfLoveQuiz).
+  const { user } = useAuth();
+  const quizzes = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
   const { completedCount, isComplete, toggleComplete, setLast, markStarted } = useCourseProgress(WAY_OF_LOVE.id);
   const leafBg = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
 
@@ -248,6 +257,16 @@ export default function WayOfLoveCoursePage() {
                                 {formatDuration(ep.durationSeconds)}
                               </p>
                             ) : null}
+                            {quizzes && wolQuizFor(lesson.key) && (
+                              <button
+                                type="button"
+                                onClick={() => setLocation(`/study-quiz?wol=${lesson.key}`)}
+                                className="mt-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
+                                style={{ background: "rgba(95,191,127,0.18)", color: "#CFEFD3", fontFamily: C.font }}
+                              >
+                                Take the quiz<CtaArrow />
+                              </button>
+                            )}
                           </div>
 
                           {/* Mark complete */}
