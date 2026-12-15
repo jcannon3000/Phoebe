@@ -60,7 +60,7 @@ const SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each q
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the study. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own simple words. Bible book names and well-known names (Mary, Gabriel, Jesus) are fine.
 
 For each of the three sections write exactly four questions:
-- every section: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question, 4) a "choice" question about THE PASSAGE ITSELF (the Bible text given under "### passage"), not the study: what happens in it, who says what, what an image or promise in it means. Ask a different thing in each of the three sections. If no passage is given, make the fourth question a second "choice" question on a different idea in the section. Every question has one right answer; never ask an open-ended or personal question.
+- every section: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question, 4) a "choice" question about THE PASSAGE ITSELF (the Bible text given under "### passage"), not the study: what happens in it, who says what, what an image or promise in it means. Ask a different thing in each of the three sections. If no passage is given, make the fourth question a second "choice" question on a different idea in the section. Every question has one right answer; never ask an open-ended or personal question. Within a section, each question turns on a different fact or idea: never the same one twice in another shape.
 
 Shapes:
 - choice: {"type":"choice","prompt":"…?","options":["…","…","…"],"answer":<index of the correct option>,"explain":"one short sentence"}  (3 options, each under 12 words, only one clearly right)
@@ -172,6 +172,58 @@ export function questionText(q: QuizQuestion): string {
   }
 }
 
+/**
+ * TWO QUESTIONS ON ONE FACT (owner, 2026-12-14: "Today for John of the Cross
+ * two questions were very similar" — a choice "how did John respond to his
+ * confinement in Toledo? He composed much of The Spiritual Canticle" and a
+ * true/false "John wrote most of The Spiritual Canticle while imprisoned").
+ *
+ * Each question's FACT is what it asserts once answered: a choice's prompt with
+ * its right option, a blank's whole sentence, a true/false's statement. Two
+ * facts repeat when they share a named thing (a run of two or more capitalised
+ * words — a work, a place, a person — that isn't the subject's own name), or
+ * when most of their longer words are the same. Returns what they share, or
+ * null. The writers ask once more on a repeat; a second repeat is let through
+ * with a warning rather than leave the day with no quiz.
+ */
+function factOf(q: QuizQuestion): string {
+  switch (q.type) {
+    case "choice": return `${q.prompt} ${q.options[q.answer] ?? ""}`;
+    case "blank": return `${q.before} ${q.answer} ${q.after}`;
+    case "truefalse": return q.statement;
+    case "reflect": return q.prompt;
+  }
+}
+const FACT_STOP = new Set(["about", "after", "their", "there", "which", "while", "would", "these", "those", "where", "other", "being", "through", "because", "between", "during", "before", "under", "again", "still", "every", "whose", "himself", "herself", "themselves"]);
+function namedThings(s: string, ignore: Set<string>): string[] {
+  const out: string[] = [];
+  const re = /\b([A-Z][\w’']+(?:\s+(?:of|the|de|la|von|van|and)?\s*[A-Z][\w’']+)+)/g;
+  for (const m of s.matchAll(re)) {
+    const parts = words(m[1]!).filter((w) => !["of", "the", "de", "la", "von", "van", "and"].includes(w));
+    if (parts.length >= 2 && !parts.every((w) => ignore.has(w))) out.push(parts.filter((w) => !ignore.has(w)).join(" ") || parts.join(" "));
+  }
+  return out;
+}
+export function repeatsItself(qs: QuizQuestion[], subject = "", opts: { names?: boolean } = {}): string | null {
+  const ignore = new Set(words(subject));
+  const facts = qs.map((q) => {
+    const f = factOf(q);
+    const long = new Set(words(f).filter((w) => w.length >= 5 && !FACT_STOP.has(w) && !ignore.has(w)));
+    return { names: opts.names === false ? [] : namedThings(f, ignore), long };
+  });
+  for (let i = 0; i < facts.length; i++) {
+    for (let j = i + 1; j < facts.length; j++) {
+      const a = facts[i]!, b = facts[j]!;
+      const name = a.names.find((n) => b.names.includes(n));
+      if (name) return `${i + 1}&${j + 1}:${name}`;
+      const shared = [...a.long].filter((w) => b.long.has(w));
+      const union = new Set([...a.long, ...b.long]).size;
+      if (shared.length >= 4 && shared.length / Math.max(1, union) >= 0.45) return `${i + 1}&${j + 1}:${shared.join(",")}`;
+    }
+  }
+  return null;
+}
+
 function words(s: string): string[] {
   return s.toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
 }
@@ -241,6 +293,9 @@ export async function generateStudyQuiz(sundayDate: string, userId: number | nul
       if (qs.length < QUIZ_LENGTH) short = true;
       for (const q of qs) borrowed = borrowed ?? borrowedRun(questionText(q), source);
       days[k] = qs.slice(0, QUIZ_LENGTH);
+      const rep = repeatsItself(days[k], "", { names: false });
+      if (rep && attempt === 0) short = true;
+      if (rep) logger.warn({ sundayDate, part: k, attempt, rep }, "[study-quiz] two questions on one fact");
     }
     if (borrowed || short) {
       logger.warn({ sundayDate, attempt, borrowed, short }, "[study-quiz] rejected a generated set");

@@ -19,7 +19,7 @@ import { db } from "@workspace/db";
 import { askOpenAi } from "../routes/routine-interview";
 import { kalendar, bioText, FM_ROOT } from "./studyWeekPlan";
 import {
-  cleanQuestion, settleQuestions, usesShould, questionText, runsOf, borrowedRun, QUIZ_LENGTH, STUDY_QUIZ_MODEL, type QuizQuestion,
+  cleanQuestion, settleQuestions, usesShould, questionText, runsOf, borrowedRun, repeatsItself, QUIZ_LENGTH, STUDY_QUIZ_MODEL, type QuizQuestion,
 } from "./studyQuiz";
 import { SAINTS_COURSE, LESSON_NAME } from "./saintsCourse.data";
 import { logger } from "./logger";
@@ -89,6 +89,8 @@ ANSWERABLE ONLY BY READING. Someone who knows Christianity in general but has no
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the text. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own words. Names, places, titles of books and well-known terms are fine.
 
+FOUR DIFFERENT THINGS. Each question turns on a different fact, event or idea. Never ask the same fact twice in another shape (a choice and then a true/false about the same work, place or deed).
+
 Never use the word "should" anywhere — not in a prompt, statement, sentence, option or explanation.
 
 Write exactly four questions: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question, 4) a second "choice" question on a different part of the text. Every question has one right answer; never ask an open-ended or personal question.
@@ -115,6 +117,8 @@ async function writeLessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
       .filter((q) => q.type !== "reflect" && !usesShould(q));
     let bad: string | null = qs.length < QUIZ_LENGTH ? "short" : null;
     for (const q of qs) { if (bad) break; const b = borrowedRun(questionText(q), source); if (b) bad = `borrowed:${b}`; }
+    const rep = bad ? null : repeatsItself(qs.slice(0, QUIZ_LENGTH), LESSON_NAME[slug] ?? slug);
+    if (rep) { logger.warn({ slug, attempt, rep }, "[saints-course] two questions on one fact"); if (attempt === 0) bad = `repeat:${rep}`; }
     if (bad) { logger.warn({ slug, attempt, bad }, "[saints-course] rejected a quiz"); continue; }
     const keep = qs.slice(0, QUIZ_LENGTH);
     await ensureTable();

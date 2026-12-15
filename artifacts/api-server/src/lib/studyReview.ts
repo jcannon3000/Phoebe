@@ -25,7 +25,7 @@ import { askOpenAi } from "../routes/routine-interview";
 import { bibleStudyFor, bibleStudyTextsFor } from "./bibleStudy";
 import { lookupLessonVerses } from "./scriptureService";
 import { logger } from "./logger";
-import { cleanQuestion, usesShould, runsOf, borrowedRun, questionText, settleQuestions, STUDY_QUIZ_MODEL, type QuizQuestion } from "./studyQuiz";
+import { cleanQuestion, usesShould, runsOf, borrowedRun, questionText, settleQuestions, repeatsItself, STUDY_QUIZ_MODEL, type QuizQuestion } from "./studyQuiz";
 import { planFor, weekCandidates } from "./studyWeekPlan";
 
 export const REVIEW_LENGTH = 6;
@@ -69,6 +69,8 @@ Still answerable only by having read: about what is particular to these texts, n
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the texts. Never reuse any run of four or more consecutive words from the study or the saints' lives. Names, places and Bible book names are fine.
 
+Each question turns on a different fact; never the same fact twice in another shape.
+
 Never use the word "should" anywhere.
 
 Shapes:
@@ -104,6 +106,8 @@ async function writeReviewQuiz(sundayDate: string): Promise<boolean> {
     const qs = (raw.map(cleanQuestion).filter(Boolean) as QuizQuestion[]).filter((q) => q.type !== "reflect" && !usesShould(q));
     let bad: string | null = qs.length < REVIEW_LENGTH ? "short" : null;
     for (const q of qs) { const b = borrowedRun(questionText(q), source); if (b) { bad = `borrowed:${b}`; break; } }
+    const rep = bad ? null : repeatsItself(qs.slice(0, REVIEW_LENGTH), "", { names: false });
+    if (rep) { logger.warn({ sundayDate, attempt, rep }, "[study-review] two questions on one fact"); if (attempt === 0) bad = `repeat:${rep}`; }
     if (bad) { logger.warn({ sundayDate, attempt, bad }, "[study-review] rejected a set"); continue; }
     await db.execute(sql`
       INSERT INTO study_review_quizzes (sunday_date, quiz, model)

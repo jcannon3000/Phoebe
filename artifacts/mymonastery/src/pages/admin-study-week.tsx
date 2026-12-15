@@ -125,11 +125,14 @@ export default function StudyWeekPage() {
               const isToday = d.key === today;
               const isDone = done.has(d.key);
               const past = isStepPast(sundayDate, d);
-              // The quiz waits for its day (everyone, admins too). A quiz-only
-              // day is locked outright; a saint's or a study day still opens
-              // its reading, and says when its questions come.
+              // EVERY FUTURE QUIZ IS LOCKED (owner, 2026-12-14: "It is currently
+              // only locking Sundays quiz, but it should lock all future
+              // quizzes"). A day with a quiz — a saint's, a study day, a
+              // quiz-only day — waits for its day outright, admins too; it
+              // used to open its reading early, so every day of a week made
+              // of saints and study days showed "Read" and only Sunday locked.
               const quizWaits = d.kind !== "read" && isQuizLocked(sundayDate, d, isAdmin);
-              const locked = d.kind === "quiz" && quizWaits;
+              const locked = quizWaits;
               const studyDay = d.kind !== "saint";
               const waiting = studyDay && !haveStudy;
               const nq = questionsFor(week, d).length;
@@ -164,7 +167,7 @@ export default function StudyWeekPage() {
                     }
                     if (locked) {
                       studyHaptic("warning");
-                      toast({ title: `This quiz opens ${info.day}`, description: "Read first; the questions come on their day." });
+                      toast({ title: `This quiz opens ${info.day}`, description: "Each day's reading and quiz open on their day." });
                       return;
                     }
                     if (d.kind === "quiz" && !nq) {

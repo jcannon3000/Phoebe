@@ -33,7 +33,7 @@ import { ecFetchText, TtlCache } from "./ecPage";
 import { SAINTS_BY_DAY } from "./saintsByDay.generated";
 import { askOpenAi } from "../routes/routine-interview";
 import {
-  cleanQuestion, settleQuestions, usesShould, questionText, runsOf, borrowedRun, comingSundayYmd,
+  cleanQuestion, settleQuestions, usesShould, questionText, runsOf, borrowedRun, comingSundayYmd, repeatsItself,
   QUIZ_LENGTH, STUDY_QUIZ_MODEL, type QuizQuestion,
 } from "./studyQuiz";
 import type { StudyPartKey } from "./bibleStudy";
@@ -206,6 +206,8 @@ ANSWERABLE ONLY BY READING. Someone who knows Christianity in general but has no
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the text. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own words. Names, places, titles of books and well-known terms are fine.
 
+FOUR DIFFERENT THINGS. Each question turns on a different fact, event or idea. Never ask the same fact twice in another shape (a choice and then a true/false about the same work, place or deed).
+
 Never use the word "should" anywhere — not in a prompt, statement, sentence, option or explanation.
 
 For each saint write exactly four questions: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question, 4) a second "choice" question on a different part of their life. Every question has one right answer; never ask an open-ended or personal question.
@@ -239,6 +241,8 @@ async function writeSaintQuiz(sundayDate: string, saints: Candidate[]): Promise<
       const qs = (raw.map(cleanQuestion).filter(Boolean) as QuizQuestion[])
         .filter((q) => q.type !== "reflect" && !usesShould(q));
       if (qs.length < QUIZ_LENGTH) { bad = `short:${s.md}`; break; }
+      const rep = repeatsItself(qs.slice(0, QUIZ_LENGTH), s.name);
+      if (rep) { logger.warn({ sundayDate, md: s.md, attempt, rep }, "[study-plan] two questions on one fact"); if (attempt === 0) { bad = `repeat:${s.md}`; break; } }
       for (const q of qs) { const b = borrowedRun(questionText(q), source); if (b) { bad = `borrowed:${b}`; break; } }
       if (bad) break;
       days[`saint-${s.md}`] = qs.slice(0, QUIZ_LENGTH);
@@ -260,7 +264,17 @@ const RETRY_MS = 6 * 60 * 60 * 1000;
 /** Once a week, with the study's own check: choose the saints and write their quizzes. */
 export async function ensureWeeklySaintQuiz(date = comingSundayYmd()): Promise<void> {
   try {
-    if (await storedSaintQuiz(date)) return;
+    const stored = await storedSaintQuiz(date);
+    if (stored) {
+      // ONE REWRITE for a set written before the repeat check (owner,
+      // 2026-12-14: John of the Cross's quiz asked about The Spiritual
+      // Canticle twice). Sets written since are checked as they're written,
+      // so this can't loop.
+      const before = stored.createdAt < "2026-12-14T00:00:00.000Z";
+      const repeats = before && stored.saints.some((x) => !!repeatsItself(stored.days[`saint-${x.md}`] ?? [], x.name));
+      if (!repeats) return;
+      logger.info({ date }, "[study-plan] rewriting a saint set with a repeated question");
+    }
     if (Date.now() - (lastTry.get(date) ?? 0) < RETRY_MS) return;
     lastTry.set(date, Date.now());
     const { loaded, saints } = await weekCandidates(date);
