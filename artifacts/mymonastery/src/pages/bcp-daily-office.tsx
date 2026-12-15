@@ -2371,6 +2371,10 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
       ? communalAbsolutionText(currentSlide.content)
       : currentSlide.content;
   const atStart = slideIdx === 0;
+  // The welcome slide's Phoebe intro (renderWayChooser, not configuring): its
+  // own Configure · Continue sit at the foot, so the nav pill stays away.
+  const welcomeIntroShowing = atStart && !onComplete && !configuring
+    && (isDevotion || resolvedMode === "morning" || resolvedMode === "evening" || resolvedMode === "compline");
   const atEnd = slideIdx === slides.length - 1;
   const sectionLabel = SECTION_LABEL[currentSlide.type] ?? currentSlide.type.toUpperCase();
 
@@ -3230,7 +3234,15 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
       return (
         <div style={{ marginTop: 22, width: "100%", maxWidth: 480, marginLeft: "auto", marginRight: "auto", textAlign: "left" }}>
           <PhoebeSays size="large">{`You'll be guided through ${what}${how}.${readingLine}`}</PhoebeSays>
-          <div style={{ display: "flex", gap: 10 }}>
+          {/* AT THE FOOT, WHERE THE NAV PILL GOES (owner, 2026-12-15: "dont
+              have the bottom nav bar yet and have the two buttons at the
+              bottom"). The pill is hidden while this intro shows (see
+              welcomeIntroShowing); Configure brings it back. */}
+          <div style={{
+            position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 50,
+            bottom: player.current ? "calc(env(safe-area-inset-bottom) + 80px)" : "calc(env(safe-area-inset-bottom) + 16px)",
+            width: "calc(100vw - 32px)", maxWidth: 480, display: "flex", gap: 10,
+          }}>
             {canChoose && (
               <button
                 type="button"
@@ -5410,7 +5422,7 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
       </main>
 
       {/* Bottom nav pill — Back · section · Next/Done. Mirrors Lectio. */}
-      <nav
+      {!welcomeIntroShowing && <nav
         aria-label="Slide navigation"
         style={{
           position: "fixed",
@@ -5525,7 +5537,7 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
             );
           })()}
         </div>
-      </nav>
+      </nav>}
     </div>
   );
 }
