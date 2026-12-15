@@ -2800,15 +2800,21 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         if isQuizReading {
             backdrop.isHidden = true
             backdrop.alpha = 0
-            washLayer.type = .radial
+            /* LIGHTER THROUGHOUT (owner, 2026-12-15, on TestFlight: "didn't
+               look any lighter"). The quiz's radial copied value for value
+               put its only light under the header bar — measured on his
+               screenshot, the text sat on #09180F, the old dark. A top-to-
+               bottom wash starting at the quiz's lightest green keeps the
+               whole reading lighter, still dark enough for #F0EDE6 text. */
+            washLayer.type = .axial
             washLayer.startPoint = CGPoint(x: 0.5, y: 0)
-            washLayer.endPoint = CGPoint(x: 1.7, y: 0.8)
+            washLayer.endPoint = CGPoint(x: 0.5, y: 1)
             washLayer.colors = [
-                UIColor(red: 22/255, green: 58/255, blue: 36/255, alpha: 1).cgColor,
-                UIColor(red: 9/255, green: 26/255, blue: 16/255, alpha: 1).cgColor,
-                UIColor(red: 9/255, green: 26/255, blue: 16/255, alpha: 1).cgColor,
+                UIColor(red: 30/255, green: 70/255, blue: 44/255, alpha: 1).cgColor,
+                UIColor(red: 22/255, green: 54/255, blue: 34/255, alpha: 1).cgColor,
+                UIColor(red: 16/255, green: 42/255, blue: 26/255, alpha: 1).cgColor,
             ]
-            washLayer.locations = [0, 0.6, 1]
+            washLayer.locations = [0, 0.5, 1]
         }
         wash.layer.addSublayer(washLayer)
         readerBackdrop = backdrop
