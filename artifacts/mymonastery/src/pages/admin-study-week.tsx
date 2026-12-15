@@ -264,7 +264,11 @@ export default function StudyWeekPage() {
  * THE GROUP LEADERBOARD (owner, 2026-12-10: "a group leaderboard where …
  * people score points … whoever's by the end of the week is at the top").
  * One board for each group the reader belongs to: its members who have scored
- * this week, and the reader. With no group, just the reader's own points.
+ * this week, and the reader.
+ *
+ * NOTHING WITHOUT A GROUP (owner, 2026-12-15: "make sure that group features
+ * of leaderboards … are not being shown for people who are not in groups").
+ * It used to show a points explainer and a Groups link to everyone.
  */
 function Leaderboard({ sundayDate }: { sundayDate: string }) {
   const { data } = useStudyLeaderboard(sundayDate, true);
@@ -273,28 +277,22 @@ function Leaderboard({ sundayDate }: { sundayDate: string }) {
       document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [data]);
-  if (!data) return null;
+  if (!data || data.groups.length === 0) return null;
   return (
     <section id="leaderboard" style={{ marginTop: 28, scrollMarginTop: 80 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "0 0 10px" }}>
         <h2 style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: 0 }}>🏆 Leaderboard</h2>
         <span style={{ fontSize: 14, color: WARM, fontWeight: 700 }}>You: {data.myPoints} {data.myPoints === 1 ? "point" : "points"}</span>
       </div>
-      {data.groups.length === 0 ? (
-        <p style={{ fontSize: 14, color: SAGE, lineHeight: 1.5, margin: 0 }}>
-          2 points for each answer right the first time, 1 on a second try, 2 more for a perfect quiz and 3 more a day on a five-day streak. In a quiz group, you'll see how everyone's week is going here.
-        </p>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {data.groups.map((g) => <Board key={g.slug} g={g} />)}
-        </div>
-      )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {data.groups.map((g) => <Board key={g.slug} g={g} />)}
+      </div>
       {/* Starting a quiz group and inviting people (owner, 2026-12-12:
           "create the functions for adding people") is the Groups page's:
           an admin starts one there and sends its private link. */}
       <a href="/groups" onClick={(e) => { e.preventDefault(); window.history.pushState({}, "", "/groups"); window.dispatchEvent(new PopStateEvent("popstate")); }}
         style={{ display: "inline-block", marginTop: 12, fontSize: 14, color: SAGE, textDecoration: "underline" }}>
-        {data.groups.length ? "Your groups and their invite links" : "Groups"}
+        Your groups and their invite links
       </a>
     </section>
   );
