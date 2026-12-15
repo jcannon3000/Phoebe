@@ -20,7 +20,7 @@ import { WOL_LESSONS } from "@/lib/wayOfLoveCourse";
  * "gladness", Samuel's "listening"). Before this leaves the admin-only demo,
  * ask the Diocese of Washington.
  *
- * Shown only to super admins (pages/way-of-love-course).
+ * Open to everyone since 2026-12-15 (pages/way-of-love-course).
  */
 const QUIZ: Record<string, QuizQuestion[]> = {
   // Ep. 1 — Spiritual Practices for a Jesus-Focused Life

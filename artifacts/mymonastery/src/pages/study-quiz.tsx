@@ -147,7 +147,8 @@ export default function StudyQuizPage() {
   const [pos, setPos] = useState(0);
   // A Way of Love quiz opens on Phoebe's intro (owner, 2026-12-15: "when the
   // podcast episode finishes, go to the intro of the quiz").
-  const [wolBegun, setWolBegun] = useState(false);
+  // ?go=1: arriving from the lesson deck, which already said what is coming.
+  const [wolBegun, setWolBegun] = useState(() => params.get("go") === "1");
   const [tries, setTries] = useState<Record<number, Answer[]>>({});
   const [retryIntro, setRetryIntro] = useState(false);
   const [answer, setAnswer] = useState<Answer>(null);

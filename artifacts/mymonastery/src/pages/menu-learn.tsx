@@ -6,8 +6,8 @@ import { useMemo } from "react";
 import { useCacLibrary } from "@/hooks/useCacLibrary";
 import { useCacCourses, useShowCourses, courseCompletion } from "@/lib/cacCourses";
 import { seasonCardLines } from "@/components/HomeLearnSection";
-import { SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
-import { useSaintsCourse, useLessonsDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
+import { SaintsCourseInviteCard, PhoebeCard } from "@/components/PhoebeLessonCard";
+import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 // Courses — the guided courses, as their own menu category (the drawer's
 // Courses row and /menu's Courses group both land here). Open to everyone,
@@ -86,29 +86,31 @@ export default function MenuLearnPage() {
   const saintsAll = (saintsCourse.data?.units ?? []).flatMap((u) => u.lessons);
   const saintsTotal = saintsAll.length;
   const saintsDoneCount = saintsAll.length ? saintsAll.filter((l) => saintsLessonsDone.has(l.slug)).length : saintsLessonsDone.size;
+  // Once begun, the same Phoebe card the home's Learn shows: its unit, and
+  // the next lesson (owner, 2026-12-15: "have the Saints course be
+  // represented with a feature card with the Phoebe icon on it, just like it
+  // would be on the Learn section of the home screen").
+  const saintsUnits = saintsCourse.data?.units;
+  const saintsNext = nextLesson(saintsUnits, saintsLessonsDone);
+  const saintsUnitIdx = (saintsUnits ?? []).findIndex((u) => u.lessons.some((l) => l.slug === saintsNext?.slug));
+  const saintsCard = saintsDoneCount === 0 || !saintsNext
+    ? <SaintsCourseInviteCard />
+    : (
+      <PhoebeCard
+        eyebrow={`${COURSE_NAME}${saintsUnitIdx >= 0 ? ` · Unit ${saintsUnitIdx + 1}` : ""}`}
+        title={`Next: ${saintsNext.name}`}
+        cta="Do the next lesson"
+        onOpen={() => go(lessonHref(saintsNext.slug))}
+      />
+    );
   return (
     <MenuHub
       title="Learn"
       emoji="🎓"
       subtitle="Guided courses in the life of prayer."
       // Phoebe offers the saints course until it is begun; then its row, with progress.
-      headerSlot={saintsDoneCount === 0 ? <SaintsCourseInviteCard /> : undefined}
+      headerSlot={saintsCard}
       groups={[
-        ...(saintsDoneCount === 0 ? [] : [{
-          // THE SAINTS COURSE (owner, 2026-12-12: "have this new Saints
-          // course be under learn") — first, as the one course read rather
-          // than played. lib/saintsCourse.
-          header: "Read and answer",
-          items: [{
-            emoji: "😇",
-            label: COURSE_NAME,
-            sub: saintsDoneCount > 0
-              ? `${saintsDoneCount} of ${saintsTotal || 277} lessons · a life, then four questions`
-              : "From Mary and the apostles to today · a life, then four questions",
-            muted: !online,
-            onClick: () => go(COURSE_PATH),
-          }],
-        }]),
         {
           /**
            * OFFLINE NOTHING HERE PLAYS (owner, 2026-09-06: "same thing with

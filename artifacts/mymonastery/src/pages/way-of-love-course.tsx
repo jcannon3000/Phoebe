@@ -8,7 +8,6 @@
 
 import { useMemo } from "react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@/hooks/useAuth";
 import { wolQuizFor, useWolQuizResults } from "@/lib/wayOfLoveQuiz";
 import { PracticeCard, rhythmGradientRgb } from "@/components/DailyProgressBody";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +18,7 @@ import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { usePodcastPlayer, type PlayingEpisode } from "@/components/PodcastPlayer";
 import { useCourseProgress } from "@/lib/courseProgress";
+import { useWolPlayback } from "@/components/useWolPlayback";
 import {
   WAY_OF_LOVE,
   WOL_LESSONS,
@@ -54,67 +54,15 @@ export default function WayOfLoveCoursePage() {
   // THE QUIZ DEMO (owner, 2026-12-15: "a demo of a course with questions …
   // for The Way of Love … 7 questions"). Admins only while the course is on
   // hold and the Diocese hasn't been asked (lib/wayOfLoveQuiz).
-  const { user } = useAuth();
-  const quizzes = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
+  // The quizzes and the eight-module page are for everyone now (owner,
+  // 2026-12-15: "Have the way of love visible to everyone"); they were a
+  // super-admin demo.
+  const quizzes = true;
   const quizResults = useWolQuizResults();
   const { completedCount, isComplete, toggleComplete, setLast, markStarted } = useCourseProgress(WAY_OF_LOVE.id);
   const leafBg = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
 
-  const { data, isLoading } = useQuery<ShowResponse>({
-    queryKey: [`/api/podcasts/show/${WAY_OF_LOVE.showSlug}`],
-    queryFn: () => apiRequest("GET", `/api/podcasts/show/${WAY_OF_LOVE.showSlug}`),
-    staleTime: 30 * 60_000,
-  });
-
-  const episodes = data?.episodes ?? [];
-  const showArtwork = data?.show?.artwork ?? null;
-  const epMap = useMemo(() => resolveWolEpisodes(episodes), [episodes]);
-
-  // Tag each episode with its lesson so finishing it (audio end) marks the
-  // practice complete — see PodcastPlayer.onEndedEv.
-  const toPlaying = (ep: PodcastEpisode, lessonKey: string): PlayingEpisode => ({
-    showSlug: WAY_OF_LOVE.showSlug,
-    episodeId: ep.id,
-    title: ep.title,
-    audioUrl: ep.audioUrl ?? "",
-    imageUrl: ep.imageUrl ?? showArtwork,
-    showTitle: WAY_OF_LOVE.title,
-    showArtwork,
-    durationSeconds: ep.durationSeconds,
-    publishedAt: ep.publishedAt,
-    description: ep.description,
-    courseComplete: { courseId: WAY_OF_LOVE.id, lessonKey },
-    // Finishing the talk opens its quiz (the admin demo, like the button).
-    ...(quizzes && wolQuizFor(lessonKey) ? { quizHref: `/study-quiz?wol=${lessonKey}&intro=1` } : {}),
-  });
-
-  const playLesson = (lesson: WolLesson) => {
-    const ep = epMap[lesson.key];
-    if (!ep?.audioUrl) return;
-    // Only toggle (pause) if this lesson is actively PLAYING. Otherwise — not
-    // current, or current-but-finished/paused — (re)start it, so a completed
-    // lesson can always be clicked to listen again.
-    if (player.isCurrent(WAY_OF_LOVE.showSlug, ep.id) && player.isPlaying) {
-      player.toggle();
-      return;
-    }
-    // The whole course, starting at this lesson — so the player's previous /
-    // next episode buttons (and the lock screen's) move through the course.
-    const queue = WOL_LESSONS
-      .map((l) => { const e = epMap[l.key]; return e?.audioUrl ? { key: l.key, playing: toPlaying(e, l.key) } : null; })
-      .filter((x): x is { key: string; playing: PlayingEpisode } => x !== null);
-    const at = queue.findIndex((x) => x.key === lesson.key);
-    player.playQueue(queue.map((x) => x.playing), Math.max(0, at));
-    setLast(lesson.key);
-    markStarted();
-  };
-
-  const playSeries = () => {
-    const queue = WOL_LESSONS
-      .map((l) => { const ep = epMap[l.key]; return ep?.audioUrl ? toPlaying(ep, l.key) : null; })
-      .filter((e): e is PlayingEpisode => e !== null);
-    if (queue.length) { player.playQueue(queue); markStarted(); }
-  };
+  const { episodes, epMap, isLoading, playLesson, playSeries } = useWolPlayback();
 
   const firstIncomplete = WOL_LESSONS.find((l) => !isComplete(l.key)) ?? null;
   const pct = Math.round((completedCount / WOL_TOTAL) * 100);
@@ -232,7 +180,7 @@ export default function WayOfLoveCoursePage() {
                       done={heard}
                       rgb={rhythmGradientRgb(i * 2, lessons.length * 2)}
                       pulseOnLoad={false}
-                      onClick={() => { if (ep?.audioUrl) playLesson(lesson); }}
+                      onClick={() => setLocation(`/way-of-love-lesson?k=${lesson.key}`)}
                     />
                     {quiz && (
                       <PracticeCard
