@@ -11,7 +11,6 @@ import {
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
   useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, PART_SHORT, type GroupBoard,
 } from "@/lib/studyWeek";
-import { useQuizGroupsVisible } from "@/lib/appSettings";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -32,7 +31,6 @@ export default function StudyWeekPage() {
   const [location, setLocation] = useLocation();
   const [aboutOpen, setAboutOpen] = useState(false);
   const { user } = useAuth();
-  const boardVisible = useQuizGroupsVisible();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
   const fromAdmin = location.startsWith("/admin");
 
@@ -214,7 +212,9 @@ export default function StudyWeekPage() {
             })()}
           </div>
 
-          {user && boardVisible && <Leaderboard sundayDate={sundayDate} />}
+          {/* Everyone signed in sees their own points; the boards come only
+              with a group, and the server sends none while groups are off. */}
+          {user && <Leaderboard sundayDate={sundayDate} />}
         </div>
       </div>
       {aboutOpen && (
@@ -266,9 +266,9 @@ export default function StudyWeekPage() {
  * One board for each group the reader belongs to: its members who have scored
  * this week, and the reader.
  *
- * NOTHING WITHOUT A GROUP (owner, 2026-12-15: "make sure that group features
+ * NO BOARD WITHOUT A GROUP (owner, 2026-12-15: "make sure that group features
  * of leaderboards … are not being shown for people who are not in groups").
- * It used to show a points explainer and a Groups link to everyone.
+ * Someone in no group sees only their own week's points.
  */
 function Leaderboard({ sundayDate }: { sundayDate: string }) {
   const { data } = useStudyLeaderboard(sundayDate, true);
@@ -277,7 +277,17 @@ function Leaderboard({ sundayDate }: { sundayDate: string }) {
       document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [data]);
-  if (!data || data.groups.length === 0) return null;
+  if (!data) return null;
+  // No group: just their own week (owner, 2026-12-15: "If they're not in a
+  // group, just show them how many points they've gained … this week").
+  if (data.groups.length === 0) {
+    return (
+      <section style={{ marginTop: 28, display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+        <h2 style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: 0 }}>Your points this week</h2>
+        <span style={{ fontSize: 22, color: WARM, fontWeight: 800 }}>{data.myPoints}</span>
+      </section>
+    );
+  }
   return (
     <section id="leaderboard" style={{ marginTop: 28, scrollMarginTop: 80 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "0 0 10px" }}>
