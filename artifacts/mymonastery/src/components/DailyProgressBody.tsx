@@ -8,6 +8,7 @@
  * is just the cards + streak.
  */
 
+import { QuizHeroCard } from "@/components/PhoebeLessonCard";
 import { useState, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { warmedHtml, warmPages } from "@/lib/warmedPages";
 import { BeginHere } from "@/components/BeginHere";
@@ -2802,13 +2803,25 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
         && !cardAvailableOffline(contemplationHero.key, sideLevelForKey(contemplationHero.key), sideKindForKey(contemplationHero.key)))
       ? undefined
       : contemplationHero;
+  /**
+   * …AND WITH NOTHING ELSE LEADING, TODAY'S QUIZ DOES (owner, 2026-12-15:
+   * "If someone has done the morning devotion and they have their quiz, have
+   * the quiz show up as a hero"). Shown as the Learn card with the hero ring
+   * — PhoebeLessonCard useQuizLeadsHome, whose test this repeats.
+   */
+  const quizHero = !!renderOfficeHero && !officeHero && !cardHero && notifyHero?.kind !== "top"
+    && studyActive && !studyDone && (!morningActive || morningDone)
+    && !(eveningActive && !eveningDone && minutesNow >= EVENING_HERO_AFTER)
+    && coloredCards.some((c) => c.key === "study");
   // Whether SOME card leads the Next list as a hero (office, target, or contemplation).
-  const heroLeads = !!officeHero || !!cardHero;
+  const heroLeads = !!officeHero || !!cardHero || quizHero;
   const unpinnedCards = showOfficeHero
     ? coloredCards.filter((c) => c.key !== heroSide)
     : cardHero
       ? coloredCards.filter((c) => c.key !== cardHero.key)
-      : coloredCards;
+      : quizHero
+        ? coloredCards.filter((c) => c.key !== "study")
+        : coloredCards;
   // The pinned target leads the list as an ordinary small card.
   const visibleCards = notifyHero?.kind === "top"
     ? [notifyHero.card, ...unpinnedCards.filter((c) => c.key !== notifyHero.card.key)]
@@ -3066,7 +3079,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     && (cardHero.key === "contemplation-morning" ? sideIsCreation("morning")
       : cardHero.key === "contemplation-evening" ? sideIsCreation("evening")
         : false);
-  const heroNode = officeHero ?? (cardHero ? (
+  const heroNode = officeHero ?? (quizHero ? <QuizHeroCard /> : null) ?? (cardHero ? (
     <PracticeCard
       href={cardHero.href}
       emoji={heroIsCreation ? "" : cardHero.emoji}

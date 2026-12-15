@@ -60,6 +60,59 @@ function ensureTable(): Promise<void> {
 const PROMPT_TAG = "+v2";
 const modelTag = () => `${STUDY_QUIZ_MODEL}${PROMPT_TAG}`;
 
+/**
+ * ONE SET OF QUESTIONS PER SAINT (owner, 2026-12-15: "you will have to
+ * reconcile that some quizes from the saint module will be taken as a weekly
+ * quiz" · "make sure you save those questions so that they wont be loaded
+ * again"). A saint who is both a course lesson and one of a week's saints
+ * has one set, saved here under the lesson's slug, and the week uses it too
+ * (studyWeekPlan writeSaintQuiz). Whichever comes first writes it; the other
+ * reads it; neither calls the model a second time.
+ */
+export const slugOfSaintUrl = (url: string): string => (url.split("/calendar/")[1] ?? "").replace(/[#?].*$/, "").replace(/\/$/, "");
+
+/** A lesson's current set as written (unsettled), for the week to reuse. */
+export async function rawCurrentLessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
+  if (!isCourseSlug(slug)) return null;
+  await ensureTable();
+  const r = await db.execute(sql`SELECT quiz, model FROM saint_course_quizzes WHERE slug = ${slug}`);
+  const row = (r.rows as Array<Record<string, unknown>>)[0];
+  if (!row || !String(row["model"] ?? "").endsWith(PROMPT_TAG)) return null;
+  const v = row["quiz"];
+  const qs = (typeof v === "string" ? JSON.parse(v) : v) as QuizQuestion[];
+  return Array.isArray(qs) && qs.length >= QUIZ_LENGTH ? qs : null;
+}
+
+/** Save a set written for the week as this lesson's own, unless it has a current one. */
+export async function saveLessonQuiz(slug: string, qs: QuizQuestion[]): Promise<void> {
+  if (!isCourseSlug(slug) || qs.length < QUIZ_LENGTH) return;
+  await ensureTable();
+  await db.execute(sql`
+    INSERT INTO saint_course_quizzes (slug, quiz, model)
+    VALUES (${slug}, ${JSON.stringify(qs.slice(0, QUIZ_LENGTH))}::jsonb, ${modelTag()})
+    ON CONFLICT (slug) DO UPDATE SET quiz = EXCLUDED.quiz, model = EXCLUDED.model
+    WHERE NOT (saint_course_quizzes.model LIKE ${"%" + PROMPT_TAG})`);
+}
+
+/** The newest week's set for this saint, as written, if any week had them. */
+async function weekSetFor(slug: string): Promise<QuizQuestion[] | null> {
+  try {
+    const r = await db.execute(sql`
+      SELECT saints, quiz FROM study_saint_quizzes
+      WHERE saints::text LIKE ${"%/calendar/" + slug + "%"}
+      ORDER BY sunday_date DESC LIMIT 4`);
+    for (const row of r.rows as Array<Record<string, unknown>>) {
+      const parse = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
+      const saints = (parse(row["saints"]) ?? []) as Array<{ md: string; url: string }>;
+      const quiz = (parse(row["quiz"]) ?? {}) as Record<string, QuizQuestion[]>;
+      const s = saints.find((x) => slugOfSaintUrl(x.url) === slug);
+      const qs = s ? quiz[`saint-${s.md}`] : null;
+      if (Array.isArray(qs) && qs.length >= QUIZ_LENGTH) return qs;
+    }
+  } catch { /* no weeks table yet */ }
+  return null;
+}
+
 async function lessonRow(slug: string): Promise<{ qs: QuizQuestion[]; current: boolean } | null> {
   const qs = await storedLessonQuiz(slug);
   if (!qs) return null;
@@ -143,6 +196,13 @@ export async function lessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
   if (row?.current) return row.qs;
   const stored = row?.qs ?? null;
   if (Date.now() - (failedAt.get(slug) ?? 0) < RETRY_MS) return stored;
+  // A week already asked about this saint: those questions, saved, no call.
+  const fromWeek = await weekSetFor(slug);
+  if (fromWeek) {
+    await saveLessonQuiz(slug, fromWeek);
+    const now = await lessonRow(slug);
+    if (now?.current) return now.qs;
+  }
   let p = inFlight.get(slug);
   if (!p) {
     p = writeLessonQuiz(slug)

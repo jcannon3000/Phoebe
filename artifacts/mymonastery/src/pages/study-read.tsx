@@ -4,10 +4,11 @@ import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { openOfficeReading, preloadExternal } from "@/lib/openExternal";
 import { RouteFallback } from "@/components/RouteFallback";
-import { markStudyStepDone, PART_TITLE, CARD_NAME, studyHaptic, useStudyWeek, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
+import { markStudyStepDone, PART_TITLE, CARD_NAME, studyHaptic, useStudyWeek, useStudyStepsDone, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
+import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { PhoebeSays } from "@/components/PhoebeSays";
 import { useAuth } from "@/hooks/useAuth";
-import { useSaintsCourse, findLesson, useLessonQuiz, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
+import { useSaintsCourse, findLesson, useLessonQuiz, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -53,6 +54,26 @@ export default function StudyReadPage() {
   const day: PlanDay | null = lessonSlug ? null : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : d.kind !== "saint" && d.kind !== "quiz" && d.part === part)) ?? null;
+  /**
+   * ALREADY ASKED THIS WEEK (owner, 2026-12-15: "if it is in the module and
+   * they have already done the weekly quiz, do a message about if they would
+   * like to take it again or skip"). A saint who is both a lesson and one of
+   * this week's Daily Quiz saints has one set of questions (the server shares
+   * it); if that day's quiz is done, the lesson offers to skip. The weekly
+   * quiz itself is always taken as usual.
+   */
+  const thisSunday = lessonSlug ? nextSundayYmdNY() : null;
+  const thisWeek = useStudyWeek(thisSunday);
+  const thisWeekDone = useStudyStepsDone(thisSunday);
+  const weekDay = lessonSlug
+    ? thisWeek.plan?.days.find((d) => d.kind === "saint" && (d.saint?.url ?? "").replace(/[#?].*$/, "").replace(/\/$/, "").endsWith(`/calendar/${lessonSlug}`)) ?? null
+    : null;
+  const takenThisWeek = !!weekDay && thisWeekDone.has(weekDay.key);
+  const skipLesson = () => {
+    studyHaptic("light");
+    if (lessonSlug) markLessonDone(lessonSlug);
+    setLocation(COURSE_PATH);
+  };
   const saint = lessonSlug
     ? (found ? { name: found.lesson.name, url: found.lesson.url } : null)
     : saintMd ? day?.saint ?? null : null;
@@ -223,11 +244,18 @@ export default function StudyReadPage() {
     : saintMd
     ? `Today the Church remembers ${saint?.name ?? "a saint"}. First you'll read about their life. ${quizLine} We'll close by praying their collect.`
     : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`;
+  const sayNow = lessonSlug && takenThisWeek
+    ? `You already met ${saint?.name ?? "this saint"} in this week's Daily Quiz, and this lesson asks the same four questions. Would you like to take it again, or skip ahead to the next lesson?`
+    : say;
   let body: string | null = null;
   // No Begin on the first slide (owner, 2026-12-12: "we don't need the begin
   // button. We already have next").
   let action: { label: string; onClick: () => void } | null = null;
-  if (slide.kind === "word") {
+  let second: { label: string; onClick: () => void } | null = null;
+  if (slide.kind === "intro" && lessonSlug && takenThisWeek) {
+    action = { label: "Take it again", onClick: () => { studyHaptic("light"); goTo(1); } };
+    second = { label: "Skip this lesson", onClick: skipLesson };
+  } else if (slide.kind === "word") {
     eyebrow = "The scripture";
     title = wordRef ?? "";
     body = "Read the passage slowly, once through.";
@@ -264,7 +292,7 @@ export default function StudyReadPage() {
         <p style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: SAGE, margin: "0 0 12px", fontWeight: 600 }}>{eyebrow}</p>
         <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 14px", lineHeight: 1.2 }}>{title}</h1>
         {slide.kind === "intro"
-          ? <div style={{ width: "100%", maxWidth: 440, textAlign: "left", margin: "4px 0 10px" }}><PhoebeSays size="large">{say}</PhoebeSays></div>
+          ? <div style={{ width: "100%", maxWidth: 440, textAlign: "left", margin: "4px 0 10px" }}><PhoebeSays size="large">{sayNow}</PhoebeSays></div>
           : <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "0 0 26px", maxWidth: 420 }}>{body}</p>}
         {action && (
           <button
@@ -274,6 +302,15 @@ export default function StudyReadPage() {
             style={{ background: "rgba(46,107,64,0.55)", border: "1px solid rgba(168,197,160,0.5)", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 600, padding: "13px 26px", cursor: "pointer" }}
           >
             {action.label}
+          </button>
+        )}
+        {second && (
+          <button
+            type="button"
+            onClick={second.onClick}
+            style={{ marginTop: 14, background: "transparent", border: "none", color: SAGE, fontFamily: FONT, fontSize: 15, fontWeight: 600, padding: "8px 16px", cursor: "pointer" }}
+          >
+            {second.label}
           </button>
         )}
       </div>

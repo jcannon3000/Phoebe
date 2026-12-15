@@ -229,14 +229,38 @@ async function writeSaintQuiz(sundayDate: string, saints: Candidate[]): Promise<
       ON CONFLICT (sunday_date) DO NOTHING`);
     return true;
   }
-  const source = runsOf(saints.map((s) => s.life).join(" "));
-  const user = saints.map((s) => `### ${s.md} — ${s.name}\n${s.life}`).join("\n\n");
+  // ONE SET PER SAINT (owner, 2026-12-15) — saintsCourse slugOfSaintUrl. A
+  // saint whose course lesson already has questions keeps them: no call.
+  // Imported when needed: saintsCourse imports this file.
+  const course = await import("./saintsCourse");
+  const reused: Record<string, QuizQuestion[]> = {};
+  for (const s of saints) {
+    const have = await course.rawCurrentLessonQuiz(course.slugOfSaintUrl(s.url)).catch(() => null);
+    if (have) reused[`saint-${s.md}`] = have.slice(0, QUIZ_LENGTH);
+  }
+  const toWrite = saints.filter((s) => !reused[`saint-${s.md}`]);
+  const saveAll = async (days: Record<string, QuizQuestion[]>) => {
+    await db.execute(sql`
+      INSERT INTO study_saint_quizzes (sunday_date, saints, quiz, model)
+      VALUES (${sundayDate}, ${JSON.stringify(keep)}::jsonb, ${JSON.stringify(days)}::jsonb, ${STUDY_QUIZ_MODEL})
+      ON CONFLICT (sunday_date) DO UPDATE SET saints = EXCLUDED.saints, quiz = EXCLUDED.quiz,
+        model = EXCLUDED.model, created_at = NOW()`);
+    // …and each newly written saint's set becomes their lesson's, so the
+    // course never asks for them again.
+    for (const s of toWrite) {
+      const qs = days[`saint-${s.md}`];
+      if (qs) await course.saveLessonQuiz(course.slugOfSaintUrl(s.url), qs).catch(() => undefined);
+    }
+  };
+  if (!toWrite.length) { await saveAll(reused); return true; }
+  const source = runsOf(toWrite.map((s) => s.life).join(" "));
+  const user = toWrite.map((s) => `### ${s.md} — ${s.name}\n${s.life}`).join("\n\n");
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await askOpenAi(SAINT_SYSTEM, user, 1500 + 1500 * saints.length, STUDY_QUIZ_MODEL);
+    const r = await askOpenAi(SAINT_SYSTEM, user, 1500 + 1500 * toWrite.length, STUDY_QUIZ_MODEL);
     if (!r.ok) { logger.warn({ sundayDate, error: r.error }, "[study-plan] saint quiz call failed"); return false; }
-    const days: Record<string, QuizQuestion[]> = {};
+    const days: Record<string, QuizQuestion[]> = { ...reused };
     let bad: string | null = null;
-    for (const s of saints) {
+    for (const s of toWrite) {
       const raw = Array.isArray(r.data?.[s.md]) ? r.data[s.md] : [];
       const qs = (raw.map(cleanQuestion).filter(Boolean) as QuizQuestion[])
         .filter((q) => q.type !== "reflect" && !usesShould(q));
@@ -248,11 +272,7 @@ async function writeSaintQuiz(sundayDate: string, saints: Candidate[]): Promise<
       days[`saint-${s.md}`] = qs.slice(0, QUIZ_LENGTH);
     }
     if (bad) { logger.warn({ sundayDate, attempt, bad }, "[study-plan] rejected a saint quiz set"); continue; }
-    await db.execute(sql`
-      INSERT INTO study_saint_quizzes (sunday_date, saints, quiz, model)
-      VALUES (${sundayDate}, ${JSON.stringify(keep)}::jsonb, ${JSON.stringify(days)}::jsonb, ${STUDY_QUIZ_MODEL})
-      ON CONFLICT (sunday_date) DO UPDATE SET saints = EXCLUDED.saints, quiz = EXCLUDED.quiz,
-        model = EXCLUDED.model, created_at = NOW()`);
+    await saveAll(days);
     return true;
   }
   return false;

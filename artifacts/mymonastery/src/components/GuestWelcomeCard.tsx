@@ -12,11 +12,9 @@ import { apiRequest } from "@/lib/queryClient";
 import { hasUsedAPractice } from "@/lib/practiceOrderLearning";
 import { noteDayUsed, WELCOME_RETIRES_AFTER_DAYS } from "@/lib/daysUsed";
 import { routineStarted, inheritedRoutine, routineJustStarted } from "@/lib/routineStart";
-import { CtaArrow } from "@/components/CtaArrow";
 
 const FONT = "'Space Grotesk', sans-serif";
 const SEEN_KEY = "phoebe:guest-welcome-dismissed";
-const FROST = { backdropFilter: "blur(11.34px)", WebkitBackdropFilter: "blur(11.34px)" } as const;
 
 export function GuestWelcomeCard() {
   const [, setLocation] = useLocation();
@@ -81,56 +79,64 @@ export function GuestWelcomeCard() {
     try { localStorage.setItem(SEEN_KEY, "1"); } catch { /* private mode — hides for the session */ }
     setDismissed(true);
   };
+  /**
+   * PHOEBE ON IT, IN THE DAILY QUIZ CARD'S SHAPE (owner, 2026-12-15: "Let's
+   * have Phoebe your rhythm card for new people. Let's put the Phoebe icon on
+   * there and have it kind of look like what we're doing with the daily
+   * quiz"). PhoebeLessonCard's PhoebeCard: Phoebe standing on the card's
+   * bottom edge at the left, eyebrow, title, line and pill to her right. The
+   * ✕ stays.
+   */
   return (
     <div
-      className="relative rounded-2xl px-4 py-4 mt-3"
-      style={{ ...FROST, background: "rgba(9,26,16,0.4)", border: "1px solid rgba(46,107,64,0.38)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}
+      className="relative mt-3"
+      style={{
+        display: "flex", alignItems: "flex-end", gap: 14,
+        background: "rgba(255,255,255,0.04)", border: "1px solid rgba(143,175,150,0.22)",
+        borderRadius: 22, paddingLeft: 12, overflow: "hidden",
+      }}
     >
       <button
         type="button"
         onClick={dismiss}
         aria-label="Dismiss welcome"
         className="absolute top-2 right-2.5"
-        style={{ background: "none", border: "none", color: "rgba(143,175,150,0.7)", fontSize: 14, cursor: "pointer", padding: 6, lineHeight: 1 }}
+        style={{ background: "none", border: "none", color: "rgba(143,175,150,0.7)", fontSize: 14, cursor: "pointer", padding: 6, lineHeight: 1, zIndex: 1 }}
       >
         ✕
       </button>
-      <p className="text-[10.5px] font-semibold uppercase tracking-widest" style={{ color: "rgba(143,175,150,0.75)", fontFamily: FONT }}>
-        {hasPrayed ? "Your rhythm" : "Welcome"}
-      </p>
-      <p className="text-[16px] font-semibold mt-1" style={{ color: "#F0EDE6", fontFamily: FONT }}>
-        {hasPrayed ? "Develop a daily habit of prayer" : "Begin here"}
-      </p>
-      <p className="text-[13.5px] mt-1.5" style={{ color: "rgba(200,212,192,0.78)", fontFamily: FONT, lineHeight: 1.55 }}>
-        {/* It can say "laid out below" again, because by the time this card
-            renders there IS a rhythm below it — the five-card home returns
-            above (owner, 2026-09-28: "The bgin here needs to change too", and
-            2026-09-29: not over the categories at all). */}
-        {hasPrayed
-          ? "You've begun. Return each day and let the rhythm hold you — one practice at a time."
-          : "Phoebe carries a simple daily rhythm of prayer, laid out below. Each day it will walk you through it, one practice at a time."}
-      </p>
-      {/* "SHAPE YOUR ROUTINE" ON BOTH STATES (owner, 2026-10-04: "the home card
-          with the begin card should have a button to shape routine on the
-          first one too"). It used to ride only the second, returning card —
-          on day one the ask was simply to pray what is laid out, and pointing a
-          newcomer at the customizer first read as a settings errand. The owner
-          would rather the way in be there from the start; the card still retires
-          itself on the third day of use (WELCOME_RETIRES_AFTER_DAYS), so it is
-          only ever offered to someone who is still new. */}
-      {(
+      <img
+        src="/brand/phoebe-character-420.png"
+        alt=""
+        aria-hidden
+        width={104}
+        style={{ width: 104, height: "auto", display: "block", flexShrink: 0 }}
+      />
+      <div style={{ flex: 1, minWidth: 0, padding: "18px 28px 18px 0", textAlign: "left" }}>
+        <p style={{ margin: 0, color: "#8FAF96", fontFamily: FONT, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>
+          {hasPrayed ? "Your rhythm" : "Welcome"}
+        </p>
+        <h2 style={{ margin: "4px 0 0", color: "#F0EDE6", fontFamily: FONT, fontSize: 22, fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.2 }}>
+          {hasPrayed ? "Develop a daily habit of prayer" : "Begin here"}
+        </h2>
+        <p style={{ margin: "6px 0 0", color: "rgba(240,237,230,0.75)", fontFamily: FONT, fontSize: 14, lineHeight: 1.45 }}>
+          {hasPrayed
+            ? "You've begun. Return each day and let the rhythm hold you — one practice at a time."
+            : "Phoebe carries a simple daily rhythm of prayer, laid out below. Each day it will walk you through it, one practice at a time."}
+        </p>
+        {/* "Shape your routine" on both states (owner, 2026-10-04). */}
         <button
           type="button"
           onClick={() => setLocation("/rule-of-life")}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2"
           style={{
-            background: "rgba(46,107,64,0.55)", border: "1px solid rgba(46,107,64,0.6)",
-            color: "#F0EDE6", fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: "pointer",
+            display: "inline-block", marginTop: 14, background: "rgba(46,107,64,0.78)", border: "1px solid rgba(110,180,130,0.55)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.1)", color: "#F0EDE6", borderRadius: 999,
+            padding: "11px 20px", fontSize: 15, fontWeight: 700, fontFamily: FONT, cursor: "pointer",
           }}
         >
-          Shape your routine<CtaArrow />
+          Shape your routine
         </button>
-      )}
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
-import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
+import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, useQuizLeadsHome, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
@@ -404,6 +404,8 @@ export function HomeLearnSection() {
   const [rootRef, inView] = useInViewOnce();
   // Today's Daily Quiz, offered with Phoebe at the top of Learn (owner,
   // 2026-12-12) — see PhoebeLessonCard for when. A hook, so above the returns.
+  // Leading the home as its hero, it isn't repeated here.
+  const quizLeads = useQuizLeadsHome();
   const lesson = usePhoebeLesson();
   // THE SAINTS COURSE, a standing card under Learn (owner, 2026-12-12: "have
   // this new Saints course be under learn") — lib/saintsCourse.
@@ -476,7 +478,7 @@ export function HomeLearnSection() {
       {/* One compositing layer for the whole list, like the home's Next and
           Done lists, so every card shares one origin. */}
       <div className="space-y-3" style={{ willChange: "transform" }}>
-        {lesson && (
+        {lesson && !quizLeads && (
           <motion.div {...enterUp(1)}>
             <PhoebeLessonCard lesson={lesson} />
           </motion.div>

@@ -1,5 +1,7 @@
 import { useLocation } from "wouter";
 import { useTodaysStudyStep, quizStreak, studyHaptic, CARD_NAME } from "@/lib/studyWeek";
+import { useRhythmState } from "@/hooks/useRhythmState";
+import { EVENING_OPEN_HOUR } from "@/lib/customAnchors";
 
 const FONT = "'Space Grotesk', system-ui, sans-serif";
 const WARM = "#F0EDE6";
@@ -28,7 +30,31 @@ export function usePhoebeLesson() {
   return today;
 }
 
-export function PhoebeLessonCard({ lesson }: { lesson: NonNullable<ReturnType<typeof usePhoebeLesson>> }) {
+/**
+ * THE QUIZ LEADS THE HOME (owner, 2026-12-15: "If someone has done the
+ * morning devotion and they have their quiz, have the quiz show up as a
+ * hero" · "have the big card that shows up in the Learn be the Hero Card"
+ * · "but maybe with a similar border"). With Daily Quiz in the routine and
+ * undone, once the morning practice is kept (or there is none), and until
+ * the evening practice takes the hero at 4:30. DailyProgressBody puts it in
+ * the hero seat only when nothing else holds it; Learn drops its copy then.
+ */
+export function useQuizLeadsHome(): boolean {
+  const r = useRhythmState();
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const eveningLeads = r.eveningActive && !r.eveningDone && mins >= EVENING_OPEN_HOUR * 60 + 30;
+  return r.studyActive && !r.studyDone && (!r.morningActive || r.morningDone) && !eveningLeads;
+}
+
+/** Today's lesson card in the hero seat: the Learn card, with the hero's ring. */
+export function QuizHeroCard() {
+  const lesson = usePhoebeLesson();
+  if (!lesson) return null;
+  return <PhoebeLessonCard lesson={lesson} hero />;
+}
+
+export function PhoebeLessonCard({ lesson, hero = false }: { lesson: NonNullable<ReturnType<typeof usePhoebeLesson>>; hero?: boolean }) {
   const [, setLocation] = useLocation();
   const streak = quizStreak();
   return (
@@ -39,6 +65,7 @@ export function PhoebeLessonCard({ lesson }: { lesson: NonNullable<ReturnType<ty
       body={lesson.review ? "A review of the week." : "A short read, then four questions."}
       cta={lesson.review ? "Take the review" : "Do today's lesson"}
       onOpen={() => { studyHaptic("light"); setLocation(lesson.href); }}
+      hero={hero}
     />
   );
 }
@@ -63,7 +90,7 @@ export function SaintsCourseInviteCard() {
 }
 
 /** PhoebeHelpCard's shape: Phoebe standing on the card's bottom edge at the left, the words and a pill to her right. */
-export function PhoebeCard({ eyebrow, title, body, cta, onOpen }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void }) {
+export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void; hero?: boolean }) {
   return (
     <div
       role="button"
@@ -72,8 +99,10 @@ export function PhoebeCard({ eyebrow, title, body, cta, onOpen }: { eyebrow: str
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
       style={{
         display: "flex", alignItems: "flex-end", gap: 14, cursor: "pointer",
-        background: "rgba(255,255,255,0.04)", border: "1px solid rgba(143,175,150,0.22)",
-        borderRadius: 22, paddingLeft: 12, overflow: "hidden",
+        // As a hero: HeroCardShell's tint and its 1.5px sage ring.
+        background: hero ? "rgba(9,26,16,0.297)" : "rgba(255,255,255,0.04)",
+        border: hero ? "1.5px solid rgba(200,212,192,0.30)" : "1px solid rgba(143,175,150,0.22)",
+        borderRadius: hero ? 24 : 22, paddingLeft: 12, overflow: "hidden",
       }}
     >
       {/* Cut at the waist in the source art, so she stands on the card's edge. */}
