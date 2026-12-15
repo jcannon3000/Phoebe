@@ -226,6 +226,85 @@ export default function WayOfLoveCoursePage() {
                       const isUpNext = firstIncomplete?.key === lesson.key;
                       const quiz = quizzes ? wolQuizFor(lesson.key) : null;
                       const result = quiz ? quizResults[lesson.key] : undefined;
+                      /* TWO FULL CARDS A TALK (owner, 2026-12-15: "a full card
+                         for the episode and a full card for the quiz … we can
+                         see that the quizzes are done"). Each has its own
+                         button; a done card wears a green ring and a Done chip. */
+                      if (quiz) {
+                        const GREEN = "#5FBF7F";
+                        const doneChip = (
+                          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider" style={{ background: "rgba(95,191,127,0.18)", color: GREEN }}>
+                            <CheckCircle2 size={13} /> Done
+                          </span>
+                        );
+                        const pill = (primary: boolean) => ({ background: primary ? C.green : "rgba(240,237,230,0.08)", color: C.text, fontFamily: C.font });
+                        return (
+                          <div key={lesson.key} className="space-y-2">
+                            <div className="rounded-2xl px-4 py-4" style={frostBox(isUpNext ? C.cardHi : C.card)}>
+                              <FrostLayers border={done ? "rgba(95,191,127,0.55)" : isUpNext ? "rgba(95,191,127,0.4)" : C.border} />
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.sage }}>
+                                  Episode{ep?.durationSeconds ? ` · ${formatDuration(ep.durationSeconds)}` : ""}
+                                </p>
+                                {done ? doneChip : isUpNext ? (
+                                  <span className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider" style={{ background: "rgba(95,191,127,0.18)", color: GREEN }}>Up next</span>
+                                ) : null}
+                              </div>
+                              <p className="mt-1.5 text-lg font-semibold" style={{ color: C.text, fontFamily: C.font }}>
+                                {lesson.emoji} {lesson.practice}
+                              </p>
+                              <p className="mt-1 text-[13px] leading-[19px]" style={{ color: C.dim }}>{lesson.blurb}</p>
+                              <div className="mt-3 flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => playLesson(lesson)}
+                                  disabled={!ep?.audioUrl}
+                                  className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold disabled:opacity-40"
+                                  style={pill(true)}
+                                >
+                                  {playing ? <Pause size={15} /> : <Play size={15} />}
+                                  {playing ? "Pause" : done ? "Listen again" : "Listen"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleComplete(lesson.key)}
+                                  className="rounded-full px-3 py-2 text-[12px] font-semibold"
+                                  style={{ color: C.sage, fontFamily: C.font }}
+                                >
+                                  {done ? "Mark not heard" : "Mark heard"}
+                                </button>
+                              </div>
+                            </div>
+                            <div className="rounded-2xl px-4 py-4" style={frostBox(C.card)}>
+                              <FrostLayers border={result ? "rgba(95,191,127,0.55)" : C.border} />
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.sage }}>
+                                  Quiz · {quiz.questions.length} questions
+                                </p>
+                                {result ? doneChip : null}
+                              </div>
+                              <p className="mt-1.5 text-lg font-semibold" style={{ color: C.text, fontFamily: C.font }}>
+                                📝 {quiz.name}
+                              </p>
+                              <p className="mt-1 text-[13px] leading-[19px]" style={{ color: C.dim }}>
+                                {result
+                                  ? `${result.right} of ${result.total} right the first time.`
+                                  : "Questions on Bishop Budde's talk, best taken after you listen."}
+                              </p>
+                              <div className="mt-3">
+                                <button
+                                  type="button"
+                                  onClick={() => setLocation(`/study-quiz?wol=${lesson.key}`)}
+                                  className="inline-flex items-center rounded-full px-4 py-2 text-[13px] font-bold"
+                                  style={pill(!result)}
+                                >
+                                  {result ? "Take it again" : "Start the quiz"}<CtaArrow />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
                       return (
                         <div key={lesson.key} className="space-y-2">
                         <div
@@ -281,38 +360,6 @@ export default function WayOfLoveCoursePage() {
                             )}
                           </button>
                         </div>
-                        {quiz && (
-                          <button
-                            type="button"
-                            onClick={() => setLocation(`/study-quiz?wol=${lesson.key}`)}
-                            className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left"
-                            style={frostBox(C.card)}
-                          >
-                            <FrostLayers border={C.border} />
-                            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: "rgba(95,191,127,0.16)" }}>
-                              📝
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold" style={{ color: C.text, fontFamily: C.font }}>
-                                Quiz
-                              </span>
-                              <span className="mt-0.5 block truncate text-[12px] leading-[17px]" style={{ color: C.sage }}>
-                                {result
-                                  ? `${result.right} of ${result.total} right the first time`
-                                  : `${quiz.questions.length} questions on the talk`}
-                              </span>
-                            </span>
-                            {result ? (
-                              <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-label="Quiz taken">
-                                <CheckCircle2 size={22} style={{ color: "#5FBF7F" }} />
-                              </span>
-                            ) : (
-                              <span className="shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold" style={{ background: C.green, color: C.text, fontFamily: C.font }}>
-                                Start<CtaArrow />
-                              </span>
-                            )}
-                          </button>
-                        )}
                         </div>
                       );
                     })}

@@ -168,7 +168,7 @@ export default function StudyQuizPage() {
    * that (BibleWebViewController: phoebe-collect / phoebe-questions).
    */
   const [after, setAfter] = useState(false);
-  const { data: study } = useBibleStudy(sundayDate || null);
+  const { data: study } = useBibleStudy(wol ? null : sundayDate || null);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
   // THE SUNDAY REVIEW CLOSES ON THIS SUNDAY'S COLLECT (owner, 2026-12-13: "at
   // the end, it did the lectionary big picture questions. Maybe it should be
@@ -182,7 +182,9 @@ export default function StudyQuizPage() {
     return null;
   })();
   const closing: { eyebrow: string; title: string; body: string; cta: string; open: () => void } | null =
-    review
+    // A Way of Love quiz ends on its result — never on this week's lectionary
+    // questions (owner, 2026-12-15).
+    review || wol
       ? null
     : found
       ? {
