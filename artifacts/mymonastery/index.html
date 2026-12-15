@@ -27,12 +27,16 @@
           // A layout width 10% narrower than the screen, which WebKit then
           // scales up to fill it. (initial-scale=1.1 scaled without
           // narrowing on iPad, same as pageZoom.) Re-measured on rotation.
+          var factor = 1.1;
           var fit = function () {
             var land = window.matchMedia && window.matchMedia("(orientation: landscape)").matches;
             var w = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-            m.setAttribute("content", "width=" + Math.round(w / 1.1) + ", viewport-fit=cover");
+            m.setAttribute("content", "width=" + Math.round(w / factor) + ", viewport-fit=cover");
           };
           fit();
+          // The slideshows set their own (OfficeDisplaySheet useOfficeDisplay):
+          // iPadOS ignores every way of scaling text alone.
+          window.__phoebeViewportScale = function (f) { factor = f > 0 ? f : 1.1; fit(); };
           window.addEventListener("orientationchange", function () { setTimeout(fit, 50); });
           window.addEventListener("resize", fit);
         } catch (e) { /* no-op */ }

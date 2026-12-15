@@ -20,6 +20,7 @@ import {
   getOfficeBackdrop,
   getOfficeFont,
   getOfficeFontScale,
+  isIPad,
   getOfficePrayingMode,
   setOfficeBackdrop,
   setOfficeFont,
@@ -48,7 +49,33 @@ export function useOfficeDisplay(): { backdrop: OfficeBackdrop; fontScale: numbe
     window.addEventListener(OFFICE_DISPLAY_EVENT, sync);
     return () => window.removeEventListener(OFFICE_DISPLAY_EVENT, sync);
   }, []);
+  /**
+   * ON AN IPAD THE SLIDESHOW'S TEXT SIZE IS THE PAGE'S SCALE (owner,
+   * 2026-12-15: "on slide shows … for ipad, default the text to be 25%
+   * bigger"). iPadOS ignores -webkit-text-size-adjust, and CSS zoom leaves
+   * its glyphs unscaled (both checked on the iPad simulator), so the size
+   * goes through the viewport instead (index.html __phoebeViewportScale):
+   * the whole deck at fontScale (1.25 by default there; A−/A+ still move
+   * it, never below 1). Counted, so a reader inside a deck doesn't hand
+   * the home's 1.1 back early.
+   */
+  useEffect(() => {
+    if (!isIPad()) return;
+    ipadDecks += 1;
+    return () => {
+      ipadDecks -= 1;
+      if (ipadDecks === 0) setViewportScale(1.1);
+    };
+  }, []);
+  useEffect(() => {
+    if (isIPad()) setViewportScale(Math.max(1, display.fontScale));
+  }, [display.fontScale]);
   return display;
+}
+
+let ipadDecks = 0;
+function setViewportScale(f: number): void {
+  try { (window as unknown as { __phoebeViewportScale?: (f: number) => void }).__phoebeViewportScale?.(f); } catch { /* the web build without it */ }
 }
 
 // iOS WebKit (Safari or the Capacitor shell). CSS `zoom` is unreliable for
