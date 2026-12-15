@@ -111,7 +111,12 @@ export function predatesSeedStamp(): boolean {
 // in the morning, the study-week card ("study") joins, and the feast-day life
 // leaves — the saint days are part of the study week's own plan now, so the
 // separate card would show the same saint twice.
-const SEED_VERSION = "17";
+// v18 (owner, 2026-12-15): "switch the Henry Nouwen devotion to forward day by
+// day in the default routine." Morning Devotion · study · Forward Day by Day ·
+// Examen. An untouched device whose Nouwen word was OURS (stamps 12-17, which
+// wrote it as an explicit choice) moves to FDD; one with no word at all does
+// too; any other choice is left alone.
+const SEED_VERSION = "18";
 // Every (morning, evening) pair this seed has written historically. A device
 // sitting on one of these has an untouched seed. Add to this list, never
 // remove: the whole point is recognizing rules we ourselves wrote.
@@ -539,17 +544,29 @@ function migrateStaleSeed(): void {
        * and then the previous defaults' cards come back off so it is left with
        * one newsletter, which is the whole point of this block.
        */
-      if (chose) {
-        // Their own word; nothing here is ours to change. Both of the old
-        // defaults are still tidied below when neither is what they chose.
-        for (const old of ["cac", "fdd"] as const) {
+      /**
+       * v18 TAKES THE NOUWEN WORD BACK — where it was ours. From v12 to v17
+       * the seed and this migration wrote "nouwen" as an EXPLICIT source, so
+       * an untouched device stamped 12-17 reads as having chosen Nouwen when
+       * we chose it. Those devices follow the default to Forward Day by Day.
+       * A person who picked Nouwen themselves on an untouched rhythm can't be
+       * told apart — the same window v16 accepted for the breath; it is one
+       * tap to choose again.
+       */
+      const wordStamp = localStorage.getItem(SEED_VERSION_KEY);
+      const oursNouwen = chose === "nouwen"
+        && ["12", "13", "14", "15", "16", "17"].includes(wordStamp ?? "");
+      if (chose && !oursNouwen) {
+        // Their own word; nothing here is ours to change. The old defaults
+        // are still tidied when none is what they chose.
+        for (const old of ["cac", "fdd", "nouwen"] as const) {
           if (old !== chose) unseedCard(old);
         }
       } else {
-        setReflectionSource("nouwen");
-        setSideReflection("morning", "nouwen");
-        seedCard("nouwen");
-        unseedCard("fdd");
+        setReflectionSource("fdd");
+        setSideReflection("morning", "fdd");
+        seedCard("fdd");
+        unseedCard("nouwen");
         unseedCard("cac");
       }
       /**
@@ -777,14 +794,15 @@ export function seedGuestRule(): void {
     // Nouwen devotion is the day's word — shown in the routine as "Daily
     // Devotion" (the PUBLICATION_NAME tables).
     setSideLevel("evening", "examen");
-    setReflectionSource("nouwen");
-    setSideReflection("morning", "nouwen");
+    // v18 (owner, 2026-12-15): Forward Day by Day is the day's word again.
+    setReflectionSource("fdd");
+    setSideReflection("morning", "fdd");
     // NO EXPRESS GRATITUDE (owner, 2026-09-30, asked and answered: "Take out
     // gratitude"). It had been in every default since v4, which is why it was
     // worth asking about rather than assuming; the v12 default is the owner's
     // four and nothing else.
     setRelationalPractices([]);
-    seedCard("nouwen");
+    seedCard("fdd");
     // v16: NOT seedCobreathe. Breathing Together was the default's from v12 and
     // again from v15; the owner took it out on 2026-12-07. It is still a
     // practice people can add — it is simply not seeded.

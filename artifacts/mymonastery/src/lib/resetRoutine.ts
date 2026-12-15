@@ -46,6 +46,9 @@ const DEFAULT_HIDDEN_MODULES = [
   // (Nouwen has been since v12; hiding it here made reset ≠ default). And
   // "hagiography" IS hidden now: the study week carries the saint days.
   "hagiography",
+  // v18 (2026-12-15): Forward Day by Day is the default's word again, so
+  // Nouwen is hidden on a reset and "fdd" stays out of this list.
+  "nouwen",
 ];
 
 /** Every module a rhythm may or may not carry — what an admin-set default is
