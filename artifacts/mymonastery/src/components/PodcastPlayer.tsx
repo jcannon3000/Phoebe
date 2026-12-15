@@ -116,6 +116,12 @@ export type PlayingEpisode = {
   // so listening a Way of Love episode to its end completes that practice (and
   // finishing the series completes the course). See onEndedEv.
   courseComplete?: { courseId: string; lessonKey: string };
+  // A course lesson with a quiz: once it finishes, open the quiz's intro
+  // instead of moving on to the next episode (owner, 2026-12-15: "when the
+  // podcast episode finishes, go to the intro of the quiz"). Unlike
+  // afterEndHref this goes even from the mini player — the quiz is the
+  // lesson's next step. See onEndedEv.
+  quizHref?: string;
   // ── Segment playback (scripture readings) ──
   // Start at this offset (seconds) instead of the saved resume position — e.g.
   // tapping "Gospel" brings the episode up at the Gospel's start — and pause
@@ -1266,6 +1272,13 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
     // episode completes that practice; finishing the series completes the course).
     if (current?.courseComplete) {
       markCourseLessonComplete(current.courseComplete.courseId, current.courseComplete.lessonKey);
+    }
+    // A lesson with a quiz goes to it, ahead of the queue's next episode.
+    if (current?.quizHref) {
+      cancelAdvance();
+      setExpanded(false);
+      setLocation(current.quizHref);
+      return;
     }
     // Auto-advance through the listen-list queue if one is active.
     const nextIdx = queueIndexRef.current + 1;

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { QuizQuestion } from "@/lib/studyWeek";
 import { WOL_LESSONS } from "@/lib/wayOfLoveCourse";
 
@@ -513,4 +514,42 @@ export function wolQuizFor(key: string): { name: string; questions: QuizQuestion
   const lesson = WOL_LESSONS.find((l) => l.key === key);
   const name = lesson ? (key === "intro" ? "The Way of Love" : `To ${lesson.practice}`) : "The Way of Love";
   return { name, questions: qs };
+}
+
+/**
+ * EACH QUIZ'S OWN RESULT (owner, 2026-12-15: "each episode has 2 vertical
+ * cards. First it's the episode, and then it's the quiz"). Listening still
+ * completes the lesson (lib/courseProgress); the quiz keeps its own record,
+ * on this device, under the course prefix that logout wipes (guestSeed).
+ */
+const RESULTS_KEY = "phoebe:course:way-of-love:quiz:v1";
+const RESULTS_EVENT = "phoebe:wol-quiz";
+export type WolQuizResult = { right: number; total: number; at: string };
+
+export function readWolQuizResults(): Record<string, WolQuizResult> {
+  try {
+    const v = JSON.parse(localStorage.getItem(RESULTS_KEY) || "{}");
+    return v && typeof v === "object" ? (v as Record<string, WolQuizResult>) : {};
+  } catch { return {}; }
+}
+
+/** The latest try stands (a retake replaces it). */
+export function recordWolQuiz(key: string, right: number, total: number): void {
+  try {
+    const all = readWolQuizResults();
+    all[key] = { right, total, at: new Date().toISOString() };
+    localStorage.setItem(RESULTS_KEY, JSON.stringify(all));
+    window.dispatchEvent(new Event(RESULTS_EVENT));
+  } catch { /* private mode: the quiz still ran */ }
+}
+
+export function useWolQuizResults(): Record<string, WolQuizResult> {
+  const [r, setR] = useState(readWolQuizResults);
+  useEffect(() => {
+    const sync = () => setR(readWolQuizResults());
+    window.addEventListener(RESULTS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(RESULTS_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, []);
+  return r;
 }

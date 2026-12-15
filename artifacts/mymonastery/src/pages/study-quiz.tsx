@@ -16,9 +16,7 @@ import { useCollectSections } from "@/lib/prayerLibrary";
 import { Board } from "@/pages/admin-study-week";
 import { useQuizGroupsVisible } from "@/lib/appSettings";
 import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
-import { wolQuizFor, WOL_COURSE_PATH } from "@/lib/wayOfLoveQuiz";
-import { markComplete } from "@/lib/courseProgress";
-import { WAY_OF_LOVE } from "@/lib/wayOfLoveCourse";
+import { wolQuizFor, recordWolQuiz, WOL_COURSE_PATH } from "@/lib/wayOfLoveQuiz";
 
 function phoebeHaptic(ok: boolean): void {
   studyHaptic(ok ? "success" : "error");
@@ -147,6 +145,9 @@ export default function StudyQuizPage() {
    */
   const [queue, setQueue] = useState<number[] | null>(null);
   const [pos, setPos] = useState(0);
+  // A Way of Love quiz opens on Phoebe's intro (owner, 2026-12-15: "when the
+  // podcast episode finishes, go to the intro of the quiz").
+  const [wolBegun, setWolBegun] = useState(false);
   const [tries, setTries] = useState<Record<number, Answer[]>>({});
   const [retryIntro, setRetryIntro] = useState(false);
   const [answer, setAnswer] = useState<Answer>(null);
@@ -266,7 +267,8 @@ export default function StudyQuizPage() {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
       if (lessonSlug) markLessonDone(lessonSlug);
-      if (wolKey) markComplete(WAY_OF_LOVE.id, wolKey);
+      // Its own card on the course page; listening is what completes the lesson.
+      if (wolKey) recordWolQuiz(wolKey, right, graded);
       // A Way of Love lesson keeps no daily-quiz streak.
       if (!wol) recordQuizDay(lessonSlug ? null : week.plan);
       setStreak(quizStreak());
@@ -310,6 +312,28 @@ export default function StudyQuizPage() {
     </div>
   );
 
+  if (wol && !wolBegun) {
+    // ?intro=1 = the talk just finished in the player (PodcastPlayer quizHref).
+    const justHeard = params.get("intro") === "1";
+    const pill = (primary: boolean): React.CSSProperties => ({
+      width: "100%", padding: "16px", borderRadius: 16, fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer",
+      border: primary ? "none" : "2px solid rgba(240,237,230,0.18)",
+      background: primary ? GOOD : "transparent",
+      color: primary ? "#0B2414" : WARM,
+      boxShadow: primary ? "0 4px 0 #4E8F5A" : "none",
+    });
+    return shell(
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 12, paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
+        <PhoebeSays size="large">
+          {justHeard
+            ? `That's the end of Bishop Budde's talk, "${wol.name}." Ready for ${wol.questions.length} questions on it?`
+            : `${wol.questions.length} questions on Bishop Budde's talk, "${wol.name}." If you haven't listened yet, it's worth hearing first.`}
+        </PhoebeSays>
+        <button type="button" onClick={() => { studyHaptic("light"); setWolBegun(true); }} style={pill(true)}>Start the quiz</button>
+        <button type="button" onClick={close} style={pill(false)}>Not now</button>
+      </div>,
+    );
+  }
   if (quizLoading) {
     return shell(lessonSlug
       ? <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}><PhoebeSays>Getting your questions ready…</PhoebeSays></div>

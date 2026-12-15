@@ -9,7 +9,7 @@
 import { useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
-import { wolQuizFor } from "@/lib/wayOfLoveQuiz";
+import { wolQuizFor, useWolQuizResults } from "@/lib/wayOfLoveQuiz";
 import { CtaArrow } from "@/components/CtaArrow";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Circle, ListMusic, Pause, Play } from "lucide-react";
@@ -56,6 +56,7 @@ export default function WayOfLoveCoursePage() {
   // hold and the Diocese hasn't been asked (lib/wayOfLoveQuiz).
   const { user } = useAuth();
   const quizzes = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
+  const quizResults = useWolQuizResults();
   const { completedCount, isComplete, toggleComplete, setLast, markStarted } = useCourseProgress(WAY_OF_LOVE.id);
   const leafBg = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
 
@@ -83,6 +84,8 @@ export default function WayOfLoveCoursePage() {
     publishedAt: ep.publishedAt,
     description: ep.description,
     courseComplete: { courseId: WAY_OF_LOVE.id, lessonKey },
+    // Finishing the talk opens its quiz (the admin demo, like the button).
+    ...(quizzes && wolQuizFor(lessonKey) ? { quizHref: `/study-quiz?wol=${lessonKey}&intro=1` } : {}),
   });
 
   const playLesson = (lesson: WolLesson) => {
@@ -211,15 +214,21 @@ export default function WayOfLoveCoursePage() {
                   </div>
 
                   {/* Exact rows: FrostRing borders, whole-pixel lines, one layer for the list. */}
-                  <div className="space-y-2" style={{ willChange: "transform" }}>
+                  {/* With quizzes, each talk is a pair (owner, 2026-12-15: "2
+                      vertical cards. First it's the episode, and then it's
+                      the quiz, and then there's a little break"): 8px inside
+                      a pair, 20px between pairs. */}
+                  <div className={quizzes ? "space-y-5" : "space-y-2"} style={{ willChange: "transform" }}>
                     {unit.lessons.map((lesson) => {
                       const ep = epMap[lesson.key];
                       const done = isComplete(lesson.key);
                       const playing = !!ep && player.isCurrent(WAY_OF_LOVE.showSlug, ep.id) && player.isPlaying;
                       const isUpNext = firstIncomplete?.key === lesson.key;
+                      const quiz = quizzes ? wolQuizFor(lesson.key) : null;
+                      const result = quiz ? quizResults[lesson.key] : undefined;
                       return (
+                        <div key={lesson.key} className="space-y-2">
                         <div
-                          key={lesson.key}
                           className="flex items-center gap-3 rounded-2xl px-3 py-3"
                           style={frostBox(isUpNext ? C.cardHi : C.card)}
                         >
@@ -257,16 +266,6 @@ export default function WayOfLoveCoursePage() {
                                 {formatDuration(ep.durationSeconds)}
                               </p>
                             ) : null}
-                            {quizzes && wolQuizFor(lesson.key) && (
-                              <button
-                                type="button"
-                                onClick={() => setLocation(`/study-quiz?wol=${lesson.key}`)}
-                                className="mt-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
-                                style={{ background: "rgba(95,191,127,0.18)", color: "#CFEFD3", fontFamily: C.font }}
-                              >
-                                Take the quiz<CtaArrow />
-                              </button>
-                            )}
                           </div>
 
                           {/* Mark complete */}
@@ -281,6 +280,39 @@ export default function WayOfLoveCoursePage() {
                               <Circle size={22} style={{ color: "rgba(143,175,150,0.45)" }} />
                             )}
                           </button>
+                        </div>
+                        {quiz && (
+                          <button
+                            type="button"
+                            onClick={() => setLocation(`/study-quiz?wol=${lesson.key}`)}
+                            className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left"
+                            style={frostBox(C.card)}
+                          >
+                            <FrostLayers border={C.border} />
+                            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: "rgba(95,191,127,0.16)" }}>
+                              📝
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold" style={{ color: C.text, fontFamily: C.font }}>
+                                Quiz
+                              </span>
+                              <span className="mt-0.5 block truncate text-[12px] leading-[17px]" style={{ color: C.sage }}>
+                                {result
+                                  ? `${result.right} of ${result.total} right the first time`
+                                  : `${quiz.questions.length} questions on the talk`}
+                              </span>
+                            </span>
+                            {result ? (
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-label="Quiz taken">
+                                <CheckCircle2 size={22} style={{ color: "#5FBF7F" }} />
+                              </span>
+                            ) : (
+                              <span className="shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-bold" style={{ background: C.green, color: C.text, fontFamily: C.font }}>
+                                Start<CtaArrow />
+                              </span>
+                            )}
+                          </button>
+                        )}
                         </div>
                       );
                     })}
