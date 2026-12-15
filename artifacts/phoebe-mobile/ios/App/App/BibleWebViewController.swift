@@ -39,6 +39,8 @@ private enum PhoebeBrowserColor {
     /// transparent and we supply the background ourselves, so the chrome must
     /// come from here rather than from a page that no longer has one.
     static let deck = UIColor(red: 10/255, green: 26/255, blue: 16/255, alpha: 1)
+    /// The top of a quiz reading's wash, and its header bar (#1E462C).
+    static let quizGround = UIColor(red: 30/255, green: 70/255, blue: 44/255, alpha: 1)
     static let text = UIColor(red: 0.941, green: 0.929, blue: 0.902, alpha: 1)  // #F0EDE6
     static let tint = UIColor(red: 0.659, green: 0.773, blue: 0.627, alpha: 1)  // #A8C5A0
 }
@@ -2810,7 +2812,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             washLayer.startPoint = CGPoint(x: 0.5, y: 0)
             washLayer.endPoint = CGPoint(x: 0.5, y: 1)
             washLayer.colors = [
-                UIColor(red: 30/255, green: 70/255, blue: 44/255, alpha: 1).cgColor,
+                PhoebeBrowserColor.quizGround.cgColor,
                 UIColor(red: 22/255, green: 54/255, blue: 34/255, alpha: 1).cgColor,
                 UIColor(red: 16/255, green: 42/255, blue: 26/255, alpha: 1).cgColor,
             ]
@@ -3239,8 +3241,10 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          */
         let readerOwnsGround = readerViewOn
             && Self.isReaderPage(webView?.url ?? url)
+        // A quiz reading's bar is its wash's own top green (owner, 2026-12-15:
+        // "The header too"), so the header and the page read as one ground.
         let bar: UIColor = readerOwnsGround
-            ? PhoebeBrowserColor.deck
+            ? (isQuizReading ? PhoebeBrowserColor.quizGround : PhoebeBrowserColor.deck)
             : (statusStrip ?? (isLight ? .white : .black))
         let barIsLight = Self.isLightColor(bar)
         let text: UIColor = barIsLight ? .black : PhoebeBrowserColor.text
@@ -3300,7 +3304,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          * The probe is still right for Standard view, where the site's own
          * design should own the frame.
          */
-        let ground = readerOwnsGround ? PhoebeBrowserColor.deck : bar
+        let ground = readerOwnsGround ? (isQuizReading ? PhoebeBrowserColor.quizGround : PhoebeBrowserColor.deck) : bar
         view.backgroundColor = ground
         navigationController?.view.backgroundColor = ground
         // The page's own body, behind the web view — not the bar's band, or a
