@@ -102,6 +102,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     var officeChrome = false
     /** The office's own title pill text — "Morning Prayer" — for the top bar. */
     var officeTitleText: String?
+    /// A Daily Quiz or Saints course reading: painted on the quiz's own ground.
+    private var isQuizReading: Bool { officeTitleText == "Daily Quiz" || officeTitleText == "Saints of the Church" }
     /** "N of M" — mirrors the office's own bottom-pill progress label. */
     var officeSlideLabel: String?
     /** The office's own section label ("LESSON", "CANTICLE", …). */
@@ -1095,7 +1097,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         'html.phoebe-saint .pray-container p,html.phoebe-saint .pray-container li,html.phoebe-saint .pray-container .bio{font-size:20px!important;line-height:1.72!important;',
         'color:#F0EDE6!important;margin:0 0 1.15em!important;}',
         'html.phoebe-saint .pray-container ldf-liturgical-document,html.phoebe-saint .pray-container ldf-liturgical-document *{color:#F0EDE6!important;',
-        'font-family:Georgia,"Times New Roman",serif!important;font-size:21px!important;line-height:1.6!important;}',
+        /* Space Grotesk, the app's own face (owner, 2026-12-15: "make sure
+           the collect font is space grotesk"); it was Georgia. */
+        'font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif!important;font-size:21px!important;line-height:1.6!important;}',
         'html.phoebe-saint .pray-container hr{border:0!important;border-top:1px solid rgba(200,212,192,0.18)!important;margin:18px 0!important;}',
         /* Collect only — the life goes, and with it the rule that divided it
            from the prayer. The second rule, above the copyright, stays. */
@@ -2785,6 +2789,27 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             UIColor(red: 10/255, green: 26/255, blue: 16/255, alpha: 0.90).cgColor,
         ]
         washLayer.locations = [0, 0.55, 1]
+        /**
+         * THE QUIZ'S OWN GROUND for a Daily Quiz or Saints course reading
+         * (owner, 2026-12-15: "can we have the color of the reader a little
+         * lighter, or even a similar background to the rest of the quiz").
+         * The quiz pages' radial-gradient(120% 80% at 50% 0%, #163a24 0%,
+         * #091A10 60%), value for value, and no leaf: the reading looks like
+         * the slide before it. Every other reader keeps the leaf and the wash.
+         */
+        if isQuizReading {
+            backdrop.isHidden = true
+            backdrop.alpha = 0
+            washLayer.type = .radial
+            washLayer.startPoint = CGPoint(x: 0.5, y: 0)
+            washLayer.endPoint = CGPoint(x: 1.7, y: 0.8)
+            washLayer.colors = [
+                UIColor(red: 22/255, green: 58/255, blue: 36/255, alpha: 1).cgColor,
+                UIColor(red: 9/255, green: 26/255, blue: 16/255, alpha: 1).cgColor,
+                UIColor(red: 9/255, green: 26/255, blue: 16/255, alpha: 1).cgColor,
+            ]
+            washLayer.locations = [0, 0.6, 1]
+        }
         wash.layer.addSublayer(washLayer)
         readerBackdrop = backdrop
         readerWash = wash
@@ -2961,7 +2986,14 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // never fire again — the veil would sit until the ceiling. Reveal on
         // the floor instead.
         if !webView.isLoading {
-            hideVeil()
+            // Through the reader's own readiness, not straight away (owner,
+            // 2026-12-15: "there is still a little flash load on the bring up
+            // the first life" · "make sure it is loaded in the background and
+            // that it doesnt flash"). A warmed page has loaded, but the reader
+            // may not have restyled it yet; lifting at once showed it a beat
+            // early. hideVeilWhenReaderReady lifts as soon as it has (and
+            // straight away off reader hosts).
+            hideVeilWhenReaderReady()
             // …and the two things didFinish would have done. A warmed view has
             // ALREADY finished, so that delegate call is never coming — which
             // is why a preloaded page (Visio Divina preloads its essay) opened
@@ -4074,7 +4106,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     /** The backdrop belongs to reader mode only — Standard shows the site's
      *  own ground, which is what "standard" means. */
     private func syncReaderBackdrop() {
-        readerBackdrop?.isHidden = !readerViewOn
+        readerBackdrop?.isHidden = !readerViewOn || isQuizReading
         readerWash?.isHidden = !readerViewOn
     }
 

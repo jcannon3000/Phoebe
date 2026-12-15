@@ -71,7 +71,7 @@ export function daysToSunday(sundayDate: string, now = new Date()): number {
 
 export type Submission = { q: number; tries: unknown[] };
 export type ScoreResult =
-  | { ok: true; earned: number; weekPoints: number; perfectBonus: number; streakBonus: number; streak: number }
+  | { ok: true; earned: number; weekPoints: number; perfectBonus: number; streakBonus: number; streak: number; retake: boolean }
   | { ok: false; error: "not_this_week" | "no_such_quiz" | "not_open_yet" | "bad_answers" };
 
 /**
@@ -130,6 +130,25 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
   if (!Array.isArray(answers) || answers.length > questions.length * 2) return { ok: false, error: "bad_answers" };
 
   await ensureTable();
+  /**
+   * WHAT THIS TIME EARNED, NOT THE QUIZ'S TOTAL (owner, 2026-12-15: "i got a
+   * question wrong the first time and then went back and got it right and it
+   * gave me 10 points for a perfect quiz"). A quiz taken again keeps its
+   * first time's points (below), so the closing slide used to show that first
+   * time's total and its stored perfect bonus. It now gets the difference
+   * this submission made, and only the bonuses awarded by it.
+   */
+  const sumStep = async (): Promise<number> => {
+    const s = await db.execute(sql`
+      SELECT COALESCE(SUM(points), 0)::int AS n FROM study_quiz_points
+      WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey}`);
+    return Number((s.rows as Array<{ n: number }>)[0]?.n ?? 0);
+  };
+  const beforeRows = await db.execute(sql`
+    SELECT COUNT(*)::int AS n FROM study_quiz_points
+    WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey} AND q_index >= 0`);
+  const retake = Number((beforeRows.rows as Array<{ n: number }>)[0]?.n ?? 0) > 0;
+  const before = await sumStep();
   const seen = new Set<number>();
   for (const a of answers) {
     const qi = Number(a?.q);
@@ -149,12 +168,11 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
   }
   const { perfectBonus, streakBonus, streak } = await awardBonuses(userId, sundayDate, stepKey, questions.length);
   const r = await db.execute(sql`
-    SELECT
-      COALESCE(SUM(points), 0)::int AS week,
-      COALESCE(SUM(points) FILTER (WHERE step_key = ${stepKey}), 0)::int AS step
+    SELECT COALESCE(SUM(points), 0)::int AS week
     FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key NOT LIKE 'course-%'`);
-  const row = (r.rows as Array<{ week: number; step: number }>)[0];
-  return { ok: true, earned: Number(row?.step ?? 0), weekPoints: Number(row?.week ?? 0), perfectBonus, streakBonus, streak };
+  const row = (r.rows as Array<{ week: number }>)[0];
+  const earned = Math.max(0, (await sumStep()) - before);
+  return { ok: true, earned, weekPoints: Number(row?.week ?? 0), perfectBonus, streakBonus, streak, retake };
 }
 
 /**
@@ -173,13 +191,16 @@ export const STREAK_BONUS = 3;
 export const STREAK_DAYS = 5;
 
 async function awardBonuses(userId: number, sundayDate: string, stepKey: string, count: number): Promise<{ perfectBonus: number; streakBonus: number; streak: number }> {
+  let perfectNow = 0;
+  let streakNow = 0;
   const perfect = await db.execute(sql`
     SELECT COUNT(*) FILTER (WHERE points = 2)::int AS twos FROM study_quiz_points
     WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey} AND q_index >= 0`);
   if (Number((perfect.rows as Array<{ twos: number }>)[0]?.twos ?? 0) >= count) {
-    await db.execute(sql`
+    const ins = await db.execute(sql`
       INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
-      VALUES (${userId}, ${sundayDate}, ${stepKey}, -1, ${PERFECT_BONUS}) ON CONFLICT DO NOTHING`);
+      VALUES (${userId}, ${sundayDate}, ${stepKey}, -1, ${PERFECT_BONUS}) ON CONFLICT DO NOTHING RETURNING 1`);
+    if ((ins.rows as unknown[]).length) perfectNow = PERFECT_BONUS;
   }
   const streak = await quizStreakDays(userId);
   if (streak >= STREAK_DAYS) {
@@ -188,18 +209,14 @@ async function awardBonuses(userId: number, sundayDate: string, stepKey: string,
       SELECT 1 FROM study_quiz_points WHERE user_id = ${userId} AND q_index = -2
         AND to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD') = ${today} LIMIT 1`);
     if (!(had.rows as unknown[]).length) {
-      await db.execute(sql`
+      const ins = await db.execute(sql`
         INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
-        VALUES (${userId}, ${sundayDate}, ${stepKey}, -2, ${STREAK_BONUS}) ON CONFLICT DO NOTHING`);
+        VALUES (${userId}, ${sundayDate}, ${stepKey}, -2, ${STREAK_BONUS}) ON CONFLICT DO NOTHING RETURNING 1`);
+      if ((ins.rows as unknown[]).length) streakNow = STREAK_BONUS;
     }
   }
-  const b = await db.execute(sql`
-    SELECT
-      COALESCE(SUM(points) FILTER (WHERE q_index = -1), 0)::int AS perfect,
-      COALESCE(SUM(points) FILTER (WHERE q_index = -2), 0)::int AS streak
-    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey}`);
-  const row = (b.rows as Array<{ perfect: number; streak: number }>)[0];
-  return { perfectBonus: Number(row?.perfect ?? 0), streakBonus: Number(row?.streak ?? 0), streak };
+  // Only what THIS submission awarded: a bonus already held isn't news.
+  return { perfectBonus: perfectNow, streakBonus: streakNow, streak };
 }
 
 function nyYmd(d: Date): string {

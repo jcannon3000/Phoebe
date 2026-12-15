@@ -134,7 +134,7 @@ export default function StudyQuizPage() {
   const [answer, setAnswer] = useState<Answer>(null);
   const [checked, setChecked] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [score, setScore] = useState<{ earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number } | null>(null);
+  const [score, setScore] = useState<{ earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean } | null>(null);
   const boardVisible = useQuizGroupsVisible();
   const [endPage, setEndPage] = useState(0);
   // The groups' boards for the third closing slide — fetched once finished.
@@ -231,9 +231,9 @@ export default function StudyQuizPage() {
       const q = questions[Number(n)];
       return { q: Number(n), tries: t.map((a) => (q?.type === "choice" && typeof a === "number" ? (q.options[a] ?? a) : a)) };
     });
-    apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
+    apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
       .then((r) => {
-        if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak });
+        if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak, retake: r.retake });
         void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
       })
       .catch(() => { /* points are a bonus; the day is still kept on the device */ });
@@ -370,6 +370,13 @@ export default function StudyQuizPage() {
               <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "14px 0 0", letterSpacing: "-0.02em" }}>
                 +{score?.earned ?? localPoints}<span style={{ color: SAGE, fontWeight: 600, fontSize: 30 }}> points</span>
               </div>
+            )}
+            {/* TAKEN BEFORE: its first time's points stand (owner, 2026-12-15:
+                a retake showed the first time's total as a perfect quiz). */}
+            {!lessonSlug && score?.retake && (
+              <p style={{ fontSize: 14, color: SAGE, margin: "6px 0 0", maxWidth: 320, lineHeight: 1.45 }}>
+                You'd taken this quiz before. Its points come from your first time{score.earned > 0 ? ", plus a point for each one you've now got" : ""}.
+              </p>
             )}
             {/* THE BONUSES (owner, 2026-12-12) — lib/studyScores awardBonuses. */}
             {!!score?.perfectBonus && (

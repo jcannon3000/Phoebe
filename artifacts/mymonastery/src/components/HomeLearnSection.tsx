@@ -268,7 +268,10 @@ export function HomeLearnSection() {
       emoji: "\u{1F49A}", // 💚
       title: WAY_OF_LOVE.title,
       // Text only — no lesson emoji on the course cards (owner).
-      nextLabel: nextLesson ? nextLesson.practice : "",
+      // The first episode reads as the course's own name on the card (owner,
+      // 2026-12-15: "when its on the first card as the first episode instead
+      // of 'Introduction' Have it say 'The Way of Love with Bishop Budde'").
+      nextLabel: !nextLesson ? "" : nextLesson.key === WOL_LESSONS[0]?.key ? WAY_OF_LOVE.title : nextLesson.practice,
       href: "/way-of-love-course",
       // The current lessons only, for the same reason as the video courses.
       done: WOL_LESSONS.filter((l) => wol.completed.has(l.key)).length,

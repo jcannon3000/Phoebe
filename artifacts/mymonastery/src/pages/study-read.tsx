@@ -133,7 +133,12 @@ export default function StudyReadPage() {
     if (t !== iRef.current) studyHaptic("light");
     if (isNative && slides[t]?.kind !== "intro") {
       if (uncover.current) { window.clearTimeout(uncover.current); uncover.current = null; }
-      setCovering(true);
+      // A beat AFTER the reader is up, not with the tap (owner, 2026-12-15:
+      // "there is still a little flash load on the bring up the first life").
+      // Put up at once, the splash painted for a frame before the reader slid
+      // in over it — slide, leaf, reading. The reader's own veil covers the
+      // load; this cover only has to be there by the time it closes.
+      window.setTimeout(() => setCovering(true), 700);
     }
     setI(t);
     openFor(t);

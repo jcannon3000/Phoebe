@@ -23,6 +23,15 @@ import WebKit
 
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
+        // A LITTLE LARGER ON IPAD (owner, 2026-12-15: "increase the size of
+        // everything on ipad by like 10%, like the scale"). WebKit's own page
+        // zoom — Safari's aA zoom — which scales type and layout together and
+        // reflows. NOT CSS zoom, which leaves glyphs unscaled in WebKit
+        // (reference_ios_text_scaling). The reader stays at 1.0 on purpose
+        // (see BibleWebViewController.makeWebView).
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            webView?.pageZoom = 1.1
+        }
         // PhoebeWidget is dead-stripped — nothing in Swift
         // references the class, so it never appeared in window.Capacitor.Plugins
         // and updateWidget() silently no-op'd (optional chaining). The Home
