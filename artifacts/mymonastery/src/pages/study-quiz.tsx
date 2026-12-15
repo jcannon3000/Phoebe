@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -114,9 +114,18 @@ export default function StudyQuizPage() {
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
   useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
 
-  const questions: QuizQuestion[] = lessonSlug
+  const liveQuestions: QuizQuestion[] = lessonSlug
     ? (lessonQuiz.data?.questions ?? []).filter((x) => x.type !== "reflect")
     : review ? reviewQuestions(week) : questionsFor(week, step);
+  /**
+   * THE SET SHOWN STAYS THE SET (audit, 2026-12-15). The week refetches on
+   * focus and after a minute, and the Sunday Review's own questions can be
+   * written meanwhile, which swapped the questions mid-quiz. Held from the
+   * first render that has them; the server is told which review set it was.
+   */
+  const shown = useRef<{ qs: QuizQuestion[]; ownReview: boolean } | null>(null);
+  if (!shown.current && liveQuestions.length) shown.current = { qs: liveQuestions, ownReview: !!week.review?.length };
+  const questions: QuizQuestion[] = shown.current?.qs ?? liveQuestions;
   const weekDone = useStudyStepsDone(sundayDate || null);
   const quizDays = (week.plan?.days ?? []).filter((d) => dayInfo(sundayDate, d).hasQuiz);
 
@@ -231,7 +240,12 @@ export default function StudyQuizPage() {
       const q = questions[Number(n)];
       return { q: Number(n), tries: t.map((a) => (q?.type === "choice" && typeof a === "number" ? (q.options[a] ?? a) : a)) };
     });
-    apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean }>("POST", "/api/study-quiz/answers", { date: sundayDate, stepKey: step.key, answers })
+    apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean }>("POST", "/api/study-quiz/answers", {
+      date: sundayDate, stepKey: step.key, answers,
+      // WHICH REVIEW WAS ASKED (audit, 2026-12-15): its own questions can be
+      // written while the page is open; the server grades the set shown.
+      ...(review ? { reviewSet: shown.current?.ownReview ? "own" : "days" } : {}),
+    })
       .then((r) => {
         if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak, retake: r.retake });
         void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });

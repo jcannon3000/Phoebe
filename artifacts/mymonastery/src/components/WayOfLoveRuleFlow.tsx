@@ -14,6 +14,7 @@
  * the Daily progress "Customize" pill and returns there when done.
  */
 
+import { useAndrewsVisible } from "@/lib/appSettings";
 import { turnOffRoutine, NO_ROUTINE_MODE } from "@/lib/routineStart";
 import { finderSkipped, FINDER_FOR_EVERYONE } from "@/lib/finderEntry";
 import { PhoebeHelpCard } from "@/components/PhoebeHelpCard";
@@ -1602,6 +1603,7 @@ export default function WayOfLoveRuleFlow({
     // reflection row writes.
     payg: homeCardOn(seedLayout(user), "payg"),
   }));
+  const andrewsVisible = useAndrewsVisible();
   const toggleContemplative = (k: "cobreathe" | "audio" | "examen" | "walk" | "visio" | "icons" | "taize" | "andrews" | "spirituals" | "compline" | "noonday" | "study" | "reading" | "lectio" | "rosary" | "payg") => {
     touchedRef.current = true;
     setContemplative((c) => ({ ...c, [k]: !c[k] }));
@@ -6684,6 +6686,17 @@ export default function WayOfLoveRuleFlow({
               admin-only row (useAndrewsVisible); nothing offers it now. Its
               key, state and both onKeys copies stay, so a rhythm that already
               carries it still loads and useRhythmState still gates the card. */}
+          {/* …AND BACK IN (owner, 2026-12-15: "Make sure that people can
+              subscribe to the commentaries in their routine customizer that
+              would show up in the routine once a week, like we did before").
+              Same row, same practice key; the card is weekly — it waits until
+              read, then goes quiet until the next commentary. */}
+          {andrewsVisible && choiceRow(
+            contemplative.andrews,
+            `📰 ${t("wol_rule.learn_andrews_yale", { defaultValue: "Yale Divinity Commentary" })}`,
+            t("wol_rule.learn_andrews_weekly_sub", { defaultValue: "Dr. Andrew McGowan on Sunday's readings, once a week — it waits until you read it." }),
+            () => toggleContemplative("andrews"),
+          )}
           {!prescribe && weeklySources.map((w) => choiceRow(
             w.subscribed,
             `${w.emoji || "📰"} ${w.title}`,

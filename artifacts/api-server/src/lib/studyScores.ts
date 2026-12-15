@@ -99,7 +99,7 @@ export function reviewQuestions(plan: StudyPlan, saintDays: Record<string, QuizQ
 }
 
 /** Grade a finished quiz and keep its points. */
-export async function recordQuiz(userId: number, sundayDate: string, stepKey: string, answers: Submission[]): Promise<ScoreResult> {
+export async function recordQuiz(userId: number, sundayDate: string, stepKey: string, answers: Submission[], reviewSet?: "own" | "days"): Promise<ScoreResult> {
   const review = stepKey === REVIEW_KEY;
   // The review belongs to the Sunday it ends: open that day only.
   if (review ? daysToSunday(sundayDate) !== 0 : sundayDate !== comingSundayYmd()) return { ok: false, error: "not_this_week" };
@@ -108,7 +108,10 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
   let questions: QuizQuestion[] = [];
   if (review) {
     // Its own questions when written (lib/studyReview), else one from each day.
-    const own = await storedReviewQuiz(sundayDate).catch(() => null);
+    // The set the app SHOWED (audit, 2026-12-15): the review's own questions
+    // can be written while the page is open, and grading the answers to one
+    // day-by-day set against the new one marked them all wrong.
+    const own = reviewSet === "days" ? null : await storedReviewQuiz(sundayDate).catch(() => null);
     if (own) questions = own;
     else {
       const quiz = await storedStudyQuiz(sundayDate);

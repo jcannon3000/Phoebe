@@ -72,7 +72,8 @@ router.post(
     const stepKey = String(req.body?.stepKey ?? "");
     if (!YMD.test(date) || !/^[a-z0-9-]{1,40}$/.test(stepKey)) { res.status(400).json({ error: "bad_request" }); return; }
     try {
-      const r = await recordQuiz(user.id, date, stepKey, (req.body?.answers ?? []) as Submission[]);
+      const set = req.body?.reviewSet === "days" ? "days" : req.body?.reviewSet === "own" ? "own" : undefined;
+      const r = await recordQuiz(user.id, date, stepKey, (req.body?.answers ?? []) as Submission[], set);
       if (!r.ok) { res.status(409).json(r); return; }
       res.json(r);
     } catch (err) {

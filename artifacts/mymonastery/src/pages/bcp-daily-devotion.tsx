@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getOfficeBackdrop, officeVeilBg } from "@/lib/officeDisplay";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Layout } from "@/components/layout";
@@ -19,7 +20,19 @@ import { CtaArrow } from "@/components/CtaArrow";
 export default function BcpDailyDevotionPage() {
   const { user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
-  const [showMode, setShowMode] = useState<LiturgyMode | null>(null);
+  /**
+   * READ ?mode= BEFORE THE FIRST PAINT (owner, 2026-12-15: "when i clicked
+   * morning devotion it went to a menu it flashed then went to the morning
+   * devotion title page"). It was read in an effect, so the first frame was
+   * this page's old cards menu; now the devotion is there from the start.
+   */
+  const initialMode = (() => {
+    try {
+      const m = new URLSearchParams(window.location.search).get("mode");
+      return m === "morning-devotion" || m === "early-evening-devotion" ? (m as LiturgyMode) : null;
+    } catch { return null; }
+  })();
+  const [showMode, setShowMode] = useState<LiturgyMode | null>(initialMode);
   // True when the viewer was opened by an explicit pick — either a tap
   // on one of the cards below, or a deep link that carried ?picked=1
   // (the prayer chooser sets it). The viewer uses this to drop the
@@ -27,7 +40,9 @@ export default function BcpDailyDevotionPage() {
   // re-offering "Community Intercessions / Full Office" is noise.
   // A bare ?mode= deep link (e.g. the dashboard's direct "Pray" tap)
   // leaves this false so those routes still surface.
-  const [cameFromPicker, setCameFromPicker] = useState(false);
+  const [cameFromPicker, setCameFromPicker] = useState(() => {
+    try { return !!initialMode && new URLSearchParams(window.location.search).get("picked") === "1"; } catch { return false; }
+  });
 
   useEffect(() => {
     /**
@@ -106,11 +121,15 @@ export default function BcpDailyDevotionPage() {
    * always rendered with no user at all — the prayer book is bundled and the
    * endpoints behind it are public. Only the honest wait remains.
    */
-  if (isOnline() && isLoading) return null;
+  if (isOnline() && isLoading && !showMode) return null;
 
   if (showMode === "morning-devotion" || showMode === "early-evening-devotion") {
     return <OfficeViewer mode={showMode} cameFromPicker={cameFromPicker} onBack={() => { setShowMode(null); setLocation("/dashboard"); }} />;
   }
+
+  // No devotion asked for: this page is on its way to the Daily Office picker
+  // (above) or home (onBack). Its old cards menu never paints in between.
+  if (!showMode) return <div style={{ minHeight: "var(--app-dvh)", background: officeVeilBg(getOfficeBackdrop()) }} />;
 
   // Highlight the time-appropriate card. Same threshold as the Daily
   // Office picker — anything before 14:00 reads as morning, anything

@@ -193,7 +193,18 @@ export function getOfficeFontScale(): number {
     const n = parseFloat(localStorage.getItem(FONT_KEY) ?? "");
     if (Number.isFinite(n) && n >= 0.7 && n <= 1.6) return n;
   } catch { /* private mode */ }
-  return 1;
+  // 25% LARGER ON AN IPAD (owner, 2026-12-15: "on slide shows like the one
+  // i have up, for ipad, default the text to be 25% bigger"). Only the
+  // default: a size someone picks with A− / A+ is theirs.
+  return isIPad() ? 1.25 : 1;
+}
+
+/** An iPad, including iPadOS reporting itself as a Mac (desktop-class browsing). */
+export function isIPad(): boolean {
+  try {
+    if (/iPad/.test(navigator.userAgent)) return true;
+    return navigator.platform === "MacIntel" && (navigator.maxTouchPoints ?? 0) > 1;
+  } catch { return false; }
 }
 
 export function setOfficeFontScale(scale: number): void {
