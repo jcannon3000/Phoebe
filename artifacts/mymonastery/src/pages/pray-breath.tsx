@@ -10,7 +10,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useKeepAwake } from "@/hooks/useKeepAwake";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { enqueueSession } from "@/lib/sessionOutbox";
-import { PhoebeRise } from "@/components/PhoebeRise";
 import { recordBreath } from "@/lib/breathRecord";
 
 // ── BETA "Pray the breath" ──────────────────────────────────────────────────
@@ -174,7 +173,6 @@ export default function PrayBreathPage() {
 
   return (
     <Layout bgPhoto={introBgPhoto}>
-      <PhoebeRise />
       <div style={{ position: "relative", isolation: "isolate", display: "flex", flexDirection: "column", minHeight: "var(--app-dvh)" }}>
         <div className="max-w-xl mx-auto w-full flex flex-col flex-1 justify-start">
           <div className="flex flex-col items-center text-center pt-8">

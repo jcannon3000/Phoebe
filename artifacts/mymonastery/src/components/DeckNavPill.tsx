@@ -21,7 +21,6 @@
  * the shape around it changed.
  */
 import type { CSSProperties, ReactNode } from "react";
-import { PhoebeRise } from "@/components/PhoebeRise";
 
 const WARM = "#F0EDE6";
 const FAINT = "rgba(143,175,150,0.55)";
@@ -47,7 +46,7 @@ export type DeckNavPillProps = {
   };
   /** One quiet line above the pill (e.g. "Pause before continuing"). */
   hint?: string | null;
-  /** Is this the deck's intro slide? Phoebe stands above the pill on it. Defaults to the counter reading "1 of N". */
+  /** Is this the deck's intro slide? (Phoebe used to rise above the pill on it; removed 2026-12-15.) */
   intro?: boolean;
   /** Extra lift when something else (a player bar) sits under the pill. */
   bottomOffsetPx?: number;
@@ -65,7 +64,6 @@ export default function DeckNavPill({ label, back, primary, hint, intro, bottomO
         @keyframes deck-cta-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .deck-cta-rise { animation: deck-cta-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
       `}</style>
-      <PhoebeRise show={intro ?? /^\s*1\s+of\b/i.test(label)} />
       <nav
         aria-label="Slide navigation"
         style={{

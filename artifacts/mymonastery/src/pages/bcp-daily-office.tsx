@@ -85,7 +85,6 @@ import { PointedLine } from "@/components/PointedLine";
 import { useDeckBackGuard } from "@/hooks/useDeckBackGuard";
 import { DeckAnnouncer } from "@/components/DeckAnnouncer";
 import { CtaArrow } from "@/components/CtaArrow";
-import { PhoebeRise } from "@/components/PhoebeRise";
 import { CobreatheGlobe } from "@/components/CobreatheGlobe";
 
 // ── Daily Office viewer ─────────────────────────────────────────────────────
@@ -5411,7 +5410,6 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
       </main>
 
       {/* Bottom nav pill — Back · section · Next/Done. Mirrors Lectio. */}
-      <PhoebeRise show={slideIdx === 0 && minLoadDone} />
       <nav
         aria-label="Slide navigation"
         style={{

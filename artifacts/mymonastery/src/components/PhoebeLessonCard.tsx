@@ -90,12 +90,6 @@ export function SaintsCourseInviteCard() {
 }
 
 /** PhoebeHelpCard's shape: Phoebe standing on the card's bottom edge at the left, the words and a pill to her right. */
-/**
- * NO FIGURE ON THESE (owner, 2026-12-15: "take out phoebe at the bottom if
- * phoebe is at the top", then "actually just take those bottom phoebes out
- * everywhere"). Phoebe stands on the welcome card at the top and speaks in
- * the decks; the Learn cards are words and a pill.
- */
 export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void; hero?: boolean }) {
   return (
     <div
@@ -104,13 +98,21 @@ export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false }: 
       onClick={onOpen}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
       style={{
-        display: "flex", alignItems: "center", gap: 14, cursor: "pointer",
+        display: "flex", alignItems: "flex-end", gap: 14, cursor: "pointer",
         // As a hero: HeroCardShell's tint and its 1.5px sage ring.
         background: hero ? "rgba(9,26,16,0.297)" : "rgba(255,255,255,0.04)",
         border: hero ? "1.5px solid rgba(200,212,192,0.30)" : "1px solid rgba(143,175,150,0.22)",
-        borderRadius: hero ? 24 : 22, paddingLeft: 20, overflow: "hidden",
+        borderRadius: hero ? 24 : 22, paddingLeft: 12, overflow: "hidden",
       }}
     >
+      {/* Cut at the waist in the source art, so she stands on the card's edge. */}
+      <img
+        src="/brand/phoebe-character-420.png"
+        alt=""
+        aria-hidden
+        width={104}
+        style={{ width: 104, height: "auto", display: "block", flexShrink: 0 }}
+      />
       <div style={{ flex: 1, minWidth: 0, padding: "18px 16px 18px 0", textAlign: "left" }}>
         <p style={{ margin: 0, color: SAGE, fontFamily: FONT, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>
           {eyebrow}
