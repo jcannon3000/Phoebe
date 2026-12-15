@@ -138,9 +138,14 @@ export default function StudyReadPage() {
    */
   const [covering, setCovering] = useState(false);
   const uncover = useRef<number | null>(null);
+  // The reader is up (audit, 2026-12-15): the delayed cover below goes up
+  // only while it still is, or a reader closed inside 700ms left the cover
+  // standing with nothing to take it down.
+  const readerUp = useRef(false);
   const isNative = typeof window !== "undefined" && !!(window as unknown as { PhoebeNative?: { openInAppBrowser?: unknown } }).PhoebeNative?.openInAppBrowser;
   useEffect(() => {
     const onClosed = () => {
+      readerUp.current = false;
       if (uncover.current) window.clearTimeout(uncover.current);
       uncover.current = window.setTimeout(() => setCovering(false), 450);
     };
@@ -159,7 +164,8 @@ export default function StudyReadPage() {
       // Put up at once, the splash painted for a frame before the reader slid
       // in over it — slide, leaf, reading. The reader's own veil covers the
       // load; this cover only has to be there by the time it closes.
-      window.setTimeout(() => setCovering(true), 700);
+      readerUp.current = true;
+      window.setTimeout(() => { if (readerUp.current) setCovering(true); }, 700);
     }
     setI(t);
     openFor(t);

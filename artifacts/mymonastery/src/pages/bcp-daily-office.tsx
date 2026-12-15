@@ -1,4 +1,5 @@
 import { COMMUNITY_FEATURES_ENABLED } from "@/lib/communityFlag";
+import { PhoebeSays } from "@/components/PhoebeSays";
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { hasPrayerSurface } from "@/lib/prayerSurface";
 import { swellHaptic } from "@/lib/swellHaptic";
@@ -885,6 +886,9 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
   }, []);
 
   const [slides, setSlides] = useState<Slide[]>([]);
+  // The welcome slide's settings, folded behind "Configure" (owner,
+  // 2026-12-15) — see renderWayChooser.
+  const [configuring, setConfiguring] = useState(false);
   // "Listen" on the Daily Scripture Reading deck (owner, 2026-09-18: "on daily
   // scripture readings, we should be able to integrate the forward daily
   // scripture podcast, so that people can listen") — Forward Movement's
@@ -3159,6 +3163,85 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
         </select>
       </div>
     );
+    /**
+     * PHOEBE SAYS WHAT IS AHEAD (owner, 2026-12-15: "a new introduction to
+     * devotions, offices, and such … more like the quiz introduction that has
+     * the Phoebe figure that says you'll be guided through … one line at a
+     * time. Today the readings are … two buttons at the bottom, like continue
+     * or configure. And configure would go to the normal thing").
+     *
+     * Continue does exactly what Begin did with the saved way and method;
+     * Configure opens the old rows (Practice · How · already prayed · Begin).
+     * Today's readings are read off the office's own slides: the appointed
+     * psalms (not the invitatory) and the lessons, in order.
+     */
+    if (!configuring) {
+      const readings: string[] = [];
+      for (const sl of slides) {
+        const meta = sl.metadata as { invitatory?: unknown; lessonRef?: string } | undefined;
+        let ref = "";
+        if (sl.type === "psalm_title" && meta?.invitatory !== true) {
+          ref = String(sl.eyebrow ?? "").trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+        } else if (sl.type === "lesson" || sl.type === "lesson_title") {
+          ref = String(sl.title ?? meta?.lessonRef ?? "").trim();
+        }
+        if (ref && !readings.includes(ref)) readings.push(ref);
+      }
+      const way = canChoose ? wayToPray : (isDevotion ? "devotion" : "office");
+      const what = resolvedMode === "compline" ? "Compline from the Book of Common Prayer"
+        : resolvedMode === "noonday" ? "Midday Prayer from the Book of Common Prayer"
+        : way === "psalms" ? "today's psalms"
+        : way === "intercessions" ? "the community's intercessions"
+        : way === "devotion" ? `the ${sideWord} Devotion from the Book of Common Prayer`
+        : `${sideWord} Prayer from the Book of Common Prayer`;
+      const how = canChoose && !screenOnly && prayMethod !== "screen"
+        ? ` (${methodLabel})`
+        : ", one line at a time";
+      const list = readings.length <= 1 ? readings.join("")
+        : `${readings.slice(0, -1).join(", ")} and ${readings[readings.length - 1]}`;
+      const readingLine = readings.length && way !== "intercessions"
+        ? ` Today's ${readings.length === 1 ? "reading is" : "readings are"} ${list}.`
+        : "";
+      const pill = (primary: boolean): React.CSSProperties => ({
+        flex: 1,
+        background: primary ? "rgba(var(--ot-green, 46,107,64),0.78)" : "rgba(var(--ot-deep, 9,26,16), 0.297)",
+        backdropFilter: "blur(11.34px)", WebkitBackdropFilter: "blur(11.34px)",
+        border: primary ? "1px solid rgba(110,180,130,0.55)" : "1px solid rgba(var(--ot-fern, 168,197,160),0.45)",
+        borderRadius: 999,
+        color: WARM_TEXT,
+        fontFamily: SPACE_GROTESK,
+        fontSize: 15,
+        fontWeight: 700,
+        cursor: "pointer",
+        padding: "14px 20px",
+      });
+      return (
+        <div style={{ marginTop: 22, width: "100%", maxWidth: 480, marginLeft: "auto", marginRight: "auto", textAlign: "left" }}>
+          <PhoebeSays size="large">{`You'll be guided through ${what}${how}.${readingLine}`}</PhoebeSays>
+          <div style={{ display: "flex", gap: 10 }}>
+            {canChoose && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setConfiguring(true); }}
+                style={pill(false)}
+              >
+                Configure
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                canChoose ? launchWay(wayToPray, screenOnly ? "screen" : prayMethod) : next();
+              }}
+              style={pill(true)}
+            >
+              Continue
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div
         style={{
@@ -3667,7 +3750,7 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
                   the threshold slide — the long description is dropped
                   (owner). Other intros (devotion, etc.) still show their
                   line. */}
-              {currentSlide.content && !(resolvedMode === "morning" || resolvedMode === "evening" || resolvedMode === "compline" || resolvedMode === "noonday") && (
+              {currentSlide.content && configuring && !(resolvedMode === "morning" || resolvedMode === "evening" || resolvedMode === "compline" || resolvedMode === "noonday") && (
                 <p
                   style={{
                     // Owner: "make sure this is fitting, maybe make the

@@ -9,6 +9,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Phoebe</title>
 
+    <!-- A LITTLE LARGER ON AN IPAD (owner, 2026-12-15: "increase the size of
+         everything on ipad by like 10%, like the scale"). The viewport's own
+         scale, before the first layout: everything 10% larger AND the layout
+         narrowed to fit, as a pinch-zoom would. Native pageZoom scaled without
+         narrowing, and the right edge fell off the screen. Never CSS zoom
+         (glyphs don't scale in WebKit). iPadOS reports itself as a Mac with
+         touch, hence the second test. -->
+    <script>
+      (function () {
+        try {
+          var ua = navigator.userAgent || "";
+          var iPad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+          if (!iPad) return;
+          var m = document.querySelector('meta[name="viewport"]');
+          if (m) m.setAttribute("content", "width=device-width, initial-scale=1.1, minimum-scale=1.1, viewport-fit=cover");
+        } catch (e) { /* no-op */ }
+      })();
+    </script>
+
     <!-- Android web zoom-out. Android Chrome renders Phoebe's tuned-for-iOS
          layout cramped ("scrunched"); the user asked for it to sit at ~90%
          like a browser zoom. Tag <html> here (before paint, no flash) and a
