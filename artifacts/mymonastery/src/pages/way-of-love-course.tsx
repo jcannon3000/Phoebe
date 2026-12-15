@@ -10,7 +10,7 @@ import { useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { wolQuizFor, useWolQuizResults } from "@/lib/wayOfLoveQuiz";
-import { CtaArrow } from "@/components/CtaArrow";
+import { PracticeCard, rhythmGradientRgb } from "@/components/DailyProgressBody";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Circle, ListMusic, Pause, Play } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -198,7 +198,62 @@ export default function WayOfLoveCoursePage() {
             </div>
           )}
 
-          {episodes.length > 0 &&
+          {/* EIGHT MODULES (owner, 2026-12-15: "just do 8 different modules.
+              The header is the way of love … then turn, learn"; "use the card
+              UI of … the weekly quizzes"). Each talk is named once, in its
+              header, and carries two of the Daily Quizzes' own cards: the
+              episode, then its quiz. */}
+          {episodes.length > 0 && quizzes && (() => {
+            const lessons = WAY_OF_LOVE.units.flatMap((u) => u.lessons);
+            return lessons.map((lesson, i) => {
+              const ep = epMap[lesson.key];
+              const heard = isComplete(lesson.key);
+              const playing = !!ep && player.isCurrent(WAY_OF_LOVE.showSlug, ep.id) && player.isPlaying;
+              const quiz = wolQuizFor(lesson.key);
+              const result = quizResults[lesson.key];
+              const name = lesson.key === "intro" ? "The Way of Love" : lesson.practice;
+              const n = (heard ? 1 : 0) + (result ? 1 : 0);
+              const total = quiz ? 2 : 1;
+              return (
+                <div key={lesson.key}>
+                  <div className="mb-2 flex items-center gap-2 px-1">
+                    <h2 className="text-sm font-semibold uppercase tracking-widest" style={{ color: n === total ? "#5FBF7F" : "rgba(143,175,150,0.85)" }}>
+                      {lesson.emoji} {name}
+                    </h2>
+                    <span className="text-[11px]" style={{ color: "rgba(143,175,150,0.6)" }}>{n}/{total}</span>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+                    <PracticeCard
+                      emoji="🎧"
+                      title={playing ? "Listening" : "Listen"}
+                      blurb={`${ep?.durationSeconds ? `${formatDuration(ep.durationSeconds)} · ` : ""}${lesson.blurb}`}
+                      cta={playing ? "Pause" : "Play"}
+                      doneCta="Again"
+                      done={heard}
+                      rgb={rhythmGradientRgb(i * 2, lessons.length * 2)}
+                      pulseOnLoad={false}
+                      onClick={() => { if (ep?.audioUrl) playLesson(lesson); }}
+                    />
+                    {quiz && (
+                      <PracticeCard
+                        emoji="📝"
+                        title="Quiz"
+                        blurb={result ? `${result.right} of ${result.total} right the first time` : `${quiz.questions.length} questions on the talk`}
+                        cta="Start"
+                        doneCta="Retake"
+                        done={!!result}
+                        rgb={rhythmGradientRgb(i * 2 + 1, lessons.length * 2)}
+                        pulseOnLoad={false}
+                        onClick={() => setLocation(`/study-quiz?wol=${lesson.key}`)}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            });
+          })()}
+
+          {episodes.length > 0 && !quizzes &&
             WAY_OF_LOVE.units.map((unit) => {
               const unitDone = unit.lessons.every((l) => isComplete(l.key));
               const unitCount = unit.lessons.filter((l) => isComplete(l.key)).length;
@@ -218,93 +273,12 @@ export default function WayOfLoveCoursePage() {
                       vertical cards. First it's the episode, and then it's
                       the quiz, and then there's a little break"): 8px inside
                       a pair, 20px between pairs. */}
-                  <div className={quizzes ? "space-y-5" : "space-y-2"} style={{ willChange: "transform" }}>
+                  <div className="space-y-2" style={{ willChange: "transform" }}>
                     {unit.lessons.map((lesson) => {
                       const ep = epMap[lesson.key];
                       const done = isComplete(lesson.key);
                       const playing = !!ep && player.isCurrent(WAY_OF_LOVE.showSlug, ep.id) && player.isPlaying;
                       const isUpNext = firstIncomplete?.key === lesson.key;
-                      const quiz = quizzes ? wolQuizFor(lesson.key) : null;
-                      const result = quiz ? quizResults[lesson.key] : undefined;
-                      /* TWO FULL CARDS A TALK (owner, 2026-12-15: "a full card
-                         for the episode and a full card for the quiz … we can
-                         see that the quizzes are done"). Each has its own
-                         button; a done card wears a green ring and a Done chip. */
-                      if (quiz) {
-                        const GREEN = "#5FBF7F";
-                        const doneChip = (
-                          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider" style={{ background: "rgba(95,191,127,0.18)", color: GREEN }}>
-                            <CheckCircle2 size={13} /> Done
-                          </span>
-                        );
-                        const pill = (primary: boolean) => ({ background: primary ? C.green : "rgba(240,237,230,0.08)", color: C.text, fontFamily: C.font });
-                        return (
-                          <div key={lesson.key} className="space-y-2">
-                            <div className="rounded-2xl px-4 py-4" style={frostBox(isUpNext ? C.cardHi : C.card)}>
-                              <FrostLayers border={done ? "rgba(95,191,127,0.55)" : isUpNext ? "rgba(95,191,127,0.4)" : C.border} />
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.sage }}>
-                                  Episode{ep?.durationSeconds ? ` · ${formatDuration(ep.durationSeconds)}` : ""}
-                                </p>
-                                {done ? doneChip : isUpNext ? (
-                                  <span className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider" style={{ background: "rgba(95,191,127,0.18)", color: GREEN }}>Up next</span>
-                                ) : null}
-                              </div>
-                              <p className="mt-1.5 text-lg font-semibold" style={{ color: C.text, fontFamily: C.font }}>
-                                {lesson.emoji} {lesson.practice}
-                              </p>
-                              <p className="mt-1 text-[13px] leading-[19px]" style={{ color: C.dim }}>{lesson.blurb}</p>
-                              <div className="mt-3 flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => playLesson(lesson)}
-                                  disabled={!ep?.audioUrl}
-                                  className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold disabled:opacity-40"
-                                  style={pill(true)}
-                                >
-                                  {playing ? <Pause size={15} /> : <Play size={15} />}
-                                  {playing ? "Pause" : done ? "Listen again" : "Listen"}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleComplete(lesson.key)}
-                                  className="rounded-full px-3 py-2 text-[12px] font-semibold"
-                                  style={{ color: C.sage, fontFamily: C.font }}
-                                >
-                                  {done ? "Mark not heard" : "Mark heard"}
-                                </button>
-                              </div>
-                            </div>
-                            <div className="rounded-2xl px-4 py-4" style={frostBox(C.card)}>
-                              <FrostLayers border={result ? "rgba(95,191,127,0.55)" : C.border} />
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.sage }}>
-                                  Quiz · {quiz.questions.length} questions
-                                </p>
-                                {result ? doneChip : null}
-                              </div>
-                              <p className="mt-1.5 text-lg font-semibold" style={{ color: C.text, fontFamily: C.font }}>
-                                📝 {quiz.name}
-                              </p>
-                              <p className="mt-1 text-[13px] leading-[19px]" style={{ color: C.dim }}>
-                                {result
-                                  ? `${result.right} of ${result.total} right the first time.`
-                                  : "Questions on Bishop Budde's talk, best taken after you listen."}
-                              </p>
-                              <div className="mt-3">
-                                <button
-                                  type="button"
-                                  onClick={() => setLocation(`/study-quiz?wol=${lesson.key}`)}
-                                  className="inline-flex items-center rounded-full px-4 py-2 text-[13px] font-bold"
-                                  style={pill(!result)}
-                                >
-                                  {result ? "Take it again" : "Start the quiz"}<CtaArrow />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
                       return (
                         <div key={lesson.key} className="space-y-2">
                         <div

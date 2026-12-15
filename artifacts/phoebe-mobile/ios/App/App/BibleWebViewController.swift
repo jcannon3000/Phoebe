@@ -2843,6 +2843,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             wash.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         syncReaderBackdrop()
+        // A preloaded page has already committed; give it the quiz ground now.
+        applyQuizGround()
 
         progressView.translatesAutoresizingMaskIntoConstraints = false
         progressView.tintColor = PhoebeBrowserColor.tint
@@ -4109,8 +4111,30 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         webView?.evaluateJavaScript("window.__phoebeReaderSet && window.__phoebeReaderSet(\(readerViewOn))", completionHandler: nil)
         standardItem?.title = readerViewOn ? "Standard" : "Reader"
         syncReaderBackdrop()
+        applyQuizGround()
         // Reader mode owns the type; Standard shows the site's own.
         if readerViewOn { applyReaderDisplay() }
+    }
+
+    /**
+     * A QUIZ READING'S PAGE LETS ITS LIGHTER WASH THROUGH (owner, 2026-12-15,
+     * on TestFlight: the header had gone lighter, the page had not). The
+     * saints' pages are an Ionic app, and readerJS paints `ion-content` a solid
+     * #0A1A10 — measured on his screenshot as the flat #09180F over the whole
+     * reading, covering the wash. Quiz readings only, and only in reader mode;
+     * the leafed readers keep their own ground. Runs at every commit (via
+     * applyReaderState) and once on appear, for a preloaded page.
+     */
+    private func applyQuizGround() {
+        let on = isQuizReading && readerViewOn
+        let js = """
+        (function(){var id='phoebe-quiz-ground',el=document.getElementById(id);
+        if(!\(on)){if(el)el.remove();return;}
+        if(el)return;el=document.createElement('style');el.id=id;
+        el.textContent='ion-content{--background:transparent!important;background:transparent!important;}ion-app,ion-router-outlet,.ion-page,html,body{background:transparent!important;}';
+        (document.head||document.documentElement).appendChild(el);})();
+        """
+        webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
     /** The backdrop belongs to reader mode only — Standard shows the site's
