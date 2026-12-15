@@ -3194,9 +3194,14 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
         : way === "intercessions" ? "the community's intercessions"
         : way === "devotion" ? `the ${sideWord} Devotion from the Book of Common Prayer`
         : `${sideWord} Prayer from the Book of Common Prayer`;
-      const how = canChoose && !screenOnly && prayMethod !== "screen"
-        ? ` (${methodLabel})`
-        : ", one line at a time";
+      // How, in words (audit, 2026-12-15: it printed the dropdown's label,
+      // "… (Physical BCP)").
+      const how = !canChoose || screenOnly || prayMethod === "screen" ? ", one slide at a time"
+        : prayMethod === "book" ? ", in your own prayer book"
+        : prayMethod === "listen" ? ", read aloud"
+        : prayMethod === "watch" ? ", with the Washington National Cathedral"
+        : prayMethod === "venite" ? ", on Venite"
+        : ", one slide at a time";
       const list = readings.length <= 1 ? readings.join("")
         : `${readings.slice(0, -1).join(", ")} and ${readings[readings.length - 1]}`;
       const readingLine = readings.length && way !== "intercessions"

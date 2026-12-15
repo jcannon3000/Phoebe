@@ -407,7 +407,7 @@ export default function StudyQuizPage() {
                 <div key={n} aria-label={m === 2 ? "Right first time, 2 points" : m === 1 ? "Right on the second try, 1 point" : "Missed"} style={{
                   width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
-                }}>{m === 2 ? "+2" : m === 1 ? "+1" : "✗"}</div>
+                }}>{m && score?.retake ? "✓" : m === 2 ? "+2" : m === 1 ? "+1" : "✗"}</div>
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>

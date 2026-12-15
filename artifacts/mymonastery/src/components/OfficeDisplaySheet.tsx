@@ -116,6 +116,10 @@ export function fontScaleWrapStyle(scale: number, maxWidthPx = 672): React.CSSPr
   // centers it — the text then reads as indented, inconsistently per slide
   // type. width:100% fills to maxWidth (centered on wide screens, flush-left
   // on phones), so every slide starts at the same left edge.
+  // An iPad scales the whole deck through the viewport (useOfficeDisplay);
+  // asking WebKit to scale the text as well would double it the day iPadOS
+  // starts honouring text-size-adjust (audit, 2026-12-15).
+  if (isIPad()) return { width: "100%", maxWidth: maxWidthPx };
   if (IS_IOS_WEBKIT || isNativeShell()) {
     return { width: "100%", maxWidth: maxWidthPx, WebkitTextSizeAdjust: `${Math.round(scale * 100)}%` };
   }
