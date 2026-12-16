@@ -43,6 +43,11 @@ struct NextCard {
     /// falls back to the home. Owner: "if we click the cta on a card we want
     /// it to not just open the app but open the practice."
     var href: String = ""
+    /// The kept day's one large card (owner, 2026-12-16: "if they're done for
+    /// the day, maybe have it be like a hero card") — the Saints course's next
+    /// lesson. `eyebrow` is the small line above its title.
+    var eyebrow: String = ""
+    var hero: Bool = false
 
     var accent: Color { Color(red: r / 255.0, green: g / 255.0, blue: b / 255.0) }
     var destination: URL {
@@ -66,7 +71,9 @@ struct NextCard {
                 b: parts.count == 3 ? parts[2] : 64,
                 tint: (o["tint"] as? NSNumber)?.doubleValue ?? 0.4,
                 later: (o["later"] as? NSNumber)?.boolValue ?? false,
-                href: (o["href"] as? String) ?? ""
+                href: (o["href"] as? String) ?? "",
+                eyebrow: (o["eyebrow"] as? String) ?? "",
+                hero: (o["hero"] as? NSNumber)?.boolValue ?? false
             )
         }
     }
@@ -477,6 +484,62 @@ struct PhoebeWidgetView: View {
     // ratio drifts even though every individual number matches. So one factor,
     // the widget card's width over the home card's, multiplies every geometry
     // value here: radius, accent bar, paddings, gaps, type sizes, pill.
+    /// THE KEPT DAY'S HERO (owner, 2026-12-16): every practice is done, so the
+    /// whole widget goes to one larger card — the next Saints course lesson —
+    /// with "The day is kept" above its title. Same frosted ground and border
+    /// as the ordinary cards.
+    private func heroCard(_ c: NextCard, _ s: CGFloat) -> some View {
+        HStack(alignment: .center, spacing: 14 * s) {
+            if !c.emoji.isEmpty {
+                Text(c.emoji).font(.system(size: 30 * s))
+            }
+            VStack(alignment: .leading, spacing: 4 * s) {
+                if !c.eyebrow.isEmpty {
+                    Text(c.eyebrow.uppercased())
+                        .font(sgBold(10 * s))
+                        .tracking(0.8)
+                        .foregroundColor(phoebeSage)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                Text(c.title)
+                    .font(sgBold(19 * s))
+                    .foregroundColor(phoebeWarm)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+                if !c.subtitle.isEmpty {
+                    Text(c.subtitle)
+                        .font(sgRegular(12 * s))
+                        .foregroundColor(phoebeSage)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                if !c.cta.isEmpty {
+                    Text("\(c.cta) →")
+                        .font(sgBold(12.5 * s))
+                        .foregroundColor(phoebeWarm)
+                        .padding(.horizontal, 16 * s)
+                        .padding(.vertical, 7 * s)
+                        .background(Capsule().fill(c.accent.opacity(0.85)))
+                        .padding(.top, 4 * s)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18 * s)
+        .padding(.vertical, 14 * s)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 24 * s)
+                .fill(Color(red: 20 / 255.0, green: 42 / 255.0, blue: 29 / 255.0).opacity(0.42))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24 * s)
+                .strokeBorder(Color(red: 200/255, green: 212/255, blue: 192/255).opacity(0.35), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 24 * s))
+    }
+
     private func nextCardRow(_ c: NextCard, _ s: CGFloat) -> some View {
         // Height and type only — see cardVScale. `s` still owns every
         // horizontal measurement, so the card is the same width it was.
@@ -815,6 +878,9 @@ struct PhoebeWidgetView: View {
                 // split whatever room is left over, whether there are two
                 // cards or one.
                 Spacer(minLength: 0)
+                if cards.count == 1, let h = cards.first, h.hero {
+                    Link(destination: h.destination) { heroCard(h, s) }
+                } else {
                 // gap-2 (8) — the home's Next list spacing, was 6.
                 VStack(spacing: 8 * s) {
                     ForEach(Array(cards.prefix(2).enumerated()), id: \.offset) { _, c in
@@ -824,6 +890,7 @@ struct PhoebeWidgetView: View {
                         // still catches taps outside the cards.
                         Link(destination: c.destination) { nextCardRow(c, s) }
                     }
+                }
                 }
                 Spacer(minLength: 0)
             }

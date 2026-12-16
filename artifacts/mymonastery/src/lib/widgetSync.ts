@@ -25,6 +25,7 @@ import { getRoutineOrder } from "@/lib/routineOrder";
 import { sortCardsByLearnedOrder, dayGroupFor } from "@/lib/practiceOrderLearning";
 import { rhythmGradientRgb } from "@/components/DailyProgressBody";
 import { useRhythmState } from "@/hooks/useRhythmState";
+import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_NAME } from "@/lib/saintsCourse";
 
 type WidgetState = {
   heroKind: "office" | "reflect" | "summary";
@@ -57,6 +58,11 @@ type WidgetState = {
   nextCards: Array<{
     emoji: string; title: string; subtitle: string; cta: string;
     rgb: string; tint: number; later: boolean;
+    /** A small line above the title, for the hero (the kept day's lesson). */
+    eyebrow?: string;
+    /** The kept day's one large card (a widget build that predates it draws
+     *  it as an ordinary single card). */
+    hero?: boolean;
     /** Absolute deep link to the PRACTICE this card opens (owner: "if we click
      *  the cta on a card we want it to not just open the app but open the
      *  practice"). Empty for a card the home logs in place rather than
@@ -131,6 +137,16 @@ export function useWidgetSync(): void {
 
   // The single source of truth for the rhythm — same flags the home renders.
   const r = useRhythmState();
+  // THE SAINTS COURSE FILLS AN EMPTY PLACE (owner, 2026-12-16: "If there's an
+  // open space on the widget, show the next in the Saints module to do, even
+  // if it's the first one. And if there's 2 open spaces, if they're done for
+  // the day, maybe have it be like a hero card").
+  const saintsCourse = useSaintsCourse();
+  const saintsDone = useLessonsDone();
+  const saintsUnits = saintsCourse.data?.units;
+  const saintsNext = nextLesson(saintsUnits, saintsDone);
+  const saintsUnitIdx = (saintsUnits ?? []).findIndex((u) => u.lessons.some((l) => l.slug === saintsNext?.slug));
+  const saintsUnit = saintsUnitIdx >= 0 ? saintsUnits![saintsUnitIdx] : null;
 
   // New prayer requests (the lock-screen rectangular leads with these) — not
   // part of useRhythmState. (The community prayed-with queries left with the
@@ -482,7 +498,8 @@ export function useWidgetSync(): void {
       novena: "/novena",
       "reading-plan": "/reading-plan",
       compline: "/bcp/daily-office?mode=compline",
-      study: "/study-week",
+      // Today's step itself, as the home card opens it.
+      study: r.studyToday?.href ?? "/study-week",
       "reflect-vts": "/vts-reading",
       icons: "/icon-prayer",
       spirituals: "/spirituals",
@@ -522,7 +539,7 @@ export function useWidgetSync(): void {
       if (key === "silence") return `/contemplation?begin=1&sit=${Math.min(r.contemplationGoalMin || 10, 20)}`;
       return "";
     };
-    const nextCards = upNext.slice(0, 2).map((i, idx) => ({
+    const nextCards: WidgetState["nextCards"] = upNext.slice(0, 2).map((i, idx) => ({
       emoji: i.emoji,
       title: i.title,
       subtitle: i.subtitle,
@@ -534,6 +551,22 @@ export function useWidgetSync(): void {
       later: EVENING_SIDE_KEYS.has(i.key) && new Date().getHours() < EVENING_OPEN_HOUR,
       href: (() => { const h = cardHref(i.key); return h ? `https://withphoebe.app${h}` : ""; })(),
     }));
+
+    if (saintsNext && nextCards.length < 2) {
+      const first = saintsDone.size === 0;
+      const kept = nextCards.length === 0;
+      nextCards.push({
+        emoji: saintsUnit?.emoji || "🕊️",
+        title: saintsNext.name,
+        subtitle: `${COURSE_NAME}${saintsUnit ? ` · Unit ${saintsUnitIdx + 1}` : ""}`,
+        cta: first ? "Start" : "Next lesson",
+        rgb: "111,175,133",
+        tint: 0.4,
+        later: false,
+        href: `https://withphoebe.app${lessonHref(saintsNext.slug)}`,
+        ...(kept ? { hero: true, eyebrow: first ? "The day is kept · Begin the Saints course" : "The day is kept · Your next lesson" } : {}),
+      });
+    }
 
     // One dot per active anchor in the person's ACTUAL routine — the same
     // `ordered` list "next" is resolved from, so the widget can never show a
@@ -606,6 +639,7 @@ export function useWidgetSync(): void {
     r.silenceActive, r.silenceDone, r.reflectActive, reflSig,
     r.cobreatheActive, r.cobreatheDone, r.listeningActive, r.listeningDone,
     r.walkActive, r.walkDone, r.visioActive, r.visioDone, r.rosaryActive, r.rosaryDone, r.lectioActive, r.lectioDone, r.complineActive, r.complineDone, r.noondayActive, r.noondayDone, r.studyActive, r.studyDone, r.studyToday?.href,
+    saintsNext?.slug, saintsUnitIdx, saintsDone.size,
     // podcastsActive/Done are READ by this effect (the Way of Love item) and
     // were missing here, while prayerListActive/Done were listed but never
     // read — the Prayer List is deliberately excluded from the widget's items.

@@ -1489,7 +1489,7 @@ declare global {
         // The wide widget's next two home cards — see widgetSync.ts nextCards.
         // `href` is the card's own deep link — the practice it opens, not the
         // app's home. Empty for a card the home logs in place.
-        nextCards?: Array<{ emoji: string; title: string; subtitle: string; cta: string; rgb: string; tint: number; later: boolean; href?: string }> | null;
+        nextCards?: Array<{ emoji: string; title: string; subtitle: string; cta: string; rgb: string; tint: number; later: boolean; href?: string; eyebrow?: string; hero?: boolean }> | null;
         heroDeepLink?: string | null;
       }) => void;
       isNative: () => boolean;
