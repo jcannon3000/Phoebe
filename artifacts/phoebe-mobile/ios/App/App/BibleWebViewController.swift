@@ -2484,6 +2484,38 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         return host == "forwardmovement.org" || host.hasSuffix(".forwardmovement.org")
     }
 
+    /**
+     * SPACE GROTESK ON OREMUS (owner, 2026-12-16: "some of the reader views
+     * were also not showing in space grotesk"). bible.oremus.org sends
+     * `Content-Security-Policy: default-src 'self'`, which refuses the
+     * data: font the reader stylesheet carries, so every Scripture reading
+     * fell back to the system sans. A policy sent as a HEADER only binds a
+     * page loaded from the network: fetched here and handed to the web view
+     * with its own URL as the base (the path the offline reader already
+     * uses), the page is the same page, its links still resolve, and the font
+     * loads. Anything that goes wrong falls back to the ordinary load.
+     */
+    static func loadReaderURL(_ wv: WKWebView, _ url: URL) {
+        guard url.host?.lowercased() == "bible.oremus.org" else {
+            wv.load(URLRequest(url: url))
+            return
+        }
+        var req = URLRequest(url: url, timeoutInterval: 15)
+        req.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: req) { [weak wv] data, response, _ in
+            let ok = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
+            let html = ok ? data.flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) } : nil
+            DispatchQueue.main.async {
+                guard let wv else { return }
+                if let html, !html.isEmpty {
+                    wv.loadHTMLString(html, baseURL: url)
+                } else {
+                    wv.load(URLRequest(url: url))
+                }
+            }
+        }.resume()
+    }
+
     static func makeWebView() -> WKWebView {
         let wv = WKWebView(frame: .zero, configuration: makeConfiguration())
         wv.translatesAutoresizingMaskIntoConstraints = false
@@ -2933,7 +2965,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             if let html = savedHTML, !html.isEmpty {
                 webView.loadHTMLString(html, baseURL: url)
             } else {
-                webView.load(URLRequest(url: url))
+                Self.loadReaderURL(webView, url)
             }
         }
         updateNavButtons()
@@ -4195,7 +4227,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             UIView.transition(with: webView, duration: 0.35, options: [.transitionCrossDissolve, .allowUserInteraction]) {
                 self.webView.alpha = 0.0
             } completion: { _ in
-                self.webView.load(URLRequest(url: next.url))
+                Self.loadReaderURL(self.webView, next.url)
                 self.webView.scrollView.setContentOffset(.zero, animated: false)
                 UIView.animate(withDuration: 0.45, delay: 0.25, options: [.allowUserInteraction]) {
                     self.webView.alpha = 1.0
@@ -4334,7 +4366,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     @objc private func retryLoad() {
         loadFailureView?.removeFromSuperview()
         loadFailureView = nil
-        webView.load(URLRequest(url: webView.url ?? url))
+        Self.loadReaderURL(webView, webView.url ?? url)
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -4544,7 +4576,7 @@ final class BibleBrowser: NSObject {
         let key = url.absoluteString
         if warm.contains(where: { $0.url == key }) { return }
         let wv = BibleWebViewController.makeWebView()
-        wv.load(URLRequest(url: url))
+        BibleWebViewController.loadReaderURL(wv, url)
         warm.append((url: key, webView: wv))
         while warm.count > warmCap { warm.removeFirst() }
     }
