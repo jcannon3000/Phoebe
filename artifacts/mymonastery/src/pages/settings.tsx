@@ -320,7 +320,7 @@ function InvitationsSetting({ masterOn }: { masterOn: boolean }) {
   });
   const on = data?.enabled ?? true;
   const rows: Array<{ value: boolean; label: string; sub: string }> = [
-    { value: true, label: "Invitations on", sub: "Now and then, a note inviting you to pause: the feast of the day, a moment to reflect, a moment to breathe." },
+    { value: true, label: "Invitations on", sub: "Now and then, a note inviting you to pause: the feast of the day, a moment to reflect, your Daily Quiz." },
     { value: false, label: "Invitations off", sub: "Only your own reminders and the people you pray with." },
   ];
   return (

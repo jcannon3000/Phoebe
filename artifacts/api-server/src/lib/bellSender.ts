@@ -32,6 +32,7 @@ import {
   sendVtsCommentaryPush,
   sendNouwenReflectionPush,
   sendBreathMomentPush,
+  sendDailyQuizPush,
   sendWeeklyReviewPush,
   sendRoutineAuditPush,
   sendGatheringTomorrowPush,
@@ -1545,6 +1546,85 @@ export async function runBreathMomentSender(opts: { forceNow?: boolean } = {}): 
   }
 }
 
+/**
+ * "TODAY'S DAILY QUIZ" - 12:00 local (owner, 2026-12-16: "make sure that we
+ * have the daily quiz notification going"). To everyone whose home layout
+ * carries the Daily Quiz card ("study", not hidden) - the default Daily
+ * Quizzes routine does - and super admins so it can be seen. Skipped once
+ * the person has scored a Daily Quiz today in their own timezone (any
+ * study_quiz_points row but the psalm quiz's and the saints course's). One a
+ * day, deduped only after a send that reached a phone. DAILY_QUIZ_PUSH=false
+ * switches it off.
+ */
+const DAILY_QUIZ_TIME = "12:00";
+
+function hasStudyCard(homeLayout: unknown): boolean {
+  const layout = homeLayout as { order?: string[]; hidden?: string[] } | null;
+  return !!layout && Array.isArray(layout.order) && layout.order.includes("study") && !(layout.hidden ?? []).includes("study");
+}
+
+export async function runDailyQuizSender(opts: { forceNow?: boolean } = {}): Promise<void> {
+  if (process.env["DAILY_QUIZ_PUSH"] === "false") return;
+  try {
+    const rows = await db
+      .select({ userId: usersTable.id, userTimezone: usersTable.timezone, homeLayout: usersTable.homeLayout })
+      .from(usersTable);
+    const adminRes = await db.execute(sql`
+      SELECT u.id AS "userId" FROM users u JOIN beta_users b ON lower(b.email) = lower(u.email)
+      WHERE b.is_admin = true`);
+    const adminRows = ((adminRes as unknown as { rows?: Array<{ userId: number }> }).rows ?? (adminRes as unknown as Array<{ userId: number }>)) as Array<{ userId: number }>;
+    const admins = new Set(adminRows.map((a) => a.userId));
+
+    for (const r of rows) {
+      try {
+        if (!admins.has(r.userId) && !hasStudyCard(r.homeLayout)) continue;
+        const tz = r.userTimezone || "America/New_York";
+        if (!opts.forceNow && !isWithinTickWindow(tz, DAILY_QUIZ_TIME)) continue;
+        const today = todayInZone(tz);
+        const dedupeKey = `${today}-daily-quiz`;
+
+        const [already] = await db
+          .select({ id: bellNotificationsTable.id })
+          .from(bellNotificationsTable)
+          .where(and(eq(bellNotificationsTable.userId, r.userId), eq(bellNotificationsTable.bellDate, dedupeKey)));
+        if (already) continue;
+
+        // Already scored a Daily Quiz today: nothing to nudge toward. The
+        // table is made lazily, so a server without it simply sends.
+        let quizzed = false;
+        try {
+          const q = await db.execute(sql`
+            SELECT 1 FROM study_quiz_points
+            WHERE user_id = ${r.userId}
+              AND step_key NOT LIKE 'psalms-%' AND step_key NOT LIKE 'course-%'
+              AND (created_at AT TIME ZONE ${tz})::date = ${today}::date
+            LIMIT 1`);
+          quizzed = (((q as unknown as { rows?: unknown[] }).rows) ?? []).length > 0;
+        } catch { /* no table yet */ }
+        if (quizzed) continue;
+
+        let result;
+        try {
+          result = await sendDailyQuizPush(r.userId);
+        } catch (err) {
+          logger.warn({ err, userId: r.userId }, "[daily-quiz] dispatch failed - not deduping so we retry");
+          continue;
+        }
+        if (result.deviceAttempted > 0 && result.deviceSucceeded === 0) {
+          logger.warn({ userId: r.userId }, "[daily-quiz] device token did not succeed - not deduping so we retry");
+          continue;
+        }
+        await db.insert(bellNotificationsTable).values({ userId: r.userId, bellDate: dedupeKey, sentAt: new Date() });
+        logger.info({ userId: r.userId, day: today }, "[daily-quiz] sent");
+      } catch (err) {
+        logger.error({ err, userId: r.userId }, "[daily-quiz] user processing failed");
+      }
+    }
+  } catch (err) {
+    logger.error({ err }, "[daily-quiz] sender failed");
+  }
+}
+
 export async function runContemplationGoalSender(opts: { forceNow?: boolean } = {}): Promise<void> {
   // DISABLED — this fired "you haven't hit your contemplation goal" at ~7pm, a
   // DEFICIT reminder (it nudges BECAUSE you fell short), the opposite of a bell
@@ -2560,9 +2640,13 @@ const SCHEDULER_SENDERS: Array<{ name: string; run: () => Promise<void> }> = [
   // on the 1-MINUTE tick below (EXACT_MINUTE_SENDERS), not here.
   // VTS Dean's Commentary — weekday ~8am nudge for readers who follow it.
   { name: "vts-commentary",        run: runVtsCommentarySender },
-  // "Want to take a moment to breathe" - 7pm, to Breathing Together keepers who have not
-  // breathed today. On; BREATH_MOMENT_PUSH=false turns it off.
-  { name: "breath-moment",         run: runBreathMomentSender },
+  // "Want to take a moment to breathe" - 7pm. TURNED OFF (owner, 2026-12-16:
+  // "Let's turn off the Take Daily Breaths notification"). The sender and its
+  // push stay in the files; to bring it back, put this line back:
+  // { name: "breath-moment",         run: runBreathMomentSender },
+  // "Today's Daily Quiz" - 12:00 local, to people whose home carries the
+  // Daily Quiz card and who haven't done a quiz today (owner, 2026-12-16).
+  { name: "daily-quiz",            run: runDailyQuizSender },
   // Weekly review — re-enabled (owner: "I didn't get the week review
   // notification on my phone"). It was commented out here on the reasoning
   // that its settings UI had been removed; that made "never runs" and "no

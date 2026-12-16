@@ -560,6 +560,7 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   "vts-commentary": "Dean's commentary",
   "nouwen-reflection": "A moment to reflect (Nouwen)",
   "breath-moment": "A moment to breathe",
+  "daily-quiz": "Today's Daily Quiz",
   "weekly-digest": "Weekly digest",
   "weekly-review": "Weekly review",
   "routine-audit": "Routine check-in",

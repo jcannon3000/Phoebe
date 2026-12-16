@@ -1418,6 +1418,23 @@ export function sendContemplationGoalReminderPush(
  * (owner, 2026-10-03). Opens the practice itself, not its intro: ?start=1 is the
  * quick-launch the home card uses.
  */
+/**
+ * "Today's Daily Quiz" - the midday nudge into the Daily Quiz (owner,
+ * 2026-12-16: "make sure that we have the daily quiz notification going").
+ * Opens the Daily Quizzes week, where today's step leads.
+ */
+export function sendDailyQuizPush(userId: number) {
+  return sendPushToUser(userId, {
+    title: "Today's Daily Quiz",
+    body: "A few minutes with this week's readings. Points for every answer right the first time.",
+    path: "/study-week",
+    invitation: true,
+    threadId: "daily-quiz",
+    collapseId: `daily-quiz-${userId}`,
+    sound: PHOEBE_SOUND_LOW,
+  });
+}
+
 export function sendBreathMomentPush(userId: number) {
   return sendPushToUser(userId, {
     title: "Want to take a moment to breathe",
