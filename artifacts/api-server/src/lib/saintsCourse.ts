@@ -22,6 +22,7 @@ import {
   cleanQuestion, settleQuestions, usesShould, questionText, runsOf, borrowedRun, repeatsItself, QUIZ_LENGTH, STUDY_QUIZ_MODEL, type QuizQuestion,
 } from "./studyQuiz";
 import { SAINTS_COURSE, LESSON_NAME } from "./saintsCourse.data";
+import { WRITTEN_LESSON_QUIZZES } from "./saintsCourseQuizzes.data";
 import { logger } from "./logger";
 
 export type CourseLesson = { slug: string; name: string; url: string };
@@ -71,9 +72,25 @@ const modelTag = () => `${STUDY_QUIZ_MODEL}${PROMPT_TAG}`;
  */
 export const slugOfSaintUrl = (url: string): string => (url.split("/calendar/")[1] ?? "").replace(/[#?].*$/, "").replace(/\/$/, "");
 
+/**
+ * WRITTEN AHEAD, SHIPPED WITH THE SERVER (owner, 2026-12-16: "do all the
+ * saints quiz questions … so that they're all preloaded on the server. And
+ * we don't have to do it through the AI API"). saintsCourseQuizzes.data.ts
+ * holds a set for each lesson, written from its life and checked against it
+ * by the same rules as the model's (no five-word run borrowed, no "should",
+ * four shapes). Where a lesson has one, it is THE set: course and week alike,
+ * no table, no call. The model path below stays for any lesson without one.
+ */
+function writtenSet(slug: string): QuizQuestion[] | null {
+  const qs = WRITTEN_LESSON_QUIZZES[slug];
+  return Array.isArray(qs) && qs.length >= QUIZ_LENGTH ? (qs as QuizQuestion[]) : null;
+}
+
 /** A lesson's current set as written (unsettled), for the week to reuse. */
 export async function rawCurrentLessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
   if (!isCourseSlug(slug)) return null;
+  const written = writtenSet(slug);
+  if (written) return written;
   await ensureTable();
   const r = await db.execute(sql`SELECT quiz, model FROM saint_course_quizzes WHERE slug = ${slug}`);
   const row = (r.rows as Array<Record<string, unknown>>)[0];
@@ -122,6 +139,8 @@ async function lessonRow(slug: string): Promise<{ qs: QuizQuestion[]; current: b
 }
 
 export async function storedLessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
+  const written = writtenSet(slug);
+  if (written) return settleQuestions(written);
   await ensureTable();
   const r = await db.execute(sql`SELECT quiz FROM saint_course_quizzes WHERE slug = ${slug}`);
   const row = (r.rows as Array<Record<string, unknown>>)[0];
@@ -192,6 +211,8 @@ const RETRY_MS = 10 * 60 * 1000;
 /** A lesson's questions: stored, or written now (once) — null if they can't be had yet. */
 export async function lessonQuiz(slug: string): Promise<QuizQuestion[] | null> {
   if (!isCourseSlug(slug)) return null;
+  const written = writtenSet(slug);
+  if (written) return settleQuestions(written);
   const row = await lessonRow(slug);
   if (row?.current) return row.qs;
   const stored = row?.qs ?? null;
