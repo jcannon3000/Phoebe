@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { PhoebeSays } from "@/components/PhoebeSays";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
 import { cachedDayGet } from "@/lib/dayContentCache";
 import { getPsalmCycle } from "@/lib/officePrefs";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
@@ -34,6 +36,11 @@ const MISS_BG = "rgba(92,38,38,0.94)";
  */
 export default function PsalmsGamePage() {
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
+  // POINTS (owner, 2026-12-16): the psalm quiz joins the week's board — 2 for
+  // right first time, 1 on the later try, 4 more for a perfect game. Graded
+  // here (the game is built on the device); the server bounds and keeps it.
+  const [points, setPoints] = useState<{ earned: number; weekPoints: number; perfectBonus?: number } | null>(null);
   const today = useMemo(() => new Date().toLocaleDateString("en-CA"), []);
   // ?office= when a practice handed off (the side it belongs to); else the clock.
   const search = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
@@ -137,12 +144,19 @@ export default function PsalmsGamePage() {
         <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 18px", lineHeight: 1.2, textAlign: "center" }}>Today's psalms</h1>
         <PhoebeSays size="large">{`Let's play with today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}: ${game.questions.length} questions in the Prayer Book's own words, then one verse to learn by heart.`}</PhoebeSays>
       </>,
-      footWrap(bigButton("Start", () => {
-        studyHaptic("light");
-        setQueue(game.questions.map((_, n) => n));
-        setMarks(game.questions.map(() => 0));
-        setPos(0); setAnswer(null); setChecked(false); setStage("q");
-      })),
+      footWrap(<>
+        {bigButton("Start", () => {
+          studyHaptic("light");
+          setQueue(game.questions.map((_, n) => n));
+          setMarks(game.questions.map(() => 0));
+          setPos(0); setAnswer(null); setChecked(false); setStage("q");
+        })}
+        {/* SKIP (owner, 2026-12-16: "when they … get to the quiz, allow them
+            to skip it"). The psalms are already kept; skipping just goes on. */}
+        {fromPractice && <button type="button" onClick={close} style={{ display: "block", margin: "14px auto 0", background: "none", border: "none", color: SAGE, fontFamily: "inherit", fontSize: 15, cursor: "pointer", padding: 8 }}>
+          Skip the quiz
+        </button>}
+      </>),
     );
   }
 
@@ -177,6 +191,11 @@ export default function PsalmsGamePage() {
       if (np >= nextQueue.length) {
         const right = marks.filter((m) => m === 2).length; // check() already marked this one
         recordPsalmsGame(today, right, game.questions.length);
+        if (user) {
+          apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number }>("POST", "/api/psalms-game/points", { date: today, office, marks })
+            .then((r) => { if (r?.ok) setPoints({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus }); })
+            .catch(() => { /* points are a bonus; the game is kept on the device either way */ });
+        }
         setStage("heart"); setHeartStep(0); setHeartPlaced([]); setHeartChecked(false);
         return;
       }
@@ -383,9 +402,14 @@ export default function PsalmsGamePage() {
           <div key={n} aria-label={m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed"} style={{
             width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
-          }}>{m ? "✓" : "✗"}</div>
+          }}>{m === 2 ? "+2" : m === 1 ? "+1" : "✗"}</div>
         ))}
       </div>
+      {points && points.earned > 0 && (
+        <p style={{ fontSize: 17, fontWeight: 700, color: "#CFEFD3", margin: "12px 0 0" }}>
+          +{points.earned} points{points.perfectBonus ? ` (⭐ +${points.perfectBonus} for a perfect quiz)` : ""} · {points.weekPoints} this week
+        </p>
+      )}
       <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
         {right === graded ? "You know these psalms well."
           : marks.every((m) => m > 0) ? "You got every one in the end."

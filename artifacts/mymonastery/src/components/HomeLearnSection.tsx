@@ -452,7 +452,17 @@ export function HomeLearnSection() {
   // the next one"). Still one Phoebe card at a time: while today's quiz is
   // open hers is the quiz's, and the course keeps its progress card.
   const saintsPhoebe = saintsStarted && !lesson && !!saintsNext;
-  if (show.length === 0 && !lesson && !saintsStarted && !saintsInvite) return null;
+  /**
+   * THE SAINTS COURSE IS THE DEFAULT COURSE (owner, 2026-12-16: "we're not
+   * seeing the Saints course in Learn. That should be the default course
+   * now"). While today's quiz holds the Phoebe card, the course is still
+   * offered — as the plain "Start course" card, in the place the Bishop Budde
+   * course used to be offered. That offer stands down: a course already begun
+   * still shows (selectHomeCourses), a never-started one no longer does.
+   */
+  const saintsOffer = saintsTotal > 0 && !saintsStarted && !saintsInvite && !!saintsNext;
+  const courses = saintsTotal > 0 ? show.filter((c) => c.started) : show;
+  if (courses.length === 0 && !lesson && !saintsStarted && !saintsInvite && !saintsOffer) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
   // card a beat behind. Held hidden until the SECTION scrolls into view (it sits
@@ -501,7 +511,7 @@ export function HomeLearnSection() {
             />
           </motion.div>
         )}
-        {saintsStarted && !saintsPhoebe && (
+        {((saintsStarted && !saintsPhoebe) || saintsOffer) && (
           <motion.div {...enterUp(1 + (lesson ? 1 : 0))}>
             <button
               onClick={() => setLocation(COURSE_PATH)}
@@ -533,7 +543,7 @@ export function HomeLearnSection() {
             </button>
           </motion.div>
         )}
-        {show.map((c, cardIdx) => {
+        {courses.map((c, cardIdx) => {
           /**
            * THE OLD CARD, BACK (owner, 2026-09-19: "I actually like the old
            * Home Screen Ui better", of the PracticeCard treatment that briefly
@@ -545,7 +555,7 @@ export function HomeLearnSection() {
            */
           const pct = Math.round((c.done / Math.max(1, c.total)) * 100);
           return (
-            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0) + (saintsStarted || saintsInvite ? 1 : 0))}>
+            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0) + (saintsStarted || saintsInvite || saintsOffer ? 1 : 0))}>
             {/* FrostRing, not blur + border on the button (owner, 2026-09-15:
                 "the ui is having the animation issues on the cards"). The
                 app-wide index.css rules turned that into a 1.5px border under

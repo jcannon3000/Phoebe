@@ -23,12 +23,17 @@
 import { SPLASH_PHOTO } from "@/lib/earthPhotos";
 import splashForestPath from "@/assets/splash/forest-path.jpg";
 import { officeModeFromLocation, officeVeilOpening } from "@/lib/officeVeil";
+import { psalmQuoteForToday } from "@/lib/psalmQuotes";
 
 export function RouteFallback() {
   // Read from the address, not from state: this renders before the page has run any
   // code of its own. Null for every route that is not an office deck.
   const officeMode = officeModeFromLocation();
-  const opening = officeMode ? officeVeilOpening(officeMode) : null;
+  // THE PSALMS carry the day's quote here too, so this screen and the psalms
+  // page's own splash are the same screen (no flash between them).
+  const onPsalms = typeof window !== "undefined" && window.location.pathname === "/psalms";
+  const pq = onPsalms ? psalmQuoteForToday() : null;
+  const opening = officeMode ? officeVeilOpening(officeMode) : pq ? { text: `\u201C${pq.text}\u201D`, cite: pq.author } : null;
   return (
     <div
       style={{

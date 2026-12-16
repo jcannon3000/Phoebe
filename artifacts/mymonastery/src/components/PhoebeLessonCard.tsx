@@ -59,7 +59,8 @@ export function PhoebeLessonCard({ lesson, hero = false }: { lesson: NonNullable
   const streak = quizStreak();
   return (
     <PhoebeCard
-      eyebrow={`${CARD_NAME}${streak > 0 ? ` · 🔥 ${streak}` : ""}`}
+      eyebrow={CARD_NAME}
+      streak={streak}
       title={lesson.step.title}
       // Sunday's is the week's review, not a reading (owner, 2026-12-13).
       body={lesson.review ? "A review of the week." : "A short read, then four questions."}
@@ -90,7 +91,7 @@ export function SaintsCourseInviteCard() {
 }
 
 /** PhoebeHelpCard's shape: Phoebe standing on the card's bottom edge at the left, the words and a pill to her right. */
-export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void; hero?: boolean }) {
+export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false, streak = 0 }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void; hero?: boolean; streak?: number }) {
   return (
     <div
       role="button"
@@ -103,8 +104,21 @@ export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false }: 
         background: hero ? "rgba(9,26,16,0.297)" : "rgba(255,255,255,0.04)",
         border: hero ? "1.5px solid rgba(200,212,192,0.30)" : "1px solid rgba(143,175,150,0.22)",
         borderRadius: hero ? 24 : 22, paddingLeft: 12, overflow: "hidden",
+        position: "relative",
       }}
     >
+      {/* THE STREAK, top right (owner, 2026-12-16: "on the big feature cards,
+          like the hero cards, why don't we do a streak in the top right
+          corner?"). lib/studyWeek quizStreak; nothing before the first day. */}
+      {streak > 0 && (
+        <span aria-label={`${streak} day streak`} style={{
+          position: "absolute", top: 12, right: 12, display: "inline-flex", alignItems: "center", gap: 4,
+          padding: "5px 10px", borderRadius: 999, background: "rgba(255,150,60,0.16)", border: "1.5px solid rgba(255,170,90,0.5)",
+          color: "#FFD3A8", fontFamily: FONT, fontSize: 14, fontWeight: 800, lineHeight: 1,
+        }}>
+          <span aria-hidden>🔥</span>{streak}
+        </span>
+      )}
       {/* Cut at the waist in the source art, so she stands on the card's edge. */}
       <img
         src="/brand/phoebe-character-420.png"

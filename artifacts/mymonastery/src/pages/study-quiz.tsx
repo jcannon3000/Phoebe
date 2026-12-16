@@ -12,6 +12,7 @@ import {
   type QuizQuestion,
 } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
+import { readPsalmsGameResults } from "@/lib/psalmsGame";
 import { useCollectSections } from "@/lib/prayerLibrary";
 import { Board } from "@/pages/admin-study-week";
 import { useQuizGroupsVisible } from "@/lib/appSettings";
@@ -392,7 +393,11 @@ export default function StudyQuizPage() {
     // course and it's not the daily quiz, don't do the streak slide").
     const weekSlide = !courseLesson && (streak > 0 || showWeekStrip || !!score);
     const boards = boardVisible && !courseLesson ? (endBoard.data?.groups ?? []) : [];
-    const endSlides: Array<"result" | "week" | "board" | "collect"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : []), ...(sundayCollect ? ["collect" as const] : [])];
+    /* WANT EXTRA POINTS? (owner, 2026-12-16: "At the end of the daily quiz, if
+       they haven't done the [psalm] quiz … have a Phoebe figure pop up and say,
+       want extra points? Do today's psalm quiz"). Daily Quiz days only. */
+    const psalmsNudge = !!step && !courseLesson && !wol && !readPsalmsGameResults()[new Date().toLocaleDateString("en-CA")];
+    const endSlides: Array<"result" | "week" | "board" | "psalms" | "collect"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : []), ...(psalmsNudge ? ["psalms" as const] : []), ...(sundayCollect ? ["collect" as const] : [])];
     const at = Math.min(endPage, endSlides.length - 1);
     const which = endSlides[at];
     const last = at === endSlides.length - 1;
@@ -442,10 +447,10 @@ export default function StudyQuizPage() {
             </p>
             <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
               {marks.map((m, n) => (
-                <div key={n} aria-label={courseLesson ? (m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed") : m === 2 ? "Right first time, 2 points" : m === 1 ? "Right on the second try, 1 point" : "Missed"} style={{
+                <div key={n} aria-label={courseLesson ? (m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed") : m === 2 ? "Right first time, 3 points" : m === 1 ? "Right on the second try, 2 points" : "Missed"} style={{
                   width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
-                }}>{m && (score?.retake || courseLesson) ? "✓" : m === 2 ? "+2" : m === 1 ? "+1" : "✗"}</div>
+                }}>{m && (score?.retake || courseLesson) ? "✓" : m === 2 ? "+3" : m === 1 ? "+2" : "✗"}</div>
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
@@ -536,6 +541,18 @@ export default function StudyQuizPage() {
           </div>
         )}
         </>)}
+        {which === "psalms" && (
+          <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, animation: "phoebe-quiz-hop 700ms ease-out 150ms both" }}>
+            <img src="/brand/phoebe-character-420.png" alt="" aria-hidden style={{ width: 150, height: "auto", filter: "drop-shadow(0 10px 22px rgba(0,0,0,0.4))" }} />
+            <div style={{ width: "100%", textAlign: "left" }}>
+              <PhoebeSays size="large">Want extra points? Do today's psalm quiz.</PhoebeSays>
+            </div>
+            <button type="button" onClick={() => { studyHaptic("light"); setLocation("/psalms-game?from=practice"); }}
+              style={{ width: "100%", padding: "16px", borderRadius: 16, border: "2px solid rgba(127,196,138,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer" }}>
+              📜 Psalm quiz
+            </button>
+          </div>
+        )}
         {which === "collect" && sundayCollect && (
           <div style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
             <span aria-hidden style={{ fontSize: 36 }}>🕯️</span>
@@ -566,7 +583,7 @@ export default function StudyQuizPage() {
   if (retryIntro) {
     return shell(
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        <PhoebeSays>Let's go back to the ones you missed. Get one now for a point.</PhoebeSays>
+        <PhoebeSays>Let's go back to the ones you missed. Get one now for 2 points.</PhoebeSays>
       </div>,
       <div style={{ padding: "18px 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
         <button type="button" onClick={() => { studyHaptic("light"); setRetryIntro(false); }}
@@ -659,7 +676,7 @@ export default function StudyQuizPage() {
         {checked && q && (
           <div style={{ marginBottom: 14 }}>
             <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 4px", color: ok ? "#CFEFD3" : "#F6D2CE" }}>
-              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? `Got it!${courseLesson ? "" : " +1"}` : `Nicely done!${courseLesson ? "" : " +2"}`) : "Not quite"}
+              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? `Got it!${courseLesson ? "" : " +2"}` : `Nicely done!${courseLesson ? "" : " +3"}`) : "Not quite"}
             </p>
             {!ok && !reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>It comes back at the end for another try.</p>}
             {reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>Answer: {rightAnswer(q)}</p>}

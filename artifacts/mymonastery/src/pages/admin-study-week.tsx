@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
+import { readPsalmsGameResults } from "@/lib/psalmsGame";
 import {
   REVIEW_KEY, REVIEW_TITLE, reviewQuestions,
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
@@ -118,6 +119,28 @@ export default function StudyWeekPage() {
               day before the study is published says so; a saint's day stands
               on its own. */}
           <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+            {/* TODAY'S PSALM QUIZ (owner, 2026-12-16: "Adjust the daily quiz
+                page that also shows the daily psalm quiz"). Every day, on the
+                day's appointed psalms; its points join the week's. */}
+            {(() => {
+              const ymd = new Date().toLocaleDateString("en-CA");
+              const res = readPsalmsGameResults()[ymd];
+              return (
+                <div id="study-day-psalms">
+                  <PracticeCard
+                    emoji="📜"
+                    title="Today's Psalm Quiz"
+                    blurb={res ? `${res.right} of ${res.total} right the first time` : "Seven quick questions on today's psalms, then a verse to learn by heart"}
+                    cta="Play"
+                    doneCta="Again"
+                    done={!!res}
+                    rgb={rhythmGradientRgb(0, plan.days.length + 1)}
+                    pulseOnLoad={false}
+                    onClick={() => { studyHaptic("light"); setLocation("/psalms-game"); }}
+                  />
+                </div>
+              );
+            })()}
             {plan.days.map((d, i) => {
               const info = dayInfo(sundayDate, d);
               const isToday = d.key === today;

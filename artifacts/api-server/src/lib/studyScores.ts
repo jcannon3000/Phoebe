@@ -160,22 +160,62 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
     seen.add(qi);
     const q = questions[qi]!;
     const tries = a.tries.slice(0, 2);
-    const points = isRight(q, tries[0]) ? 2 : tries.slice(1).some((t) => isRight(q, t)) ? 1 : 0;
+    const points = isRight(q, tries[0]) ? QUIZ_FIRST : tries.slice(1).some((t) => isRight(q, t)) ? QUIZ_LATER : 0;
     // A first submission keeps what it earned; a retake can only lift 0 to 1.
     await db.execute(sql`
       INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
       VALUES (${userId}, ${sundayDate}, ${stepKey}, ${qi}, ${points})
       ON CONFLICT (user_id, sunday_date, step_key, q_index) DO UPDATE
-        SET points = GREATEST(study_quiz_points.points, LEAST(EXCLUDED.points, 1)),
+        SET points = GREATEST(study_quiz_points.points, LEAST(EXCLUDED.points, ${QUIZ_LATER})),
             updated_at = NOW()`);
   }
-  const { perfectBonus, streakBonus, streak } = await awardBonuses(userId, sundayDate, stepKey, questions.length);
+  const { perfectBonus, streakBonus, streak } = await awardBonuses(userId, sundayDate, stepKey, questions.length, QUIZ_FIRST);
   const r = await db.execute(sql`
     SELECT COALESCE(SUM(points), 0)::int AS week
     FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key NOT LIKE 'course-%'`);
   const row = (r.rows as Array<{ week: number }>)[0];
   const earned = Math.max(0, (await sumStep()) - before);
   return { ok: true, earned, weekPoints: Number(row?.week ?? 0), perfectBonus, streakBonus, streak, retake };
+}
+
+/**
+ * THE PSALM QUIZ COUNTS TOO (owner, 2026-12-16: at the end of the Daily Quiz,
+ * "want extra points? Do today's psalm quiz"). The psalm game is built on the
+ * device from the Prayer Book's psalter, so its marks arrive already graded
+ * (2 right first time, 1 later, 0 missed) and score PSALM_FIRST / PSALM_LATER,
+ * plus PERFECT_BONUS when every one was right the first time. Bounded so it can't be gamed past what one game can earn (at most 10
+ * questions, once per office per day: the first submission stands). Kept under this week's Sunday, step "psalms-{date}-{office}",
+ * so every board that sums the week counts it with no change.
+ */
+export async function recordPsalmsGamePoints(userId: number, ymd: string, office: "morning" | "evening", marks: unknown): Promise<{ ok: boolean; earned?: number; perfectBonus?: number; weekPoints?: number; error?: string }> {
+  const today = nyYmd(new Date());
+  const near = [addDays(today, -1), today, addDays(today, 1)];
+  if (!near.includes(ymd)) return { ok: false, error: "not_today" };
+  // Marks are the device's: 2 right first time, 1 on the later try, 0 missed.
+  if (!Array.isArray(marks) || !marks.length || marks.length > 10 || !marks.every((m) => m === 0 || m === 1 || m === 2)) return { ok: false, error: "bad_marks" };
+  const pts = (marks as number[]).map((m) => (m === 2 ? PSALM_FIRST : m === 1 ? PSALM_LATER : 0));
+  await ensureTable();
+  const sundayDate = comingSundayYmd();
+  const stepKey = `psalms-${ymd}-${office}`;
+  let earned = 0;
+  for (let qi = 0; qi < marks.length; qi++) {
+    const ins = await db.execute(sql`
+      INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
+      VALUES (${userId}, ${sundayDate}, ${stepKey}, ${qi}, ${pts[qi]!})
+      ON CONFLICT DO NOTHING RETURNING points`);
+    earned += Number((ins.rows as Array<{ points: number }>)[0]?.points ?? 0);
+  }
+  let perfectBonus = 0;
+  if ((marks as number[]).every((m) => m === 2)) {
+    const ins = await db.execute(sql`
+      INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
+      VALUES (${userId}, ${sundayDate}, ${stepKey}, -1, ${PERFECT_BONUS}) ON CONFLICT DO NOTHING RETURNING 1`);
+    if ((ins.rows as unknown[]).length) { perfectBonus = PERFECT_BONUS; earned += PERFECT_BONUS; }
+  }
+  const r = await db.execute(sql`
+    SELECT COALESCE(SUM(points), 0)::int AS week
+    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key NOT LIKE 'course-%'`);
+  return { ok: true, earned, perfectBonus, weekPoints: Number((r.rows as Array<{ week: number }>)[0]?.week ?? 0) };
 }
 
 /**
@@ -189,15 +229,25 @@ export async function recordQuiz(userId: number, sundayDate: string, stepKey: st
  *     back from today, a day with a quiz kept counts, a Sunday or a day the
  *     week's plan gave no quiz is passed over, any other day ends it.
  */
-export const PERFECT_BONUS = 2;
-export const STREAK_BONUS = 3;
+// THE SCALE (owner, 2026-12-16): "On the lectionary, do 3 points for getting
+// it right the first time, and 2 points for getting it right at all … on the
+// [psalm] quiz, 2 points for getting it right the first time and 1 point for
+// getting it right at all … on both, 4 points for a perfect quiz" · "let's not
+// give points for streaks" → then "Actually 1 point streak bonus": once a day,
+// on a five-day streak or longer (STREAK_DAYS), as before.
+export const QUIZ_FIRST = 3;
+export const QUIZ_LATER = 2;
+export const PSALM_FIRST = 2;
+export const PSALM_LATER = 1;
+export const PERFECT_BONUS = 4;
+export const STREAK_BONUS = 1;
 export const STREAK_DAYS = 5;
 
-async function awardBonuses(userId: number, sundayDate: string, stepKey: string, count: number): Promise<{ perfectBonus: number; streakBonus: number; streak: number }> {
+async function awardBonuses(userId: number, sundayDate: string, stepKey: string, count: number, firstTry: number): Promise<{ perfectBonus: number; streakBonus: number; streak: number }> {
   let perfectNow = 0;
   let streakNow = 0;
   const perfect = await db.execute(sql`
-    SELECT COUNT(*) FILTER (WHERE points = 2)::int AS twos FROM study_quiz_points
+    SELECT COUNT(*) FILTER (WHERE points >= ${firstTry})::int AS twos FROM study_quiz_points
     WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey} AND q_index >= 0`);
   if (Number((perfect.rows as Array<{ twos: number }>)[0]?.twos ?? 0) >= count) {
     const ins = await db.execute(sql`
@@ -206,7 +256,7 @@ async function awardBonuses(userId: number, sundayDate: string, stepKey: string,
     if ((ins.rows as unknown[]).length) perfectNow = PERFECT_BONUS;
   }
   const streak = await quizStreakDays(userId);
-  if (streak >= STREAK_DAYS) {
+  if (STREAK_BONUS > 0 && streak >= STREAK_DAYS) {
     const today = nyYmd(new Date());
     const had = await db.execute(sql`
       SELECT 1 FROM study_quiz_points WHERE user_id = ${userId} AND q_index = -2

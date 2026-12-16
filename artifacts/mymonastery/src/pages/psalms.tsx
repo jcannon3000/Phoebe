@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { cachedDayGet } from "@/lib/dayContentCache";
+import { RouteFallback } from "@/components/RouteFallback";
 import { getPsalmCycle, setPsalmCycle, getSideLevel, getSidePsalmQuiz, psalmQuizHref, type PsalmCycle } from "@/lib/officePrefs";
 import { markPsalmsPrayed } from "@/lib/cacReadState";
 import { LEAF_PHOTOS, PLANET_PHOTOS, WATER_PHOTOS } from "@/lib/earthPhotos";
@@ -49,10 +50,6 @@ const CLOSING_BG = "var(--oh-closing, #11291C)";
 const GLORIA_PATRI =
   "Glory to the Father, and to the Son, and to the Holy Spirit: as it was in the beginning, is now, and will be for ever. Amen.";
 
-const PSALM_LOADING_QUOTES: Array<{ text: string; author: string }> = [
-  { text: "My strength returns to me with my cup of coffee and the reading of the psalms.", author: "Dorothy Day" },
-  { text: "In the Psalter you learn about yourself. You find depicted in it all the movements of your soul, all its changes, its ups and downs, its failures and recoveries.", author: "Athanasius" },
-];
 
 type Psalm = {
   number: number;
@@ -143,7 +140,36 @@ function buildSlides(psalms: Psalm[]): PsalmSlide[] {
   return slides;
 }
 
+/**
+ * THE PSALMS SPLASH (owner, 2026-12-16: put the Bonhoeffer and Dorothy Day
+ * quotes "on the splash screen" · "there's a little flash before this splash
+ * screen comes up"). The flash was three screens in a row: the route's leaf
+ * splash, then a flat loading screen with a quote (often for a few frames, as
+ * the psalms are cached), then the page. Now one screen: the leaf splash with
+ * the day's quote holds a moment over the page, then fades to it.
+ */
+const SPLASH_HOLD_MS = 1800;
+const SPLASH_FADE_MS = 500;
 export default function PsalmsPage() {
+  const [phase, setPhase] = useState<"hold" | "fade" | "gone">("hold");
+  useEffect(() => {
+    const a = window.setTimeout(() => setPhase("fade"), SPLASH_HOLD_MS);
+    const b = window.setTimeout(() => setPhase("gone"), SPLASH_HOLD_MS + SPLASH_FADE_MS);
+    return () => { window.clearTimeout(a); window.clearTimeout(b); };
+  }, []);
+  return (
+    <>
+      <PsalmsPageInner />
+      {phase !== "gone" && (
+        <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 9000, opacity: phase === "fade" ? 0 : 1, transition: `opacity ${SPLASH_FADE_MS}ms ease`, pointerEvents: phase === "fade" ? "none" : "auto" }}>
+          <RouteFallback />
+        </div>
+      )}
+    </>
+  );
+}
+
+function PsalmsPageInner() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
@@ -182,7 +208,6 @@ export default function PsalmsPage() {
 
   // The psalm-audio "Listen" affordance was retired with the Listen-to-Scripture
   // feature (and its transcription automation), so the psalms page is read-only.
-  const [loadingQuote] = useState(() => PSALM_LOADING_QUOTES[Math.floor(Math.random() * PSALM_LOADING_QUOTES.length)]);
 
   // Own private prayer list, tacked on as the final slide — the same seat
   // the community intercessions would fold into the office. No examen-style
@@ -389,17 +414,9 @@ export default function PsalmsPage() {
   }
 
   // ── Loading / empty ──────────────────────────────────────────────────────
-  if (isLoading) {
-    return (
-      <div style={{ position: "fixed", inset: 0, background: BG, display: "flex", flexDirection: "column", justifyContent: "center", padding: 36 }}>
-        <p style={{ color: "var(--oh-ink2, #E8E4D8)", fontFamily: SERIF, fontStyle: "italic", fontSize: 18, lineHeight: 1.55, margin: 0, maxWidth: 460 }}>
-          &ldquo;{loadingQuote.text}&rdquo;
-        </p>
-        <p style={{ color: FAINT_GREEN, fontFamily: FONT, fontSize: 12.5, letterSpacing: "0.04em", margin: "12px 0 0" }}>— {loadingQuote.author}</p>
-        <p style={{ color: "rgba(var(--ot-sage, 143,175,150),0.5)", fontFamily: FONT, fontSize: 14, marginTop: 28 }}>Gathering today's psalms…</p>
-      </div>
-    );
-  }
+  // Loading looks exactly like the splash above it (the leaf + the day's
+  // quote), so nothing changes on screen until the splash fades away.
+  if (isLoading) return <RouteFallback />;
   if (slides.length === 0) {
     return (
       <div style={{ position: "fixed", inset: 0, background: BG, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: 32, textAlign: "center" }}>

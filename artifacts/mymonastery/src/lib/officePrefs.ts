@@ -971,6 +971,12 @@ export function explicitLevelTitle(
   t: (k: string, o?: Record<string, unknown>) => string,
 ): string | null {
   if (lvl === "psalms") {
+    // "& Quiz" when the side ends in the psalm quiz (owner, 2026-12-16: "When
+    // someone has the quiz turned on for Morning Psalms, have it say Morning
+    // Psalms and quiz").
+    if (getSidePsalmQuiz(side.toLowerCase() === "evening" ? "evening" : "morning")) {
+      return t(`rhythm.card_${side.toLowerCase()}_psalms_quiz`, { defaultValue: `${side} Psalms & Quiz` });
+    }
     return t(`rhythm.card_${side.toLowerCase()}_psalms`, { defaultValue: `${side} Psalms` });
   }
   if (lvl === "reflect-sit") return t("rhythm.card_contemplation", { defaultValue: "Contemplation" });
