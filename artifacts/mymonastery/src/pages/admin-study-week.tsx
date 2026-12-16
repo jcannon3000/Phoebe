@@ -9,8 +9,9 @@ import { toast } from "@/hooks/use-toast";
 import { readPsalmsGameResults } from "@/lib/psalmsGame";
 import {
   REVIEW_KEY, REVIEW_TITLE, reviewQuestions,
-  dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isStepPast, isQuizLocked, studyHaptic,
-  useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, PART_SHORT, type GroupBoard,
+  dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isQuizLocked, studyHaptic,
+  useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, PART_SHORT,
+  type GroupBoard, type PlanDay,
 } from "@/lib/studyWeek";
 
 const WARM = "#F0EDE6";
@@ -43,6 +44,38 @@ export default function StudyWeekPage() {
   const today = todaysPlanDay(plan)?.key ?? null;
   const haveStudy = hasStudy(study);
   const doneCount = plan.days.filter((d) => done.has(d.key)).length;
+  const todayDay = plan.days.find((d) => d.key === today) ?? null;
+  const isSunday = daysToSunday(sundayDate) === 0;
+
+  /**
+   * OPENING A DAY — ONE FUNCTION, because the strip above is now the only way
+   * to any day but today (owner, 2026-12-16: "if they want to go back, they
+   * can click on the day of the week"). It used to scroll to that day's card;
+   * the cards are gone, so it opens the day itself, with the guards the cards
+   * carried: nothing published, a quiz that waits for its day, questions not
+   * written yet.
+   */
+  const openDay = (d: PlanDay) => {
+    const info = dayInfo(sundayDate, d);
+    const studyDay = d.kind !== "saint";
+    if (studyDay && !haveStudy) {
+      studyHaptic("warning");
+      toast({ title: "Not published yet", description: "The Episcopal Church hasn't put out this Sunday's reflection yet." });
+      return;
+    }
+    if (d.kind !== "read" && isQuizLocked(sundayDate, d, isAdmin)) {
+      studyHaptic("warning");
+      toast({ title: `This quiz opens ${info.day}`, description: "Each day's reading and quiz open on their day." });
+      return;
+    }
+    if (d.kind === "quiz" && !questionsFor(week, d).length) {
+      studyHaptic("warning");
+      toast({ title: "Not ready yet", description: "This week's questions are still being written." });
+      return;
+    }
+    studyHaptic("light");
+    setLocation(info.href);
+  };
 
   return (
     <Layout>
@@ -89,11 +122,7 @@ export default function StudyWeekPage() {
                   key={before}
                   type="button"
                   disabled={!d}
-                  onClick={() => {
-                    if (!d) return;
-                    document.getElementById(`study-day-${d.key}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-                    studyHaptic("light");
-                  }}
+                  onClick={() => { if (d) openDay(d); }}
                   style={{
                     display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "8px 2px",
                     borderRadius: 12, fontFamily: FONT, cursor: d ? "pointer" : "default", minWidth: 0,
@@ -114,14 +143,76 @@ export default function StudyWeekPage() {
             })}
           </div>
 
-          {/* THE WEEK, FROM ITS PLAN (owner, 2026-12-10): up to three saints on
-              their own days, the study in the rest — lib/studyWeek. A study
-              day before the study is published says so; a saint's day stands
-              on its own. */}
+          {/* TODAY, AND NOTHING ELSE (owner, 2026-12-16: "show whatever the
+              scripture or saint one is, have that on top, then do today's
+              psalm quiz. But don't show the rest of them. And if they want to
+              go back, they can click on the day of the week").
+
+              The page used to list all six days as cards, which read as a
+              backlog of homework. The strip above IS the week now: it shows
+              what each day holds and whether it is done, and a tap opens it —
+              so going back costs one tap and nothing is unreachable. */}
           <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+            {todayDay && (() => {
+              const d = todayDay;
+              const i = plan.days.indexOf(d);
+              const info = dayInfo(sundayDate, d);
+              const isDone = done.has(d.key);
+              // A day can only be its own kind of unready: the reflection
+              // isn't published, or the questions aren't written. Today is
+              // never locked — locking is for days that haven't come.
+              const waiting = d.kind !== "saint" && !haveStudy;
+              const nq = questionsFor(week, d).length;
+              const detail = waiting
+                ? "This Sunday's reflection isn't published yet"
+                : d.kind === "saint"
+                  ? "Their life, then four questions"
+                  : d.kind === "quiz"
+                    ? (nq ? `${nq} questions` : "Not ready yet")
+                    : `${study?.wordRef ? `${study.wordRef}, then a reflection` : "The scripture, then a reflection"}${d.kind === "both" ? ", then four questions" : ""}`;
+              return (
+                <div id={`study-day-${d.key}`}>
+                  <PracticeCard
+                    emoji={info.emoji}
+                    title={`${info.day} · Today`}
+                    blurb={`${info.title} · ${detail}`}
+                    cta="Start"
+                    doneCta={d.kind === "quiz" ? "Retake" : "Again"}
+                    done={isDone}
+                    rgb={rhythmGradientRgb(i, plan.days.length)}
+                    pulseOnLoad={false}
+                    onClick={() => openDay(d)}
+                  />
+                </div>
+              );
+            })()}
+
+            {/* THE SUNDAY REVIEW is Sunday's own card — one question from each
+                quiz day. On any other day it waits, so it isn't shown. */}
+            {isSunday && (() => {
+              const rq = reviewQuestions(week).length;
+              if (!rq) return null;
+              return (
+                <div id="study-day-sunday-review">
+                  <PracticeCard
+                    emoji="🏁"
+                    title="Sunday · Today"
+                    blurb={`${REVIEW_TITLE} · ${rq} questions, one from each day`}
+                    cta="Start"
+                    doneCta="Retake"
+                    done={done.has(REVIEW_KEY)}
+                    rgb={rhythmGradientRgb(plan.days.length, plan.days.length + 1)}
+                    pulseOnLoad={false}
+                    onClick={() => { studyHaptic("light"); setLocation(`/study-quiz?date=${sundayDate}&review=1`); }}
+                  />
+                </div>
+              );
+            })()}
+
             {/* TODAY'S PSALM QUIZ (owner, 2026-12-16: "Adjust the daily quiz
-                page that also shows the daily psalm quiz"). Every day, on the
-                day's appointed psalms; its points join the week's. */}
+                page that also shows the daily psalm quiz" · "then do today's
+                psalm quiz"). Every day, on the day's appointed psalms; its
+                points join the week's. Second, under the day's own quiz. */}
             {(() => {
               const ymd = new Date().toLocaleDateString("en-CA");
               const res = readPsalmsGameResults()[ymd];
@@ -141,99 +232,15 @@ export default function StudyWeekPage() {
                 </div>
               );
             })()}
-            {plan.days.map((d, i) => {
-              const info = dayInfo(sundayDate, d);
-              const isToday = d.key === today;
-              const isDone = done.has(d.key);
-              const past = isStepPast(sundayDate, d);
-              // EVERY FUTURE QUIZ IS LOCKED (owner, 2026-12-14: "It is currently
-              // only locking Sundays quiz, but it should lock all future
-              // quizzes"). A day with a quiz — a saint's, a study day, a
-              // quiz-only day — waits for its day outright, admins too; it
-              // used to open its reading early, so every day of a week made
-              // of saints and study days showed "Read" and only Sunday locked.
-              const quizWaits = d.kind !== "read" && isQuizLocked(sundayDate, d, isAdmin);
-              const locked = quizWaits;
-              const studyDay = d.kind !== "saint";
-              const waiting = studyDay && !haveStudy;
-              const nq = questionsFor(week, d).length;
-              const detail = waiting
-                ? "This Sunday's reflection isn't published yet"
-                : locked
-                  ? `Opens ${info.day}`
-                  : quizWaits
-                    ? `Read now · quiz opens ${info.day}`
-                  : d.kind === "saint"
-                    ? "Their life, then four questions"
-                    : d.kind === "quiz"
-                      ? (nq ? `${nq} questions` : "Not ready yet")
-                      : `${study?.wordRef ? `${study.wordRef}, then a reflection` : "The scripture, then a reflection"}${d.kind === "both" ? ", then four questions" : ""}`;
-              const tag = isToday ? " · Today" : past && !isDone ? " · Catch up" : "";
-              return (
-                <div key={d.key} id={`study-day-${d.key}`}>
-                <PracticeCard
-                  emoji={locked ? "🔒" : info.emoji}
-                  title={`${info.day}${tag}`}
-                  blurb={`${stepDateLabel(sundayDate, d.before).replace(/^\w+, /, "")} · ${info.title} · ${detail}`}
-                  cta={locked ? `Opens ${info.day.slice(0, 3)}` : quizWaits ? "Read" : "Start"}
-                  doneCta={d.kind === "quiz" ? "Retake" : "Again"}
-                  done={isDone}
-                  rgb={rhythmGradientRgb(i, plan.days.length)}
-                  pulseOnLoad={false}
-                  onClick={() => {
-                    if (waiting) {
-                      studyHaptic("warning");
-                      toast({ title: "Not published yet", description: "The Episcopal Church hasn't put out this Sunday's reflection yet." });
-                      return;
-                    }
-                    if (locked) {
-                      studyHaptic("warning");
-                      toast({ title: `This quiz opens ${info.day}`, description: "Each day's reading and quiz open on their day." });
-                      return;
-                    }
-                    if (d.kind === "quiz" && !nq) {
-                      studyHaptic("warning");
-                      toast({ title: "Not ready yet", description: "This week's questions are still being written." });
-                      return;
-                    }
-                    studyHaptic("light");
-                    setLocation(info.href);
-                  }}
-                />
-                </div>
-              );
-            })}
-            {/* THE SUNDAY REVIEW — the week's last card, one question from each
-                quiz day. Locked until that Sunday, for everyone. */}
-            {(() => {
-              const rq = reviewQuestions(week).length;
-              if (!rq) return null;
-              const waits = daysToSunday(sundayDate) > 0;
-              return (
-                <div id="study-day-sunday-review">
-                  <PracticeCard
-                    emoji={waits ? "🔒" : "🏁"}
-                    title={`Sunday${daysToSunday(sundayDate) === 0 ? " · Today" : ""}`}
-                    blurb={`${stepDateLabel(sundayDate, 0).replace(/^\w+, /, "")} · ${REVIEW_TITLE} · ${waits ? "Opens Sunday" : `${rq} questions, one from each day`}`}
-                    cta={waits ? "Opens Sun" : "Start"}
-                    doneCta="Retake"
-                    done={done.has(REVIEW_KEY)}
-                    rgb={rhythmGradientRgb(plan.days.length, plan.days.length + 1)}
-                    pulseOnLoad={false}
-                    onClick={() => {
-                      if (waits) {
-                        studyHaptic("warning");
-                        toast({ title: "The review opens Sunday", description: "One question from each day of the week." });
-                        return;
-                      }
-                      studyHaptic("light");
-                      setLocation(`/study-quiz?date=${sundayDate}&review=1`);
-                    }}
-                  />
-                </div>
-              );
-            })()}
           </div>
+
+          {/* A REST DAY SHOULD SAY SO, not look like a page that failed to
+              load. The psalms are still above; the week is still tappable. */}
+          {!todayDay && !isSunday && (
+            <p style={{ fontSize: 14, color: SAGE, lineHeight: 1.5, margin: "14px 0 0" }}>
+              No reading set for today — rest, or tap any day above to catch up.
+            </p>
+          )}
 
           {/* Everyone signed in sees their own points; the boards come only
               with a group, and the server sends none while groups are off. */}
@@ -294,12 +301,46 @@ export default function StudyWeekPage() {
  * Someone in no group sees only their own week's points.
  */
 function Leaderboard({ sundayDate }: { sundayDate: string }) {
-  const { data } = useStudyLeaderboard(sundayDate, true);
+  const { data, isPending } = useStudyLeaderboard(sundayDate, true);
   useEffect(() => {
     if (data && window.location.hash === "#leaderboard") {
       document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [data]);
+  /**
+   * IT TAKES A MOMENT, SO SAY SO (owner, 2026-12-16: "sometimes it takes a
+   * second for the leaderboard to load"). This used to render nothing at all
+   * until the fetch answered, so the foot of the page was bare ground and then
+   * a board appeared out of it — the blank-screen shape again. Now the heading
+   * is there from the first frame and the rows arrive underneath it, with the
+   * placeholder holding about the height a small group's board takes so the
+   * page doesn't jump when they land.
+   */
+  if (isPending) {
+    return (
+      <section id="leaderboard" style={{ marginTop: 28, scrollMarginTop: 80 }}>
+        <style>{"@keyframes phoebe-board-wait{0%,100%{opacity:0.35}50%{opacity:0.6}}"}</style>
+        <h2 style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>🏆 Leaderboard</h2>
+        <div
+          aria-hidden
+          style={{
+            borderRadius: 18, border: "1.5px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.4)",
+            padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8,
+            animation: "phoebe-board-wait 1.6s ease-in-out infinite",
+          }}
+        >
+          {[0, 1, 2].map((n) => (
+            <div key={n} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ width: 26, height: 14, borderRadius: 7, background: "rgba(143,175,150,0.25)" }} />
+              <span style={{ width: 28, height: 28, borderRadius: 999, background: "rgba(143,175,150,0.25)" }} />
+              <span style={{ flex: 1, height: 14, borderRadius: 7, background: "rgba(143,175,150,0.2)" }} />
+            </div>
+          ))}
+        </div>
+        <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Loading the leaderboard</span>
+      </section>
+    );
+  }
   if (!data) return null;
   // No group: just their own week (owner, 2026-12-15: "If they're not in a
   // group, just show them how many points they've gained … this week").
