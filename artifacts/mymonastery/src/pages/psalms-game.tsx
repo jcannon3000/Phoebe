@@ -55,6 +55,9 @@ export default function PsalmsGamePage() {
   /** Per question: 2 right first time, 1 right on the second try, 0 missed. */
   const [marks, setMarks] = useState<number[]>([]);
   const [heartStep, setHeartStep] = useState(0);
+  /** Chip indexes placed into the blanks, in order. */
+  const [heartPlaced, setHeartPlaced] = useState<number[]>([]);
+  const [heartChecked, setHeartChecked] = useState(false);
 
   const close = () => { studyHaptic("light"); setLocation("/menu/learn"); };
 
@@ -164,7 +167,7 @@ export default function PsalmsGamePage() {
       if (np >= nextQueue.length) {
         const right = marks.filter((m) => m === 2).length; // check() already marked this one
         recordPsalmsGame(today, right, game.questions.length);
-        setStage("heart"); setHeartStep(0);
+        setStage("heart"); setHeartStep(0); setHeartPlaced([]); setHeartChecked(false);
         return;
       }
       setPos(np);
@@ -238,51 +241,114 @@ export default function PsalmsGamePage() {
   }
 
   if (stage === "heart") {
+    /**
+     * LEARN IT BY HEART, DUOLINGO-STYLE (owner, 2026-12-16: "i dont like the
+     * ones where is just blank but not interactive to fill it in" · "i want
+     * it all duolingo style"). Read it whole; then fill every other word from
+     * a bank; then build the whole verse from the bank. Tap a chip to place
+     * it in the next blank, tap a placed word to send it back, Check gives
+     * the same green or red sheet as the questions.
+     */
     const h = game.heart;
-    const steps = 3;
     const words = h.text.split(/\s+/);
-    // 0 the whole verse · 1 every other word gone · 2 from memory. No
-    // first-letters step (owner, 2026-12-16: "i dont like the only the first
-    // letters one"); a gone word is a plain blank, no letter showing.
-    const shown = words.map((w, n) => {
-      const m = /^([^A-Za-z]*)([A-Za-z'’-]+)(.*)$/.exec(w);
-      if (!m || heartStep === 0) return w;
-      const [, pre, core, post] = m;
-      if (heartStep === 1 && n % 2 === 0) return w;
-      return `${pre}${"_".repeat(Math.min(core!.length, 6))}${post}`;
-    }).join(" ");
+    const core = (w: string) => w.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, "");
+    const key = (w: string) => core(w).toLowerCase();
+    const hidden = heartStep === 0 ? [] : words.map((_, n) => n).filter((n) => core(words[n]!) && (heartStep === 2 || n % 2 === 1));
+    const chips = heartChips(hidden.map((n) => core(words[n]!)), `${h.text}:${heartStep}`);
+    const full = heartPlaced.length === hidden.length;
+    const right = full && heartPlaced.every((c, k) => chips[c]!.toLowerCase() === key(words[hidden[k]!]!));
+    const placeChip = (c: number) => {
+      if (heartChecked || heartPlaced.includes(c) || full) return;
+      studyHaptic("light");
+      setHeartPlaced([...heartPlaced, c]);
+    };
+    const unplace = (k: number) => {
+      if (heartChecked) return;
+      studyHaptic("light");
+      setHeartPlaced(heartPlaced.filter((_, i) => i !== k));
+    };
+    const advance = () => {
+      studyHaptic(heartStep < 2 ? "light" : "success");
+      setHeartPlaced([]); setHeartChecked(false);
+      if (heartStep < 2) setHeartStep(heartStep + 1);
+      else setStage("result");
+    };
     const say = heartStep === 0 ? "One verse to carry with you today. Read it slowly, out loud if you can."
-      : heartStep === 1 ? "Now some of the words are gone. Say it through."
-      : "Now say it from memory.";
+      : heartStep === 1 ? "Now fill in the missing words."
+      : "Now build the whole verse.";
+    const blankStyle = (current: boolean): React.CSSProperties => ({
+      display: "inline-block", minWidth: 56, height: "1.25em", verticalAlign: "-0.2em", margin: "0 2px",
+      borderBottom: `3px solid ${current ? "rgba(168,197,160,0.95)" : "rgba(240,237,230,0.35)"}`,
+    });
+    let k = -1;
     return shell(
       <>
         <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "0 0 12px" }}>
           Learn it by heart · {h.psalmName}
         </p>
         <PhoebeSays>{say}</PhoebeSays>
-        <p style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.6, margin: "8px 0 0", letterSpacing: heartStep >= 1 ? "0.02em" : undefined }}>{shown}</p>
-        <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 24 }}>
-          {Array.from({ length: steps }, (_, n) => (
-            <span key={n} style={{ width: 8, height: 8, borderRadius: 999, background: n <= heartStep ? GOOD : "rgba(240,237,230,0.2)" }} />
-          ))}
-        </div>
-      </>,
-      footWrap(
-        <div style={{ display: "flex", gap: 10 }}>
-          {heartStep > 0 && (
-            <button type="button" onClick={() => { studyHaptic("light"); setHeartStep(0); }}
-              style={{ flex: 1, padding: "16px", borderRadius: 16, fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", color: WARM, background: "rgba(9,26,16,0.45)", border: "2px solid rgba(46,107,64,0.5)" }}>
-              Show it
-            </button>
-          )}
-          <div style={{ flex: 2 }}>
-            {bigButton(heartStep < steps - 1 ? "Next" : "I've got it", () => {
-              studyHaptic(heartStep < steps - 1 ? "light" : "success");
-              if (heartStep < steps - 1) setHeartStep(heartStep + 1);
-              else setStage("result");
+        <p style={{ fontSize: 21, fontWeight: 600, lineHeight: 2, margin: "4px 0 0" }}>
+          {words.map((w, n) => {
+            if (!hidden.includes(n)) return <span key={n}>{w} </span>;
+            k += 1;
+            const kk = k;
+            const c = heartPlaced[kk];
+            const m = /^([^A-Za-z]*)([A-Za-z'\u2019-]+)(.*)$/.exec(w);
+            const pre = m?.[1] ?? "", post = m?.[3] ?? "";
+            return (
+              <span key={n}>
+                {pre}
+                {c === undefined ? (
+                  <span style={blankStyle(kk === heartPlaced.length)} />
+                ) : (
+                  <button type="button" onClick={() => unplace(kk)} disabled={heartChecked}
+                    style={{ padding: "2px 10px", margin: "0 2px", borderRadius: 10, fontFamily: FONT, fontSize: 19, fontWeight: 600, color: WARM, cursor: "pointer",
+                      background: "rgba(46,107,64,0.5)", border: "2px solid rgba(168,197,160,0.9)" }}>
+                    {chips[c]}
+                  </button>
+                )}
+                {post}{" "}
+              </span>
+            );
+          })}
+        </p>
+        {heartStep > 0 && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", marginTop: 26 }}>
+            {chips.map((w, c) => {
+              const used = heartPlaced.includes(c);
+              return (
+                <button key={c} type="button" disabled={used || heartChecked} onClick={() => placeChip(c)}
+                  style={{
+                    padding: "10px 16px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer",
+                    color: used ? "transparent" : WARM, background: used ? "rgba(240,237,230,0.06)" : "rgba(9,26,16,0.5)",
+                    border: "2px solid rgba(46,107,64,0.55)", borderBottomWidth: 4,
+                  }}>
+                  {w}
+                </button>
+              );
             })}
           </div>
-        </div>,
+        )}
+      </>,
+      footWrap(
+        heartStep === 0 ? bigButton("Continue", advance) : (
+          <>
+            {heartChecked && (
+              <div style={{ marginBottom: 14 }}>
+                <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 4px", color: right ? "#CFEFD3" : "#F6D2CE" }}>
+                  {right ? "Nicely done!" : "Not quite"}
+                </p>
+                {!right && <p style={{ fontSize: 15, lineHeight: 1.45, margin: 0, color: "rgba(240,237,230,0.9)" }}>{h.text}</p>}
+              </div>
+            )}
+            {heartChecked
+              ? (right
+                ? bigButton("Continue", advance)
+                : bigButton("Try again", () => { studyHaptic("light"); setHeartPlaced([]); setHeartChecked(false); }, true, "miss"))
+              : bigButton("Check", () => { studyHaptic(right ? "success" : "warning"); setHeartChecked(true); }, full)}
+          </>
+        ),
+        heartChecked ? (right ? GOOD_BG : MISS_BG) : "transparent",
       ),
     );
   }
@@ -318,6 +384,19 @@ export default function PsalmsGamePage() {
     </div>,
     footWrap(bigButton("Done", close)),
   );
+}
+
+/** The bank for a step: the hidden words, shuffled the same way each time. */
+function heartChips(ws: string[], seed: string): string[] {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const a = ws.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    h ^= h << 13; h ^= h >>> 17; h ^= h << 5; h >>>= 0;
+    const j = h % (i + 1);
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
 }
 
 function Tile({ children, selected, onClick, disabled }: { children: React.ReactNode; selected: boolean; onClick: () => void; disabled?: boolean }) {
