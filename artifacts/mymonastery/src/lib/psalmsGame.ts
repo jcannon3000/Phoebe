@@ -114,15 +114,41 @@ export function buildPsalmsGame(psalms: PsalmText[], seed: string): PsalmsGame |
   const used = new Set<Verse>();
 
   // FINISH THE VERSE — the right second half and two others from today.
+  // EVERY OPTION ONCE A GAME (owner, 2026-12-16: "some of the finish the
+  // sentences are using the same choices over and over so its easy to know
+  // which ones its not" · "its okay if they show up twice, but not 4
+  // times"). The five verses are chosen first; wrong halves come only from
+  // verses NOT asked, each offered at most twice, least-used first.
   const questions: PsalmQuestion[] = [];
-  for (const v of order) {
-    if (questions.length >= FINISH_COUNT) break;
-    if (v.second.length > 90 || ambiguous.has(v.first.toLowerCase())) continue;
-    const others = shuffle(verses.filter((o) => o !== v && o.second !== v.second && o.second.length <= 90), rnd);
-    // Nearest in length first, so the answer isn't the odd one out by size.
-    others.sort((a, b) => Math.abs(a.second.length - v.second.length) - Math.abs(b.second.length - v.second.length));
-    const wrong = others.slice(0, 2).map((o) => o.second);
+  // A refrain ending (Psalm 136's "for his mercy endures for ever") is the
+  // same for every verse, so it can't be a finish question; those verses go
+  // to fill-in-the-word instead.
+  const secondCount = new Map<string, number>();
+  for (const v of verses) secondCount.set(v.second.toLowerCase(), (secondCount.get(v.second.toLowerCase()) ?? 0) + 1);
+  const refrain = (v: Verse) => (secondCount.get(v.second.toLowerCase()) ?? 0) > 1;
+  const asked = order.filter((v) => v.second.length <= 90 && !ambiguous.has(v.first.toLowerCase()) && !refrain(v)).slice(0, FINISH_COUNT);
+  const askedSeconds = new Set(asked.map((v) => v.second.toLowerCase()));
+  const offered = new Map<string, number>();
+  const MAX_OFFERS = 2;
+  for (const v of asked) {
+    const others = shuffle(verses.filter((o) => {
+      const k = o.second.toLowerCase();
+      return o !== v && o.second.length <= 90 && !askedSeconds.has(k) && (offered.get(k) ?? 0) < MAX_OFFERS;
+    }), rnd);
+    // Least offered first, then nearest in length, so the answer isn't the
+    // odd one out by size.
+    const uses = (o: Verse) => offered.get(o.second.toLowerCase()) ?? 0;
+    others.sort((a, b) => uses(a) - uses(b) || Math.abs(a.second.length - v.second.length) - Math.abs(b.second.length - v.second.length));
+    let wrong = others.slice(0, 2).map((o) => o.second);
+    // A short psalm hasn't enough spare verses: then other questions' halves
+    // may stand in too, still least-used first.
+    if (wrong.length < 2) {
+      const spare = shuffle(verses.filter((o) => o !== v && o.second.length <= 90 && o.second.toLowerCase() !== v.second.toLowerCase() && !wrong.includes(o.second)), rnd);
+      spare.sort((a, b) => uses(a) - uses(b));
+      wrong = [...wrong, ...spare.map((o) => o.second)].slice(0, 2);
+    }
     if (wrong.length < 2) continue;
+    for (const w of wrong) offered.set(w.toLowerCase(), (offered.get(w.toLowerCase()) ?? 0) + 1);
     used.add(v);
     questions.push({
       kind: "finish", psalmName: v.psalmName, verseText: v.first,
@@ -133,8 +159,10 @@ export function buildPsalmsGame(psalms: PsalmText[], seed: string): PsalmsGame |
   // FILL IN THE WORD — one weighty word gone, three others from today.
   const pool = Array.from(new Set(verses.flatMap((v) => wordsOf(v.full).filter(isGameWord).map(coreOf))));
   let words = 0;
+  const bankUsed = new Set<string>();
   for (const v of order) {
-    if (words >= WORD_COUNT) break;
+    // Seven in all: where finish questions ran short, more words fill in.
+    if (words >= WORD_COUNT + Math.max(0, FINISH_COUNT - questions.filter((x) => x.kind === "finish").length)) break;
     if (used.has(v)) continue;
     const ws = wordsOf(v.full);
     // Not a word the verse says twice: the second one gives the blank away.
@@ -146,12 +174,13 @@ export function buildPsalmsGame(psalms: PsalmText[], seed: string): PsalmsGame |
     candidates.sort((a, b) => coreOf(b.w).length - coreOf(a.w).length);
     const pick = candidates[0]!;
     const core = coreOf(pick.w);
-    const wrong = shuffle(pool.filter((p) => p !== core), rnd).slice(0, 3);
+    const wrong = shuffle(pool.filter((p) => p !== core && !bankUsed.has(p)), rnd).slice(0, 3);
     if (wrong.length < 3) continue;
     const lead = pick.w.slice(0, pick.w.indexOf(core));
     const tail = pick.w.slice(pick.w.indexOf(core) + core.length);
     used.add(v);
     words++;
+    for (const w of [core, ...wrong]) bankUsed.add(w);
     questions.push({
       kind: "word", psalmName: v.psalmName,
       before: `${ws.slice(0, pick.i).join(" ")}${lead ? ` ${lead}` : ""}`.trim(),
