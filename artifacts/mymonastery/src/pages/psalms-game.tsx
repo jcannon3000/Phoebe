@@ -239,20 +239,20 @@ export default function PsalmsGamePage() {
 
   if (stage === "heart") {
     const h = game.heart;
-    const steps = 4;
+    const steps = 3;
     const words = h.text.split(/\s+/);
-    // 0 the whole verse · 1 every other word gone · 2 first letters only · 3 nothing
+    // 0 the whole verse · 1 every other word gone · 2 from memory. No
+    // first-letters step (owner, 2026-12-16: "i dont like the only the first
+    // letters one"); a gone word is a plain blank, no letter showing.
     const shown = words.map((w, n) => {
       const m = /^([^A-Za-z]*)([A-Za-z'’-]+)(.*)$/.exec(w);
       if (!m || heartStep === 0) return w;
       const [, pre, core, post] = m;
       if (heartStep === 1 && n % 2 === 0) return w;
-      if (heartStep === 3) return `${pre}${"_".repeat(Math.min(core!.length, 6))}${post}`;
-      return `${pre}${core![0]}${"_".repeat(Math.min(core!.length - 1, 5))}${post}`;
+      return `${pre}${"_".repeat(Math.min(core!.length, 6))}${post}`;
     }).join(" ");
     const say = heartStep === 0 ? "One verse to carry with you today. Read it slowly, out loud if you can."
       : heartStep === 1 ? "Now some of the words are gone. Say it through."
-      : heartStep === 2 ? "Only the first letters now."
       : "Now say it from memory.";
     return shell(
       <>
@@ -260,7 +260,7 @@ export default function PsalmsGamePage() {
           Learn it by heart · {h.psalmName}
         </p>
         <PhoebeSays>{say}</PhoebeSays>
-        <p style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.6, margin: "8px 0 0", letterSpacing: heartStep >= 2 ? "0.02em" : undefined }}>{shown}</p>
+        <p style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.6, margin: "8px 0 0", letterSpacing: heartStep >= 1 ? "0.02em" : undefined }}>{shown}</p>
         <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 24 }}>
           {Array.from({ length: steps }, (_, n) => (
             <span key={n} style={{ width: 8, height: 8, borderRadius: 999, background: n <= heartStep ? GOOD : "rgba(240,237,230,0.2)" }} />
