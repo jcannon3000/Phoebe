@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { PhoebeSays } from "@/components/PhoebeSays";
@@ -11,6 +11,7 @@ import { studyHaptic } from "@/lib/studyWeek";
 import {
   buildPsalmsGame,
   recordPsalmsGame,
+  readPsalmsGameResults,
   type PsalmText,
   type PsalmQuestion,
 } from "@/lib/psalmsGame";
@@ -62,7 +63,7 @@ export default function PsalmsGamePage() {
   });
   const game = useMemo(() => buildPsalmsGame(data?.psalms ?? [], `${today}:${office}`), [data, today, office]);
 
-  type Stage = "intro" | "q" | "retryIntro" | "heart" | "result";
+  type Stage = "intro" | "read" | "q" | "retryIntro" | "heart" | "result";
   const [stage, setStage] = useState<Stage>("intro");
   const [queue, setQueue] = useState<number[]>([]);
   const [pos, setPos] = useState(0);
@@ -71,8 +72,15 @@ export default function PsalmsGamePage() {
   /** Per question: 2 right first time, 1 right on the second try, 0 missed. */
   const [marks, setMarks] = useState<number[]>([]);
   const [heartStep, setHeartStep] = useState(0);
-  /** Chip indexes placed into the blanks, in order. */
+  /** Per blank, the chip index placed there, or -1 while it is empty. */
   const [heartPlaced, setHeartPlaced] = useState<number[]>([]);
+  /** A chip being dragged: where it came from (a blank, or -1 the bank),
+   *  where the finger is, and the blank it would land in. */
+  const [drag, setDrag] = useState<{ chip: number; from: number; x: number; y: number; over: { slot: number; after: boolean } | "bank" | null } | null>(null);
+  const dragStart = useRef<{ chip: number; from: number; sx: number; sy: number; moved: boolean } | null>(null);
+  // Today's game, if already played (owner, 2026-12-16: "if they've already
+  // done it, somehow indicate that they've done it").
+  const doneToday = useMemo(() => readPsalmsGameResults()[today], [today]);
   const [heartChecked, setHeartChecked] = useState(false);
 
   // From a practice, the routine is where you came from; from the menu, Learn.
@@ -142,14 +150,23 @@ export default function PsalmsGamePage() {
           The Psalms · {office === "evening" ? "Evening" : "Morning"}
         </p>
         <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 18px", lineHeight: 1.2, textAlign: "center" }}>Today's psalms</h1>
-        <PhoebeSays size="large">{`Let's play with today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}: ${game.questions.length} questions in the Prayer Book's own words, then one verse to learn by heart.`}</PhoebeSays>
+        {doneToday && (
+          <p style={{ margin: "0 0 16px", padding: "10px 14px", borderRadius: 12, background: "rgba(140,200,150,0.14)", border: "1px solid rgba(140,200,150,0.4)", color: "#CFEFD3", fontSize: 14, fontWeight: 600, lineHeight: 1.4, textAlign: "center" }}>
+            ✓ Done today · {doneToday.right} of {doneToday.total} right the first time. Play again for practice; your points from the first time stand.
+          </p>
+        )}
+        <PhoebeSays size="large">{fromPractice
+          ? `Now a few questions on ${names.length === 1 ? "the psalm" : "the psalms"} you just prayed, ${nameList}: ${game.questions.length} in the Prayer Book's own words, then one verse to learn by heart.`
+          : `First, read today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}. Then ${game.questions.length} questions in the Prayer Book's own words, and one verse to learn by heart.`}</PhoebeSays>
       </>,
       footWrap(<>
         {bigButton("Start", () => {
           studyHaptic("light");
           setQueue(game.questions.map((_, n) => n));
           setMarks(game.questions.map(() => 0));
-          setPos(0); setAnswer(null); setChecked(false); setStage("q");
+          setPos(0); setAnswer(null); setChecked(false);
+          // From a practice the psalms were just prayed; otherwise read first.
+          setStage(fromPractice ? "q" : "read");
         })}
         {/* SKIP (owner, 2026-12-16: "when they … get to the quiz, allow them
             to skip it"). The psalms are already kept; skipping just goes on. */}
@@ -157,6 +174,41 @@ export default function PsalmsGamePage() {
           Skip the quiz
         </button>}
       </>),
+    );
+  }
+
+  if (stage === "read") {
+    /**
+     * READ THEM FIRST (owner, 2026-12-16: "first you got to show the Psalms,
+     * you didn't show the Psalm, have them read it"). The appointed psalms
+     * in full, then the questions. The button stays at the foot while the
+     * psalm scrolls.
+     */
+    const psalms = data?.psalms ?? [];
+    return (
+      <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)", background: "#091A10", color: WARM, fontFamily: FONT }}>
+        <div style={{ display: "flex", alignItems: "center", padding: "calc(var(--safe-top, env(safe-area-inset-top)) + 14px) 18px 0" }}>
+          <button type="button" aria-label="Close" onClick={close}
+            style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}>
+            ✕
+          </button>
+        </div>
+        <div style={{ maxWidth: 560, margin: "0 auto", padding: "18px 24px 0" }}>
+          <p style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: SAGE, margin: "0 0 8px", fontWeight: 600 }}>
+            Read slowly, once through
+          </p>
+          {psalms.map((p, n) => (
+            <section key={n} style={{ marginBottom: 30 }}>
+              <h2 style={{ fontSize: 26, fontWeight: 700, margin: "0 0 4px" }}>{names[n] ?? `Psalm ${p.number}`}</h2>
+              {p.title && <p style={{ fontSize: 15, fontStyle: "italic", color: SAGE, margin: "0 0 14px" }}>{p.title}</p>}
+              <p style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 19, lineHeight: 1.6, whiteSpace: "pre-line", margin: 0, color: "rgba(240,237,230,0.95)" }}>{p.content}</p>
+            </section>
+          ))}
+        </div>
+        <div style={{ position: "sticky", bottom: 0, background: "linear-gradient(180deg, rgba(9,26,16,0) 0%, rgba(9,26,16,0.94) 30%)", paddingTop: 24 }}>
+          {footWrap(bigButton("I've read it", () => { studyHaptic("light"); setStage("q"); window.scrollTo(0, 0); }))}
+        </div>
+      </div>
     );
   }
 
@@ -284,18 +336,94 @@ export default function PsalmsGamePage() {
     const key = (w: string) => core(w).toLowerCase();
     const hidden = heartStep === 0 ? [] : words.map((_, n) => n).filter((n) => core(words[n]!) && (heartStep === 2 || n % 2 === 1));
     const chips = heartChips(hidden.map((n) => core(words[n]!)), `${h.text}:${heartStep}`);
-    const full = heartPlaced.length === hidden.length;
-    const right = full && heartPlaced.every((c, k) => chips[c]!.toLowerCase() === key(words[hidden[k]!]!));
+    // Sparse: a blank stays where it is until something lands in it.
+    const slots = hidden.map((_, k) => (heartPlaced[k] ?? -1));
+    const full = hidden.length > 0 && slots.every((c) => c >= 0);
+    const right = full && slots.every((c, k) => chips[c]!.toLowerCase() === key(words[hidden[k]!]!));
+    const firstEmpty = slots.indexOf(-1);
     const placeChip = (c: number) => {
-      if (heartChecked || heartPlaced.includes(c) || full) return;
+      if (heartChecked || slots.includes(c) || full) return;
       studyHaptic("light");
-      setHeartPlaced([...heartPlaced, c]);
+      const next = slots.slice(); next[firstEmpty] = c;
+      setHeartPlaced(next);
     };
     const unplace = (k: number) => {
       if (heartChecked) return;
       studyHaptic("light");
-      setHeartPlaced(heartPlaced.filter((_, i) => i !== k));
+      const next = slots.slice(); next[k] = -1;
+      setHeartPlaced(next);
     };
+    /**
+     * DRAG TO REORDER (owner, 2026-12-16: "you should be able to drag and
+     * reorder … if I drag one in between words, it should be able to go in
+     * between, not just happening as the last one"). Drag a word from the
+     * bank or from a blank onto any blank: an empty one takes it; a filled
+     * one makes room, the words sliding toward the nearest empty blank, on
+     * the side of the word the finger is on. Dropped on the bank, it goes
+     * back. A tap still places or returns a word.
+     */
+    const dropAt = (c: number, from: number, over: { slot: number; after: boolean } | "bank" | null) => {
+      if (over === null) return;
+      const next = slots.slice();
+      if (from >= 0) next[from] = -1;
+      if (over === "bank") { setHeartPlaced(next); studyHaptic("light"); return; }
+      const t = over.slot;
+      if (next[t]! < 0) next[t] = c;
+      else {
+        const pos = over.after ? t + 1 : t;
+        let e = -1;
+        for (let i = pos; i < next.length; i++) if (next[i]! < 0) { e = i; break; }
+        if (e >= 0) { for (let i = e; i > pos; i--) next[i] = next[i - 1]!; next[pos] = c; }
+        else {
+          let l = -1;
+          for (let i = Math.min(pos, next.length) - 1; i >= 0; i--) if (next[i]! < 0) { l = i; break; }
+          if (l >= 0) { for (let i = l; i < pos - 1; i++) next[i] = next[i + 1]!; next[pos - 1] = c; }
+          else next[Math.min(t, next.length - 1)] = c; // all full from the bank: swap in
+        }
+      }
+      studyHaptic("light");
+      setHeartPlaced(next);
+    };
+    /** The blank nearest the finger on its line, and which side of it. */
+    const targetAt = (x: number, y: number): { slot: number; after: boolean } | "bank" | null => {
+      const bank = document.querySelector("[data-heart-bank]")?.getBoundingClientRect();
+      if (bank && y >= bank.top - 10 && y <= bank.bottom + 10) return "bank";
+      let best: { slot: number; after: boolean; d: number } | null = null;
+      document.querySelectorAll<HTMLElement>("[data-heart-slot]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (y < r.top - 14 || y > r.bottom + 14) return;
+        const cx = r.left + r.width / 2;
+        const d = Math.abs(x - cx);
+        if (!best || d < best.d) best = { slot: Number(el.dataset.heartSlot), after: x > cx, d };
+      });
+      return best ? { slot: (best as { slot: number }).slot, after: (best as { after: boolean }).after } : null;
+    };
+    const grab = (c: number, from: number) => ({
+      onPointerDown: (e: React.PointerEvent) => {
+        if (heartChecked) return;
+        try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* no live pointer */ }
+        dragStart.current = { chip: c, from, sx: e.clientX, sy: e.clientY, moved: false };
+      },
+      onPointerMove: (e: React.PointerEvent) => {
+        const st = dragStart.current;
+        if (!st) return;
+        if (!st.moved && Math.hypot(e.clientX - st.sx, e.clientY - st.sy) < 6) return;
+        st.moved = true;
+        setDrag({ chip: st.chip, from: st.from, x: e.clientX, y: e.clientY, over: targetAt(e.clientX, e.clientY) });
+      },
+      onPointerUp: (e: React.PointerEvent) => {
+        const st = dragStart.current;
+        dragStart.current = null;
+        if (!st) return;
+        if (st.moved) dropAt(st.chip, st.from, targetAt(e.clientX, e.clientY));
+        else if (st.from >= 0) unplace(st.from);
+        else placeChip(st.chip);
+        setDrag(null);
+      },
+      onPointerCancel: () => { dragStart.current = null; setDrag(null); },
+      // Keyboard: Enter/Space still place or return (detail 0 = not a pointer).
+      onClick: (e: React.MouseEvent) => { if (e.detail === 0) { if (from >= 0) unplace(from); else placeChip(c); } },
+    });
     const advance = () => {
       studyHaptic(heartStep < 2 ? "light" : "success");
       setHeartPlaced([]); setHeartChecked(false);
@@ -321,18 +449,22 @@ export default function PsalmsGamePage() {
             if (!hidden.includes(n)) return <span key={n}>{w} </span>;
             k += 1;
             const kk = k;
-            const c = heartPlaced[kk];
+            const c = slots[kk]! >= 0 ? slots[kk] : undefined;
+            const over = drag && drag.over !== "bank" && drag.over?.slot === kk ? drag.over : null;
+            const caret = over ? (over.after ? "4px 0 0 #CFEFD3" : "-4px 0 0 #CFEFD3") : "none";
             const m = /^([^A-Za-z]*)([A-Za-z'\u2019-]+)(.*)$/.exec(w);
             const pre = m?.[1] ?? "", post = m?.[3] ?? "";
             return (
               <span key={n}>
                 {pre}
                 {c === undefined ? (
-                  <span style={blankStyle(kk === heartPlaced.length)} />
+                  <span data-heart-slot={kk} style={{ ...blankStyle(kk === firstEmpty || !!over), background: over ? "rgba(168,197,160,0.18)" : undefined }} />
                 ) : (
-                  <button type="button" onClick={() => unplace(kk)} disabled={heartChecked}
-                    style={{ padding: "2px 10px", margin: "0 2px", borderRadius: 10, fontFamily: FONT, fontSize: 19, fontWeight: 600, color: WARM, cursor: "pointer",
-                      background: "rgba(46,107,64,0.5)", border: "2px solid rgba(168,197,160,0.9)" }}>
+                  <button type="button" data-heart-slot={kk} disabled={heartChecked} {...grab(c, kk)}
+                    style={{ padding: "2px 10px", margin: "0 2px", borderRadius: 10, fontFamily: FONT, fontSize: 19, fontWeight: 600, color: WARM, cursor: "grab",
+                      background: "rgba(46,107,64,0.5)", border: "2px solid rgba(168,197,160,0.9)", boxShadow: caret,
+                      touchAction: "none", userSelect: "none", WebkitUserSelect: "none",
+                      opacity: drag && drag.from === kk ? 0.35 : 1 }}>
                     {chips[c]}
                   </button>
                 )}
@@ -342,13 +474,16 @@ export default function PsalmsGamePage() {
           })}
         </p>
         {heartStep > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", marginTop: 26 }}>
+          <div data-heart-bank style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", marginTop: 26, padding: 6, borderRadius: 16,
+            background: drag && drag.from >= 0 && drag.over === "bank" ? "rgba(168,197,160,0.12)" : "transparent" }}>
             {chips.map((w, c) => {
-              const used = heartPlaced.includes(c);
+              const used = slots.includes(c);
               return (
-                <button key={c} type="button" disabled={used || heartChecked} onClick={() => placeChip(c)}
+                <button key={c} type="button" disabled={used || heartChecked} {...grab(c, -1)}
                   style={{
-                    padding: "10px 16px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer",
+                    touchAction: "none", userSelect: "none", WebkitUserSelect: "none",
+                    opacity: drag && drag.from === -1 && drag.chip === c ? 0.35 : 1,
+                    padding: "10px 16px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "grab",
                     color: used ? "transparent" : WARM, background: used ? "rgba(240,237,230,0.06)" : "rgba(9,26,16,0.5)",
                     border: "2px solid rgba(46,107,64,0.55)", borderBottomWidth: 4,
                   }}>
@@ -356,6 +491,13 @@ export default function PsalmsGamePage() {
                 </button>
               );
             })}
+          </div>
+        )}
+        {drag && (
+          <div aria-hidden style={{ position: "fixed", left: drag.x, top: drag.y, transform: "translate(-50%, -60%) scale(1.06)", zIndex: 100, pointerEvents: "none",
+            padding: "10px 16px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 700, color: WARM,
+            background: "rgba(46,107,64,0.92)", border: "2px solid rgba(168,197,160,0.95)", boxShadow: "0 10px 24px rgba(0,0,0,0.45)" }}>
+            {chips[drag.chip]}
           </div>
         )}
       </>,

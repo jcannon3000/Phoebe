@@ -117,7 +117,7 @@ export default function LeagueJoinPage() {
                 </p>
                 {[
                   ["📖", "Monday to Saturday, a Daily Quiz: a short reading (this Sunday's scripture, or a saint on their feast day), then four questions. It goes on your home screen."],
-                  ["⭐", "Daily Quiz: 3 points for each answer right the first time, 2 on a second try. Psalm quiz: 2 and 1. 4 more for a perfect quiz, and 1 more a day once you're on a five-day streak."],
+                  ["⭐", "Daily Quiz: 4 points for each answer right the first time, 2 on a second try. Psalm quiz: 2 and 1. 4 more for a perfect quiz, and 1 more a day once you're on a five-day streak."],
                   ["🏆", "Everyone's week shows on the leaderboard. On Monday the board starts over and the winner is announced."],
                 ].map(([e, t]) => (
                   <div key={e} style={{ display: "flex", gap: 10, margin: "0 0 10px" }}>

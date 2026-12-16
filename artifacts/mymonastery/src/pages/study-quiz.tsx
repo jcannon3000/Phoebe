@@ -310,6 +310,14 @@ export default function StudyQuizPage() {
         </div>
       </div>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "26px 22px 0", maxWidth: 560, width: "100%", margin: "0 auto" }}>
+        {/* ALREADY DONE (owner, 2026-12-16: "if they've already done it,
+            somehow indicate that they've done it"). On the first question
+            only, so finishing today's run doesn't flash it in. */}
+        {!!step && weekDone.has(step.key) && !finished && pos === 0 && !checked && (
+          <p style={{ margin: "0 0 16px", padding: "10px 14px", borderRadius: 12, background: "rgba(140,200,150,0.14)", border: "1px solid rgba(140,200,150,0.4)", color: "#CFEFD3", fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>
+            ✓ You've already done this one. Go again for practice; your points from the first time stand.
+          </p>
+        )}
         {children}
       </div>
       {footer}
@@ -447,10 +455,10 @@ export default function StudyQuizPage() {
             </p>
             <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
               {marks.map((m, n) => (
-                <div key={n} aria-label={courseLesson ? (m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed") : m === 2 ? "Right first time, 3 points" : m === 1 ? "Right on the second try, 2 points" : "Missed"} style={{
+                <div key={n} aria-label={courseLesson ? (m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed") : m === 2 ? "Right first time, 4 points" : m === 1 ? "Right on the second try, 2 points" : "Missed"} style={{
                   width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
-                }}>{m && (score?.retake || courseLesson) ? "✓" : m === 2 ? "+3" : m === 1 ? "+2" : "✗"}</div>
+                }}>{m && (score?.retake || courseLesson) ? "✓" : m === 2 ? "+4" : m === 1 ? "+2" : "✗"}</div>
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
@@ -676,7 +684,7 @@ export default function StudyQuizPage() {
         {checked && q && (
           <div style={{ marginBottom: 14 }}>
             <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 4px", color: ok ? "#CFEFD3" : "#F6D2CE" }}>
-              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? `Got it!${courseLesson ? "" : " +2"}` : `Nicely done!${courseLesson ? "" : " +3"}`) : "Not quite"}
+              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? `Got it!${courseLesson ? "" : " +2"}` : `Nicely done!${courseLesson ? "" : " +4"}`) : "Not quite"}
             </p>
             {!ok && !reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>It comes back at the end for another try.</p>}
             {reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>Answer: {rightAnswer(q)}</p>}

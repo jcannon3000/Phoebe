@@ -7,6 +7,8 @@ import { useCacLibrary } from "@/hooks/useCacLibrary";
 import { useCacCourses, useShowCourses, courseCompletion } from "@/lib/cacCourses";
 import { seasonCardLines } from "@/components/HomeLearnSection";
 import { SaintsCourseInviteCard, PhoebeCard } from "@/components/PhoebeLessonCard";
+import { useTodaysStudyStep } from "@/lib/studyWeek";
+import { readPsalmsGameResults } from "@/lib/psalmsGame";
 import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 // Courses — the guided courses, as their own menu category (the drawer's
@@ -81,6 +83,10 @@ export default function MenuLearnPage() {
     return [...byShow.values()];
   }, [cacData]);
   const online = useOnline();
+  // PLAY: today's lesson beside today's psalms, each marked once done
+  // (owner, 2026-12-16).
+  const todayStep = useTodaysStudyStep();
+  const psalmsToday = readPsalmsGameResults()[new Date().toLocaleDateString("en-CA")];
   const saintsCourse = useSaintsCourse();
   const saintsLessonsDone = useLessonsDone();
   const saintsAll = (saintsCourse.data?.units ?? []).flatMap((u) => u.lessons);
@@ -119,7 +125,19 @@ export default function MenuLearnPage() {
            */
           header: "Play",
           items: [
-            { emoji: "📜", label: "Today's Psalms", sub: "Finish the verse, then learn one by heart", onClick: () => go("/psalms-game") },
+            ...(todayStep ? [{
+              emoji: todayStep.step.emoji,
+              label: "Today's Lesson",
+              sub: todayStep.step.title,
+              badge: todayStep.done ? "✓ Done" : undefined,
+              onClick: () => go(todayStep.href),
+            }] : []),
+            {
+              emoji: "📜", label: "Today's Psalms",
+              sub: psalmsToday ? `${psalmsToday.right} of ${psalmsToday.total} right the first time today` : "Read them, answer a few questions, then learn one verse by heart",
+              badge: psalmsToday ? "✓ Done" : undefined,
+              onClick: () => go("/psalms-game"),
+            },
           ],
         },
         {

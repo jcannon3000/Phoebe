@@ -235,7 +235,7 @@ export async function recordPsalmsGamePoints(userId: number, ymd: string, office
 // getting it right at all … on both, 4 points for a perfect quiz" · "let's not
 // give points for streaks" → then "Actually 1 point streak bonus": once a day,
 // on a five-day streak or longer (STREAK_DAYS), as before.
-export const QUIZ_FIRST = 3;
+export const QUIZ_FIRST = 4; // owner, 2026-12-16: "4 points per being right the first time" (was 3)
 export const QUIZ_LATER = 2;
 export const PSALM_FIRST = 2;
 export const PSALM_LATER = 1;

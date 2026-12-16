@@ -50,6 +50,7 @@ export default function StudyReadPage() {
 
   const { data: study } = useBibleStudy(sundayDate || null);
   const week = useStudyWeek(sundayDate || null);
+  const dayDoneSet = useStudyStepsDone(sundayDate || null);
   // This day of the plan: a saint's, or one part of the study.
   const day: PlanDay | null = lessonSlug ? null : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
@@ -250,8 +251,14 @@ export default function StudyReadPage() {
     : saintMd
     ? `Today the Church remembers ${saint?.name ?? "a saint"}. First you'll read about their life. ${quizLine} We'll close by praying their collect.`
     : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`;
+  // ALREADY DONE TODAY (owner, 2026-12-16: "if they've already done it,
+  // somehow indicate that they've done it"). Going through again is fine;
+  // the points stand from the first time.
+  const dayDone = !!day && dayDoneSet.has(day.key);
   const sayNow = lessonSlug && takenThisWeek
     ? `You already met ${saint?.name ?? "this saint"} in this week's Daily Quiz, and this lesson asks the same four questions. Would you like to take it again, or skip ahead to the next lesson?`
+    : dayDone
+    ? `✓ You've already done this lesson. You're welcome to go through it again; your points from the first time stand. ${say}`
     : say;
   let body: string | null = null;
   // No Begin on the first slide (owner, 2026-12-12: "we don't need the begin
