@@ -35,8 +35,17 @@ const MISS_BG = "rgba(92,38,38,0.94)";
 export default function PsalmsGamePage() {
   const [, setLocation] = useLocation();
   const today = useMemo(() => new Date().toLocaleDateString("en-CA"), []);
-  const office: "morning" | "evening" = useMemo(() => (new Date().getHours() >= 15 ? "evening" : "morning"), []);
-  const cycle = useMemo(() => getPsalmCycle(), []);
+  // ?office= when a practice handed off (the side it belongs to); else the clock.
+  const search = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const fromPractice = search?.get("from") === "practice";
+  const office: "morning" | "evening" = useMemo(() => {
+    const o = search?.get("office");
+    if (o === "morning" || o === "evening") return o;
+    return new Date().getHours() >= 15 ? "evening" : "morning";
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The office prays the office's psalms whatever the Psalter setting, so it
+  // says so (?cycle=office); otherwise the person's own cycle.
+  const cycle = useMemo(() => (search?.get("cycle") === "office" ? "office" : getPsalmCycle()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const leaf = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
 
   const { data, isLoading } = useQuery<{ psalms: PsalmText[] }>({
@@ -59,7 +68,8 @@ export default function PsalmsGamePage() {
   const [heartPlaced, setHeartPlaced] = useState<number[]>([]);
   const [heartChecked, setHeartChecked] = useState(false);
 
-  const close = () => { studyHaptic("light"); setLocation("/menu/learn"); };
+  // From a practice, the routine is where you came from; from the menu, Learn.
+  const close = () => { studyHaptic("light"); setLocation(fromPractice ? "/dashboard" : "/menu/learn"); };
 
   const shell = (body: React.ReactNode, foot?: React.ReactNode) => (
     <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)", background: "#091A10", color: WARM, fontFamily: FONT, display: "flex", flexDirection: "column" }}>

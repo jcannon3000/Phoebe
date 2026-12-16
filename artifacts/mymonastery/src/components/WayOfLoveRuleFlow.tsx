@@ -98,6 +98,8 @@ import {
   getSideContemplationKind,
   TRACKED_REFLECTION_SOURCES,
   getLectioMode,
+  getSidePsalmQuiz,
+  setSidePsalmQuiz,
   setLectioMode,
   type LectioMode,
   UNOFFERED_REFLECTION_SOURCES,
@@ -1712,6 +1714,8 @@ export default function WayOfLoveRuleFlow({
   const CONTEMPLATIVE_FORMS = ["prayer", "creation", "walk", "audio", "payg", "visio", "lectio", "rosary", "icons"] as const;
   // Which way Lectio Divina is kept — the slideshow or the guided audio.
   const [lectioMode, setLectioModeState] = useState<LectioMode>(() => getLectioMode());
+  // End in the psalm quiz — per side, written on tap like the Lectio mode.
+  const [psalmQuizBySide, setPsalmQuizBySide] = useState<Record<OfficeSide, boolean>>(() => ({ morning: getSidePsalmQuiz("morning"), evening: getSidePsalmQuiz("evening") }));
   type ContemplativeForm = (typeof CONTEMPLATIVE_FORMS)[number];
   // Owner: "the Examen and Compline shouldn't be in contemplative practice in
   // evening as they can be chosen other places." Compline is one of the prayer
@@ -3132,6 +3136,12 @@ export default function WayOfLoveRuleFlow({
     // this screen, and setLectioMode for the write /lectio reads. A rule that
     // doesn't say leaves the person's own setting alone.
     if (preset.lectioMode) { setLectioModeState(preset.lectioMode); setLectioMode(preset.lectioMode); }
+    // The psalm quiz, per side: listed = on, the rest off (Daily Quizzes).
+    {
+      const pq = { morning: !!preset.psalmQuiz?.includes("morning"), evening: !!preset.psalmQuiz?.includes("evening") };
+      setPsalmQuizBySide(pq);
+      if (!opts?.seedOnly) { setSidePsalmQuiz("morning", pq.morning); setSidePsalmQuiz("evening", pq.evening); }
+    }
     /**
      * REPLACEMENT, NOT ACCUMULATION. The header on RulePreset promises
      * "nothing carries over from the rule being replaced", and that was true
@@ -6557,6 +6567,20 @@ export default function WayOfLoveRuleFlow({
               );
             })}
           </div>
+        )}
+        {/* END IN THE PSALM QUIZ (owner, 2026-12-16: "Let's have a toggle if
+            they have a quiz … so it ends in the psalm quiz or not"). For the
+            Book of Common Prayer forms that pray the day's psalms. */}
+        {(prayBySide[side] === "offices" || prayBySide[side] === "devotion" || prayBySide[side] === "psalms") && (
+          <>
+            <p style={{ color: SAGE_DIM, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.8px", margin: "22px 0 10px", fontFamily: FONT }}>
+              {t("wol_rule.psalm_quiz_title", { defaultValue: "Psalm quiz" })}
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 22 }}>
+              {choiceRow(psalmQuizBySide[side], `🎯 ${t("wol_rule.psalm_quiz_on", { defaultValue: "End with the psalm quiz" })}`, t("wol_rule.psalm_quiz_on_sub", { defaultValue: "A few quick questions on today's psalms, then one verse to learn by heart." }), () => { setPsalmQuizBySide((p) => ({ ...p, [side]: true })); setSidePsalmQuiz(side, true); })}
+              {choiceRow(!psalmQuizBySide[side], t("wol_rule.psalm_quiz_off", { defaultValue: "No quiz" }), t("wol_rule.psalm_quiz_off_sub", { defaultValue: "Finish with the prayer itself." }), () => { setPsalmQuizBySide((p) => ({ ...p, [side]: false })); setSidePsalmQuiz(side, false); })}
+            </div>
+          </>
         )}
         {ctaButton(t("ruleOfLife.continue", { defaultValue: "Continue" }), goNext)}
       </>,

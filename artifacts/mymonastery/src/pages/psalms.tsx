@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { cachedDayGet } from "@/lib/dayContentCache";
-import { getPsalmCycle, setPsalmCycle, getSideLevel, type PsalmCycle } from "@/lib/officePrefs";
+import { getPsalmCycle, setPsalmCycle, getSideLevel, getSidePsalmQuiz, psalmQuizHref, type PsalmCycle } from "@/lib/officePrefs";
 import { markPsalmsPrayed } from "@/lib/cacReadState";
 import { LEAF_PHOTOS, PLANET_PHOTOS, WATER_PHOTOS } from "@/lib/earthPhotos";
 import { OfficeDisplaySheet, useOfficeDisplay, fontScaleWrapStyle } from "@/components/OfficeDisplaySheet";
@@ -334,6 +334,14 @@ export default function PsalmsPage() {
   const finish = () => {
     markPsalmsPrayed(office);
     try { localStorage.removeItem(progressKey); } catch { /* private mode */ }
+    // ENDS IN THE PSALM QUIZ when this side is set to (owner, 2026-12-16:
+    // "shows the psalm for the morning and then does the quiz"). The day is
+    // already kept above; the quiz is what comes next.
+    if (getSidePsalmQuiz(office)) {
+      setLeaving(true);
+      window.setTimeout(() => setLocation(psalmQuizHref(office)), 240);
+      return;
+    }
     setStep("circle");
   };
   const beginFromIntro = () => {

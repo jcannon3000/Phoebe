@@ -91,7 +91,13 @@ export type RulePreset = {
    * adoptRule clears all of these first, so a preset only has to name what it
    * wants — nothing carries over from the rule being replaced.
    */
-  practices?: Partial<Record<"cobreathe" | "audio" | "examen" | "walk" | "visio" | "compline" | "lectio", boolean>>;
+  practices?: Partial<Record<"cobreathe" | "audio" | "examen" | "walk" | "visio" | "compline" | "lectio" | "study", boolean>>;
+  /**
+   * Sides whose Book of Common Prayer practice ends in the psalm quiz
+   * (officePrefs setSidePsalmQuiz). Adopting writes every side: listed = on,
+   * the rest off, so nothing carries over from the rule being replaced.
+   */
+  psalmQuiz?: OfficeSideKey[];
   /**
    * WHICH WAY Lectio Divina is kept — the slideshow, or the guided audio.
    * Only meaningful for a rule that turns the lectio practice on (Guided
@@ -120,6 +126,20 @@ export type RulePreset = {
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
 export const RULE_PRESETS: RulePreset[] = [
+  // DAILY QUIZZES — the default routine since v19 (owner, 2026-12-16: "the
+  // Psalms, the Psalm quiz, the other quiz, forward day by day, and then the
+  // examine … call that routine daily quizzes"). guestSeed writes the same
+  // shape for a new device.
+  { id: "daily-quizzes", emoji: "\u{1F3AF}", sides: { morning: true, evening: true },
+    pray: "psalms", evening: "examen", silence: false, goalMin: 0, reflections: ["fdd"],
+    psalmQuiz: ["morning"], practices: { study: true },
+    title: "Daily Quizzes", blurb: "Pray the morning's psalms and play the psalm quiz, take the day's quiz on the readings or a saint, read Forward Day by Day, and close with the Examen.",
+    rows: [
+      { emoji: "\u{1F4DC}", label: "The morning psalms, then the psalm quiz" },
+      { emoji: "\u{1F4D6}", label: "The Daily Quiz" },
+      { emoji: "\u{1F4D4}", label: "Forward Day by Day" },
+      { emoji: "\u{1F319}", label: "The Examen in the evening" },
+    ] },
   // A GENTLE START — the default rhythm, and the one a person with no rule
   // gets. Simple Guided Prayer opens the day (three minutes: praise,
   // confession, thanksgiving, supplication) and the Examen closes it — the

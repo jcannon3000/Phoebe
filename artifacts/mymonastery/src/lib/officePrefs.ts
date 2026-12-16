@@ -312,6 +312,27 @@ export function getOfficeAudioSource(): OfficeAudioSource {
   } catch { /* private mode */ }
   return "gregory";
 }
+/**
+ * END WITH THE PSALM QUIZ (owner, 2026-12-16: "Let's have a toggle if they
+ * have a quiz … so it ends in the psalm quiz or not"). Per side. When on, the
+ * side's Book of Common Prayer practice (the office, the devotion, Praying the
+ * Psalms) hands off to /psalms-game for that office's psalms once it is done.
+ * Off unless chosen; the default routine seeds it on for the morning.
+ */
+const psalmQuizKey = (side: "morning" | "evening") => `phoebe:office:psalm-quiz:${side}`;
+export function getSidePsalmQuiz(side: "morning" | "evening"): boolean {
+  try { return localStorage.getItem(psalmQuizKey(side)) === "1"; } catch { return false; }
+}
+export function setSidePsalmQuiz(side: "morning" | "evening", on: boolean): void {
+  try {
+    localStorage.setItem(psalmQuizKey(side), on ? "1" : "0");
+    window.dispatchEvent(new Event(OFFICE_PREFS_EVENT));
+  } catch { /* private mode / quota — non-fatal */ }
+}
+/** Where a finished BCP practice goes when this side ends in the quiz. */
+export function psalmQuizHref(side: "morning" | "evening"): string {
+  return `/psalms-game?office=${side}&from=practice`;
+}
 export type LectioMode = "slideshow" | "audio";
 export function getLectioMode(): LectioMode {
   try { return localStorage.getItem(KEY_LECTIO_MODE) === "audio" ? "audio" : "slideshow"; } catch { return "slideshow"; }

@@ -193,7 +193,10 @@ export const SEED_DEFAULT_FALLBACK: DefaultSeed = {
   // v17 (owner, 2026-12-10): Morning Devotion · the study quiz · Nouwen ·
   // Examen. The study card is in `cards`; guestSeed seeds it too.
   // v18 (owner, 2026-12-15): Forward Day by Day replaces Nouwen.
-  morning: "devotion", evening: "examen", reflection: "fdd",
+  // v19 (owner, 2026-12-16): Praying the Psalms (ending in the psalm quiz,
+  // which this shape can't say; guestSeed writes it) · Daily Quiz · FDD ·
+  // Examen.
+  morning: "psalms", evening: "examen", reflection: "fdd",
   // THIS SHAPE CANNOT EXPRESS THE WHOLE DEFAULT, which is worth knowing before
   // reading `cards` as the answer. DefaultSeed has no field for a per-side
   // contemplation or for the feast-day card, so guestSeed writes those itself
