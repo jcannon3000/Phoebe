@@ -20,7 +20,56 @@ export type PsalmsGame = {
   heart: { psalmName: string; text: string };
 };
 
-type Verse = { psalmName: string; n: number; first: string; second: string; full: string };
+type Verse = { psalmName: string; psalm: number; n: number; first: string; second: string; full: string };
+
+/**
+ * THE VERSES PEOPLE KNOW (owner, 2026-12-16: "discern what are the most
+ * popular verses from the passage and focus on those"). Psalm → verse
+ * numbers (1979 Psalter numbering) of the lines most quoted, sung and
+ * prayed. The game asks these first and picks its verse to learn by heart
+ * from them; other verses fill in where a passage has too few.
+ */
+const KNOWN: Record<number, number[]> = {
+  1: [1, 2, 3], 4: [8], 5: [3], 8: [1, 3, 4, 5, 10], 9: [1, 9, 10], 10: [17], 11: [1], 13: [1, 5, 6],
+  15: [1, 2], 16: [5, 6, 8, 11], 17: [8], 18: [1, 2, 29], 19: [1, 2, 7, 8, 10, 14], 20: [7], 22: [1, 3, 27],
+  23: [1, 2, 3, 4, 5, 6], 24: [1, 3, 4, 7, 10], 25: [1, 3, 4, 5], 26: [8], 27: [1, 4, 5, 9, 11, 17, 18],
+  28: [7], 29: [1, 2, 4, 11], 30: [1, 4, 5, 12, 13], 31: [1, 3, 5, 15], 32: [1, 6, 8], 33: [1, 3, 6, 12, 20],
+  34: [1, 3, 4, 8, 18], 36: [5, 7, 9], 37: [3, 4, 5, 7], 38: [9, 22], 39: [5, 13], 40: [1, 2, 3, 9, 17],
+  42: [1, 2, 7, 8], 43: [3, 4, 5], 46: [1, 2, 4, 7, 10, 11], 47: [1, 5, 6], 48: [1, 9], 50: [10, 14],
+  51: [1, 2, 10, 11, 12, 15, 17], 55: [6, 23], 56: [3, 4], 57: [1, 8, 10], 61: [1, 2, 3], 62: [1, 2, 6, 8],
+  63: [1, 3, 4, 7], 65: [1, 10, 14], 66: [1, 2, 16], 67: [1, 3, 5, 6], 68: [5, 6], 69: [1, 31],
+  71: [1, 3, 5, 17], 72: [1, 18, 19], 73: [1, 23, 24, 25, 26], 77: [11, 13], 80: [1, 3, 7, 19],
+  84: [1, 2, 3, 4, 9, 10, 11], 85: [8, 10, 11], 86: [1, 5, 11, 15], 89: [1, 2], 90: [1, 2, 4, 12, 17],
+  91: [1, 2, 4, 11], 92: [1, 2, 4, 12], 93: [1, 2, 5], 95: [1, 2, 3, 6, 7], 96: [1, 2, 9, 11, 12],
+  97: [1, 11], 98: [1, 5, 9], 99: [1, 5, 9], 100: [1, 2, 3, 4, 5], 102: [1, 25, 26], 103: [1, 2, 3, 4, 8, 11, 12, 13],
+  104: [1, 25, 31, 34], 105: [1, 4], 106: [1], 107: [1, 23, 24, 29, 30], 108: [1, 4], 111: [1, 10],
+  112: [1, 4], 113: [1, 2, 3], 116: [1, 11, 12, 13, 15], 117: [1, 2], 118: [1, 14, 22, 23, 24, 26, 29],
+  119: [1, 2, 10, 11, 18, 33, 97, 103, 105, 114, 130], 121: [1, 2, 3, 4, 7, 8], 122: [1, 6, 7], 123: [1, 2],
+  124: [7, 8], 125: [1, 2], 126: [1, 3, 6, 7], 127: [1, 2, 3], 128: [1], 130: [1, 2, 3, 4, 5, 6], 131: [1, 2, 3],
+  133: [1], 134: [1, 2, 3], 136: [1], 138: [1, 3, 8], 139: [1, 2, 6, 7, 9, 10, 11, 12, 13, 14], 141: [2, 3],
+  143: [1, 8, 10], 145: [1, 3, 8, 9, 16, 18], 146: [1, 4, 6, 7, 8], 147: [1, 3, 4, 5], 148: [1, 3, 13],
+  149: [1, 3], 150: [1, 2, 3, 4, 5, 6],
+};
+const isKnown = (v: Verse) => (KNOWN[v.psalm] ?? []).includes(v.n);
+
+/**
+ * NEVER IN THE GAME (owner, 2026-12-16: "dont use the weird verses like
+ * smashing heads and such" · "try not to use violent verses" · "or the one
+ * about being the kings bride"). A verse with any of these is left out
+ * entirely: not asked, not offered as a wrong answer, not learned by heart.
+ */
+const AVOID = new RegExp(
+  "\\b(" + [
+    "slay", "slain", "slew", "slaughter", "kill", "killed", "murder", "murderers", "blood", "bloody", "bloodthirsty", "sword",
+    "smite", "smitten", "strike", "struck", "dash", "dashes", "dashed", "shatter", "crush", "crushed", "trample", "wound", "wounded",
+    "teeth", "skull", "throat", "corpses?", "carcass", "dogs", "vultures?", "jackals", "entrails",
+    "vengeance", "avenge", "revenge", "curse", "cursed", "wrath", "fury", "rage", "destroy", "destroyed",
+    "perish", "consume", "consumed", "enemies", "enemy", "foes?", "battle", "infants?", "babes", "edom", "babylon",
+    "bride", "brides", "daughters?", "virgins?", "queen", "wives", "harlot", "ivory", "myrrh", "aloes", "loins",
+    "fat", "gross", "drunk", "drunkards", "vomit", "dung", "worm", "belly", "naked", "evildoers", "devour", "devours", "eat up",
+  ].join("|") + ")\\b", "i",
+);
+const gentle = (v: Verse) => !AVOID.test(v.full);
 
 const FINISH_COUNT = 5;
 const WORD_COUNT = 2;
@@ -75,7 +124,7 @@ export function parseVerses(p: PsalmText): Verse[] {
       if (first.length >= 8 && second.length >= 8) {
         // The full verse keeps its own stop at the asterisk ("good; instruct me").
         const firstRaw = clean(text.slice(0, star));
-        out.push({ psalmName: name, n: cur.n, first, second, full: `${firstRaw} ${second}`.replace(/\s+/g, " ") });
+        out.push({ psalmName: name, psalm: p.number, n: cur.n, first, second, full: `${firstRaw} ${second}`.replace(/\s+/g, " ") });
       }
     }
     cur = null;
@@ -99,7 +148,7 @@ const isGameWord = (w: string) => {
 export function buildPsalmsGame(psalms: PsalmText[], seed: string): PsalmsGame | null {
   // A refrain ("Restore us, O God of hosts") is asked once, and a first half
   // that opens two different verses is never asked: it has two right answers.
-  const all = psalms.flatMap(parseVerses);
+  const all = psalms.flatMap(parseVerses).filter(gentle);
   const seen = new Set<string>();
   const verses = all.filter((v) => {
     const k = v.full.toLowerCase();
@@ -110,8 +159,16 @@ export function buildPsalmsGame(psalms: PsalmText[], seed: string): PsalmsGame |
   const ambiguous = new Set(verses.filter((v) => verses.some((o) => o !== v && o.first.toLowerCase() === v.first.toLowerCase())).map((v) => v.first.toLowerCase()));
   if (verses.length < 4) return null;
   const rnd = seeded(seed);
-  const order = shuffle(verses, rnd);
+  // The well-known verses first, each group in a seeded shuffle.
+  const order = [...shuffle(verses.filter(isKnown), rnd), ...shuffle(verses.filter((v) => !isKnown(v)), rnd)];
   const used = new Set<Verse>();
+  // THE VERSE TO LEARN BY HEART is chosen first, so the best-known line is
+  // kept for it rather than spent on a question.
+  const fit = (v: Verse) => { const n = wordsOf(v.full).length; return n >= 8 && n <= 22; };
+  const named = (v: Verse) => /\b(Lord|LORD|God)\b/.test(v.full);
+  const heartVerse = order.find((v) => fit(v) && isKnown(v)) ?? order.find((v) => fit(v) && named(v)) ?? order.find(fit)
+    ?? [...verses].sort((a, b) => a.full.length - b.full.length)[0]!;
+  used.add(heartVerse);
 
   // FINISH THE VERSE — the right second half and two others from today.
   // EVERY OPTION ONCE A GAME (owner, 2026-12-16: "some of the finish the
@@ -126,7 +183,7 @@ export function buildPsalmsGame(psalms: PsalmText[], seed: string): PsalmsGame |
   const secondCount = new Map<string, number>();
   for (const v of verses) secondCount.set(v.second.toLowerCase(), (secondCount.get(v.second.toLowerCase()) ?? 0) + 1);
   const refrain = (v: Verse) => (secondCount.get(v.second.toLowerCase()) ?? 0) > 1;
-  const asked = order.filter((v) => v.second.length <= 90 && !ambiguous.has(v.first.toLowerCase()) && !refrain(v)).slice(0, FINISH_COUNT);
+  const asked = order.filter((v) => v !== heartVerse && v.second.length <= 90 && !ambiguous.has(v.first.toLowerCase()) && !refrain(v)).slice(0, FINISH_COUNT);
   const askedSeconds = new Set(asked.map((v) => v.second.toLowerCase()));
   const offered = new Map<string, number>();
   const MAX_OFFERS = 2;
@@ -189,13 +246,6 @@ export function buildPsalmsGame(psalms: PsalmText[], seed: string): PsalmsGame |
     });
   }
   if (questions.length < 3) return null;
-
-  // ONE VERSE BY HEART — a short one not already asked, else the shortest.
-  const heartPool = order.filter((v) => !used.has(v));
-  const fit = (v: Verse) => { const n = wordsOf(v.full).length; return n >= 8 && n <= 22; };
-  // One that names God reads as a verse to carry, not a stray line.
-  const named = (v: Verse) => /\b(Lord|LORD|God)\b/.test(v.full);
-  const heartVerse = heartPool.find((v) => fit(v) && named(v)) ?? heartPool.find(fit) ?? order.find(fit) ?? [...verses].sort((a, b) => a.full.length - b.full.length)[0]!;
 
   return {
     psalmNames: Array.from(new Set(verses.map((v) => v.psalmName))),
