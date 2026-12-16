@@ -13,9 +13,11 @@
 // opens with no connection rides the ticker — the Practices page's "Available"
 // half, matched on the same registry key.
 
-import { useRef } from "react";
+
 import { useLocation } from "wouter";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
+import { useInViewOnce } from "@/hooks/useInViewOnce";
+import { useSplashCleared } from "@/hooks/useSplashCleared";
 import { PillTicker } from "@/components/PillTicker";
 import { usePracticeDirectory } from "@/lib/practiceDirectory";
 import { OFFLINE_PRACTICES, useOnline } from "@/lib/offline";
@@ -97,8 +99,8 @@ export function HomePracticesTicker({ bare = false }: { bare?: boolean } = {}) {
   const online = useOnline();
   // Both hooks above the early return — see HomeLearnSection's note on the
   // hook-count crash when a section's list empties.
-  const rootRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(rootRef, { once: true, amount: 0.25 });
+  const [rootRef, inView] = useInViewOnce();
+  const splashCleared = useSplashCleared();
 
   const savedKeys = new Set(OFFLINE_PRACTICES.map((p) => p.key));
   const visible = online ? practices : practices.filter((p) => !!p.offlineKey && savedKeys.has(p.offlineKey));
@@ -122,7 +124,7 @@ export function HomePracticesTicker({ bare = false }: { bare?: boolean } = {}) {
   // behind, held until the section scrolls into view.
   const enter = (i: number) => ({
     initial: { opacity: 0 },
-    animate: inView ? { opacity: 1 } : { opacity: 0 },
+    animate: inView && splashCleared ? { opacity: 1 } : { opacity: 0 },
     transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] as const, delay: i * 0.1 },
   });
 

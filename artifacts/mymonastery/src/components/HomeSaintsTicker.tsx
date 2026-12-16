@@ -1,5 +1,7 @@
-import { useMemo, useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { useMemo } from "react";
+import { motion } from "framer-motion";
+import { useInViewOnce } from "@/hooks/useInViewOnce";
+import { useSplashCleared } from "@/hooks/useSplashCleared";
 import { useLocation } from "wouter";
 import { PillTicker } from "@/components/PillTicker";
 import { allCommemorations, type Commemoration } from "@/lib/commemorations";
@@ -64,8 +66,8 @@ export function HomeSaintsTicker({ bare = false }: { bare?: boolean } = {}) {
 
   // Both hooks above the early return, or an empty list changes the hook count
   // between renders and React throws (HomeLearnSection carries the same note).
-  const rootRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(rootRef, { once: true, amount: 0.25 });
+  const [rootRef, inView] = useInViewOnce();
+  const splashCleared = useSplashCleared();
 
   if (!pills.length) return null;
   /**
@@ -95,7 +97,7 @@ export function HomeSaintsTicker({ bare = false }: { bare?: boolean } = {}) {
    */
   const enter = (i: number) => ({
     initial: { opacity: 0 },
-    animate: inView ? { opacity: 1 } : { opacity: 0 },
+    animate: inView && splashCleared ? { opacity: 1 } : { opacity: 0 },
     transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] as const, delay: i * 0.1 },
   });
   return (

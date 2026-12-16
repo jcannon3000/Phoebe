@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
+import { useSplashCleared } from "@/hooks/useSplashCleared";
 import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, useQuizLeadsHome, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
@@ -402,6 +403,11 @@ export function HomeLearnSection() {
    * 2026-11-22). `useInViewOnce` attaches on the node instead of on mount.
    */
   const [rootRef, inView] = useInViewOnce();
+  // …and not while the splash is still over the home (owner, 2026-12-16:
+  // "the learn things should cascade in"). On a short home this section is
+  // in view at launch, so the observer fired under the cover and the whole
+  // cascade was spent before the home was visible — see useSplashCleared.
+  const splashCleared = useSplashCleared();
   // Today's Daily Quiz, offered with Phoebe at the top of Learn (owner,
   // 2026-12-12) — see PhoebeLessonCard for when. A hook, so above the returns.
   // Leading the home as its hero, it isn't repeated here.
@@ -473,7 +479,7 @@ export function HomeLearnSection() {
     // pixel and the end-of-animation re-rasterise shifts its hairline border.
     // See the long note on enterUp in DailyProgressBody.
     initial: { opacity: 0 },
-    animate: inView ? { opacity: 1 } : { opacity: 0 },
+    animate: inView && splashCleared ? { opacity: 1 } : { opacity: 0 },
     transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] as const, delay: Math.min(i * 0.1, 1.2) },
   });
 

@@ -22,8 +22,10 @@
 // the answer arrives. A church silent for more than 90 days gets no pill, the
 // same rule the Sermons page keeps.
 
-import { useMemo, useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { useMemo } from "react";
+import { motion } from "framer-motion";
+import { useInViewOnce } from "@/hooks/useInViewOnce";
+import { useSplashCleared } from "@/hooks/useSplashCleared";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { PillTicker } from "@/components/PillTicker";
@@ -40,8 +42,8 @@ type SermonSource = {
 
 export function HomeReflectionsTicker() {
   const [, setLocation] = useLocation();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(rootRef, { once: true, amount: 0.25 });
+  const [rootRef, inView] = useInViewOnce();
+  const splashCleared = useSplashCleared();
   const commentaries = useSundayCommentaries();
   const pills = useMemo(() => {
     const daily = DAILY_REFLECTIONS
@@ -90,7 +92,7 @@ export function HomeReflectionsTicker() {
     <div ref={rootRef}>
       <motion.div
         initial={{ opacity: 0 }}
-        animate={inView ? { opacity: 1 } : { opacity: 0 }}
+        animate={inView && splashCleared ? { opacity: 1 } : { opacity: 0 }}
         transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
       >
         <PillTicker label="Reflections" pills={pills} />
