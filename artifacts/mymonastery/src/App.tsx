@@ -535,6 +535,7 @@ const BcpVideosPage = lazy(() => import("./pages/bcp-videos"));
 const TaizePrayerStreamPage = lazy(() => import("./pages/taize-prayer-stream"));
 const WayOfLoveCoursePage = lazy(() => import("./pages/way-of-love-course"));
 const WayOfLoveLessonPage = lazy(() => import("./pages/way-of-love-lesson"));
+const PsalmsGamePage = lazy(() => import("./pages/psalms-game"));
 const CacCoursesPage = lazy(() => import("./pages/cac-courses"));
 const CacShowPage = lazy(() => import("./pages/cac-show"));
 const CacCoursePage = lazy(() => import("./pages/cac-course"));
@@ -1040,7 +1041,7 @@ const GUEST_ALLOWED_EXACT = new Set<string>([
   // already-allowlisted /rule-of-life flow, so excluding it broke that flow
   // partway through.
   "/find-your-rhythm", "/routine-interview", "/routine-audit", "/routine-history",
-  "/journey", "/centering-prayer", "/bcp-videos", "/taize-prayer", "/way-of-love-course", "/way-of-love-lesson", "/learn",
+  "/journey", "/centering-prayer", "/bcp-videos", "/taize-prayer", "/way-of-love-course", "/way-of-love-lesson", "/psalms-game", "/learn",
   "/begin-prayer", "/prayer-chooser",
   // Media the guest's OWN office routes to: the listen-medium office podcasts
   // (begin-prayer's flow=daily hand-off) and the watch-medium pages (the
@@ -1627,6 +1628,7 @@ function Router() {
       <Route path="/taize-prayer" component={TaizePrayerStreamPage} />
       <Route path="/way-of-love-course" component={WayOfLoveCoursePage} />
       <Route path="/way-of-love-lesson" component={WayOfLoveLessonPage} />
+      <Route path="/psalms-game" component={PsalmsGamePage} />
       <Route path="/cac-home" component={CacHomePage} />
       <Route path="/cac-reflection" component={CacReflectionPage} />
       <Route path="/cac-courses" component={CacCoursesPage} />

@@ -1,0 +1,337 @@
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { PhoebeSays } from "@/components/PhoebeSays";
+import { cachedDayGet } from "@/lib/dayContentCache";
+import { getPsalmCycle } from "@/lib/officePrefs";
+import { LEAF_PHOTOS } from "@/lib/earthPhotos";
+import { studyHaptic } from "@/lib/studyWeek";
+import {
+  buildPsalmsGame,
+  recordPsalmsGame,
+  type PsalmText,
+  type PsalmQuestion,
+} from "@/lib/psalmsGame";
+
+const WARM = "#F0EDE6";
+const SAGE = "#8FAF96";
+const FONT = "'Space Grotesk', sans-serif";
+const GOOD = "#7FC48A";
+const GOOD_BG = "rgba(46,107,64,0.92)";
+const MISS = "#E8A6A0";
+const MISS_BG = "rgba(92,38,38,0.94)";
+
+/**
+ * THE PSALMS GAME (owner, 2026-12-16: "the Psalms appointed for the day …
+ * fill in the blank or some other game … build your recommendation").
+ *
+ * Today's appointed psalms, in the Prayer Book's own words (the 1979
+ * Psalter is in the public domain; nothing is generated). Five "finish the
+ * verse" questions, split at the Psalter's own asterisk; two "fill in the
+ * word"; the misses come back once at the end; then one verse to learn by
+ * heart, its words falling away a step at a time. Same tiles, Check sheet
+ * and Phoebe as the Daily Quiz, over a leaf.
+ */
+export default function PsalmsGamePage() {
+  const [, setLocation] = useLocation();
+  const today = useMemo(() => new Date().toLocaleDateString("en-CA"), []);
+  const office: "morning" | "evening" = useMemo(() => (new Date().getHours() >= 15 ? "evening" : "morning"), []);
+  const cycle = useMemo(() => getPsalmCycle(), []);
+  const leaf = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
+
+  const { data, isLoading } = useQuery<{ psalms: PsalmText[] }>({
+    queryKey: ["/api/psalms/today", cycle, office, today],
+    queryFn: async () => (await cachedDayGet<{ psalms: PsalmText[] }>(`/api/psalms/today?cycle=${cycle}&office=${office}&date=${today}`)) ?? { psalms: [] },
+    staleTime: 30 * 60_000,
+  });
+  const game = useMemo(() => buildPsalmsGame(data?.psalms ?? [], `${today}:${office}`), [data, today, office]);
+
+  type Stage = "intro" | "q" | "retryIntro" | "heart" | "result";
+  const [stage, setStage] = useState<Stage>("intro");
+  const [queue, setQueue] = useState<number[]>([]);
+  const [pos, setPos] = useState(0);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  /** Per question: 2 right first time, 1 right on the second try, 0 missed. */
+  const [marks, setMarks] = useState<number[]>([]);
+  const [heartStep, setHeartStep] = useState(0);
+
+  const close = () => { studyHaptic("light"); setLocation("/menu/learn"); };
+
+  const shell = (body: React.ReactNode, foot?: React.ReactNode) => (
+    <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)", background: "#091A10", color: WARM, fontFamily: FONT, display: "flex", flexDirection: "column" }}>
+      {leaf && (
+        <>
+          <img src={leaf} alt="" aria-hidden style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.4, zIndex: -1 }} />
+          <div aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: "linear-gradient(180deg, rgba(8,22,15,0.45) 0%, rgba(8,22,15,0.62) 38%, rgba(8,22,15,0.80) 100%)" }} />
+        </>
+      )}
+      <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "calc(var(--safe-top, env(safe-area-inset-top)) + 14px) 18px 0" }}>
+        <button type="button" aria-label="Close" onClick={close}
+          style={{ width: 40, height: 40, flexShrink: 0, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}>
+          ✕
+        </button>
+        {stage === "q" && game && (
+          <div style={{ flex: 1, height: 12, borderRadius: 999, background: "rgba(240,237,230,0.12)", overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${Math.round((pos / queue.length) * 100)}%`, background: GOOD, borderRadius: 999, transition: "width 300ms ease" }} />
+          </div>
+        )}
+      </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "20px 22px", width: "100%", maxWidth: 560, margin: "0 auto", boxSizing: "border-box" }}>
+        {body}
+      </div>
+      {foot}
+    </div>
+  );
+
+  const bigButton = (label: string, onClick: () => void, enabled = true, tone: "good" | "miss" = "good") => (
+    <button type="button" onClick={onClick} disabled={!enabled}
+      style={{
+        width: "100%", padding: "16px", borderRadius: 16, border: "none", fontFamily: FONT, fontSize: 17, fontWeight: 700,
+        cursor: enabled ? "pointer" : "default",
+        background: enabled ? (tone === "good" ? GOOD : MISS) : "rgba(240,237,230,0.12)",
+        color: enabled ? "#0B2414" : "rgba(240,237,230,0.4)",
+        boxShadow: enabled ? `0 4px 0 ${tone === "good" ? "#4E8F5A" : "#B9716B"}` : "none",
+      }}>
+      {label}
+    </button>
+  );
+  const footWrap = (children: React.ReactNode, bg = "transparent") => (
+    <div style={{ padding: "18px 22px calc(env(safe-area-inset-bottom) + 24px)", background: bg, transition: "background 160ms" }}>
+      <div style={{ maxWidth: 560, margin: "0 auto" }}>{children}</div>
+    </div>
+  );
+
+  if (isLoading && !data) {
+    return shell(<p style={{ textAlign: "center", color: SAGE }}>Opening today's psalms…</p>);
+  }
+  if (!game) {
+    return shell(
+      <PhoebeSays size="large">Today's psalms are too short for a game. Pray them instead, and come back tomorrow.</PhoebeSays>,
+      footWrap(bigButton("Close", close)),
+    );
+  }
+
+  const names = game.psalmNames;
+  const nameList = names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+  if (stage === "intro") {
+    return shell(
+      <>
+        <p style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: SAGE, margin: "0 0 12px", fontWeight: 600, textAlign: "center" }}>
+          The Psalms · {office === "evening" ? "Evening" : "Morning"}
+        </p>
+        <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 18px", lineHeight: 1.2, textAlign: "center" }}>Today's psalms</h1>
+        <PhoebeSays size="large">{`Let's play with today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}: ${game.questions.length} questions in the Prayer Book's own words, then one verse to learn by heart.`}</PhoebeSays>
+      </>,
+      footWrap(bigButton("Start", () => {
+        studyHaptic("light");
+        setQueue(game.questions.map((_, n) => n));
+        setMarks(game.questions.map(() => 0));
+        setPos(0); setAnswer(null); setChecked(false); setStage("q");
+      })),
+    );
+  }
+
+  if (stage === "retryIntro") {
+    return shell(
+      <PhoebeSays size="large">Let's go back to the ones you missed.</PhoebeSays>,
+      footWrap(bigButton("Continue", () => { studyHaptic("light"); setStage("q"); })),
+    );
+  }
+
+  if (stage === "q") {
+    const qi = queue[pos]!;
+    const q: PsalmQuestion = game.questions[qi]!;
+    const firstPass = pos < game.questions.length;
+    const ok = checked && answer === q.answer;
+    const reveal = checked && !ok && !firstPass;
+    const check = () => {
+      if (answer === null) return;
+      const right = answer === q.answer;
+      studyHaptic(right ? "success" : "warning");
+      setChecked(true);
+      if (right) setMarks((m) => m.map((v, n) => (n === qi ? (firstPass ? 2 : 1) : v)));
+    };
+    const next = () => {
+      studyHaptic("light");
+      let nextQueue = queue;
+      // A first-pass miss joins the end once.
+      if (firstPass && answer !== q.answer) nextQueue = [...queue, qi];
+      setQueue(nextQueue);
+      const np = pos + 1;
+      setAnswer(null); setChecked(false);
+      if (np >= nextQueue.length) {
+        const right = marks.filter((m) => m === 2).length; // check() already marked this one
+        recordPsalmsGame(today, right, game.questions.length);
+        setStage("heart"); setHeartStep(0);
+        return;
+      }
+      setPos(np);
+      if (np === game.questions.length && nextQueue.length > game.questions.length) setStage("retryIntro");
+    };
+    return shell(
+      <>
+        <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "0 0 12px" }}>
+          {firstPass ? "" : "Second try · "}{q.kind === "finish" ? "Finish the verse" : "Fill in the word"} · {q.psalmName}
+        </p>
+        {q.kind === "finish" ? (
+          <>
+            <PhoebeSays>{`${q.verseText} …`}</PhoebeSays>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {q.options.map((o) => (
+                <Tile key={o} selected={answer === o} disabled={checked} onClick={() => setAnswer(o)}>{o}</Tile>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <PhoebeSays>Finish the verse with one word.</PhoebeSays>
+            <p style={{ fontSize: 22, fontWeight: 600, lineHeight: 1.7, margin: "0 0 28px" }}>
+              {q.before}{" "}
+              <button type="button" disabled={checked || answer === null} onClick={() => setAnswer(null)}
+                style={{
+                  display: "inline-block", minWidth: 96, padding: "2px 12px", margin: "0 2px", borderRadius: 12, fontFamily: FONT, fontSize: 20, fontWeight: 600,
+                  color: WARM, cursor: "pointer", verticalAlign: "baseline",
+                  background: answer ? "rgba(46,107,64,0.5)" : "transparent",
+                  border: answer ? "2px solid rgba(168,197,160,0.9)" : "none",
+                  borderBottom: answer ? "2px solid rgba(168,197,160,0.9)" : "3px solid rgba(240,237,230,0.5)",
+                }}>
+                {answer ?? " "}
+              </button>{/^[.,;:!?]/.test(q.after) ? "" : " "}
+              {q.after}
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
+              {q.options.map((w) => {
+                const used = answer === w;
+                return (
+                  <button key={w} type="button" disabled={checked || used} onClick={() => setAnswer(w)}
+                    style={{
+                      padding: "11px 18px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer",
+                      color: used ? "transparent" : WARM, background: used ? "rgba(240,237,230,0.06)" : "rgba(9,26,16,0.5)",
+                      border: "2px solid rgba(46,107,64,0.55)", borderBottomWidth: 4,
+                    }}>
+                    {w}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </>,
+      footWrap(
+        <>
+          {checked && (
+            <div style={{ marginBottom: 14 }}>
+              <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 4px", color: ok ? "#CFEFD3" : "#F6D2CE" }}>
+                {ok ? (firstPass ? "Nicely done!" : "Got it!") : "Not quite"}
+              </p>
+              {!ok && firstPass && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>It comes back at the end for another try.</p>}
+              {(ok || reveal) && <p style={{ fontSize: 15, lineHeight: 1.45, margin: 0, color: "rgba(240,237,230,0.9)" }}>{q.full}</p>}
+            </div>
+          )}
+          {bigButton(checked ? "Continue" : "Check", checked ? next : check, checked || answer !== null, checked && !ok ? "miss" : "good")}
+        </>,
+        checked ? (ok ? GOOD_BG : MISS_BG) : "transparent",
+      ),
+    );
+  }
+
+  if (stage === "heart") {
+    const h = game.heart;
+    const steps = 4;
+    const words = h.text.split(/\s+/);
+    // 0 the whole verse · 1 every other word gone · 2 first letters only · 3 nothing
+    const shown = words.map((w, n) => {
+      const m = /^([^A-Za-z]*)([A-Za-z'’-]+)(.*)$/.exec(w);
+      if (!m || heartStep === 0) return w;
+      const [, pre, core, post] = m;
+      if (heartStep === 1 && n % 2 === 0) return w;
+      if (heartStep === 3) return `${pre}${"_".repeat(Math.min(core!.length, 6))}${post}`;
+      return `${pre}${core![0]}${"_".repeat(Math.min(core!.length - 1, 5))}${post}`;
+    }).join(" ");
+    const say = heartStep === 0 ? "One verse to carry with you today. Read it slowly, out loud if you can."
+      : heartStep === 1 ? "Now some of the words are gone. Say it through."
+      : heartStep === 2 ? "Only the first letters now."
+      : "Now say it from memory.";
+    return shell(
+      <>
+        <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "0 0 12px" }}>
+          Learn it by heart · {h.psalmName}
+        </p>
+        <PhoebeSays>{say}</PhoebeSays>
+        <p style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.6, margin: "8px 0 0", letterSpacing: heartStep >= 2 ? "0.02em" : undefined }}>{shown}</p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 24 }}>
+          {Array.from({ length: steps }, (_, n) => (
+            <span key={n} style={{ width: 8, height: 8, borderRadius: 999, background: n <= heartStep ? GOOD : "rgba(240,237,230,0.2)" }} />
+          ))}
+        </div>
+      </>,
+      footWrap(
+        <div style={{ display: "flex", gap: 10 }}>
+          {heartStep > 0 && (
+            <button type="button" onClick={() => { studyHaptic("light"); setHeartStep(0); }}
+              style={{ flex: 1, padding: "16px", borderRadius: 16, fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", color: WARM, background: "rgba(9,26,16,0.45)", border: "2px solid rgba(46,107,64,0.5)" }}>
+              Show it
+            </button>
+          )}
+          <div style={{ flex: 2 }}>
+            {bigButton(heartStep < steps - 1 ? "Next" : "I've got it", () => {
+              studyHaptic(heartStep < steps - 1 ? "light" : "success");
+              if (heartStep < steps - 1) setHeartStep(heartStep + 1);
+              else setStage("result");
+            })}
+          </div>
+        </div>,
+      ),
+    );
+  }
+
+  // result
+  const graded = game.questions.length;
+  const right = marks.filter((m) => m === 2).length;
+  return shell(
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10 }}>
+      <img src="/brand/phoebe-character-420.png" alt="" aria-hidden style={{ width: 132, height: "auto", filter: "drop-shadow(0 10px 22px rgba(0,0,0,0.4))" }} />
+      <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "10px 0 0" }}>
+        The Psalms · Complete
+      </p>
+      <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05, color: GOOD, margin: "14px 0 0", letterSpacing: "-0.02em" }}>
+        {right}<span style={{ color: SAGE, fontWeight: 600, fontSize: 30 }}> of {graded}</span>
+      </div>
+      <p style={{ fontSize: 19, fontWeight: 600, margin: "4px 0 0" }}>
+        {right === graded ? "Every one right the first time" : `${right} of ${graded} right the first time`}
+      </p>
+      <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap", justifyContent: "center" }}>
+        {marks.map((m, n) => (
+          <div key={n} aria-label={m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed"} style={{
+            width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
+          }}>{m ? "✓" : "✗"}</div>
+        ))}
+      </div>
+      <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
+        {right === graded ? "You know these psalms well."
+          : marks.every((m) => m > 0) ? "You got every one in the end."
+          : "Worth praying them again today."}
+      </p>
+    </div>,
+    footWrap(bigButton("Done", close)),
+  );
+}
+
+function Tile({ children, selected, onClick, disabled }: { children: React.ReactNode; selected: boolean; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      style={{
+        width: "100%", textAlign: "left", padding: "16px 18px", borderRadius: 16, fontFamily: FONT, fontSize: 17, lineHeight: 1.4,
+        color: WARM, cursor: disabled ? "default" : "pointer",
+        background: selected ? "rgba(46,107,64,0.45)" : "rgba(9,26,16,0.45)",
+        border: `2px solid ${selected ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.5)"}`,
+        borderBottomWidth: 4,
+        transition: "background 120ms, border-color 120ms",
+      }}>
+      {children}
+    </button>
+  );
+}

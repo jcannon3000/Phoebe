@@ -113,6 +113,17 @@ export default function MenuLearnPage() {
       groups={[
         {
           /**
+           * THE PSALMS GAME (owner, 2026-12-16: "the Psalms appointed for the
+           * day … fill in the blank or some other game"). Today's psalms in
+           * the Prayer Book's own words; works offline once they are saved.
+           */
+          header: "Play",
+          items: [
+            { emoji: "📜", label: "Today's Psalms", sub: "Finish the verse, then learn one by heart", onClick: () => go("/psalms-game") },
+          ],
+        },
+        {
+          /**
            * OFFLINE NOTHING HERE PLAYS (owner, 2026-09-06: "same thing with
            * courses"). Every course is streamed audio or video and none is
            * saved to the phone, so with no connection the rows are muted and
