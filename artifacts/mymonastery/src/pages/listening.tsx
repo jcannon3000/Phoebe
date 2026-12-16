@@ -1119,9 +1119,13 @@ export default function ListeningPage() {
                   <h1 className="prompt-rise text-[30px] font-bold leading-tight mb-3" style={{ color: WARM, fontFamily: SPACE_GROTESK, letterSpacing: "-0.02em" }}>
                     Sacred listening
                   </h1>
-                  <p className="text-[16px] leading-relaxed mb-5" style={{ color: SAGE, fontFamily: SPACE_GROTESK }}>
-                    Take time once a day to connect with God through music.
-                  </p>
+                  {/* PHOEBE ON THE FIRST SLIDE TOO (owner, 2026-12-16: "it
+                      should also be on the first line"), as on the log slide. */}
+                  <div className="text-left mb-5">
+                    <PhoebeSays>
+                      Take time once a day to connect with God through music.
+                    </PhoebeSays>
+                  </div>
                   {/* HIDDEN FOR NOW (owner, 2026-09-02: "hide the browse the
                       library on audio divina for now").
                       The library itself is untouched — setView("library") and
