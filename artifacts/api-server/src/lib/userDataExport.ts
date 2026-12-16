@@ -152,8 +152,21 @@ export async function exportUserData(userId: number, email: string): Promise<Rec
     ? await db.select().from(momentPostsTable).where(sql`${momentPostsTable.userToken} = ANY(${userTokens})`)
     : [];
 
+  // QUIZ POINTS AND SCORED GROUPS (2026-12-16, with the privacy policy's
+  // update): both tables are created lazily, so a server that has never
+  // made them returns none rather than failing the export.
+  const rowsOf = async (q: ReturnType<typeof sql>) => {
+    try { const r = await db.execute(q); return (r as unknown as { rows: unknown[] }).rows ?? []; } catch { return []; }
+  };
+  const [quizPoints, scoredGroupMemberships] = await Promise.all([
+    rowsOf(sql`SELECT sunday_date, step_key, q_index, points FROM study_quiz_points WHERE user_id = ${userId} ORDER BY sunday_date, step_key, q_index`),
+    rowsOf(sql`SELECT l.name AS group_name, m.display_name, m.joined_at FROM league_members m JOIN leagues l ON l.id = m.league_id WHERE m.user_id = ${userId}`),
+  ]);
+
   return {
     exportedAt: new Date().toISOString(),
+    quizPoints,
+    scoredGroupMemberships,
     account: profile,
     prayerRequests,
     prayerWords,

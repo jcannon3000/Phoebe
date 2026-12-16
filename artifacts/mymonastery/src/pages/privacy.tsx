@@ -10,12 +10,18 @@
 // Divina, none of which exist in the app any longer, and omitted the
 // live Google Calendar integration.
 //
+// Revised December 16, 2026: the Android app; the anonymous record a phone
+// keeps without an account; the Daily Quiz, Saints course, points and
+// scored groups (leaderboards); Co-Breathe's place check (location); all
+// app email through Gmail; Firebase and web push; OpenAI writing quiz
+// questions from public texts.
+//
 // Keep the content in sync with:
 //   - ios/App/App/Info.plist NS*UsageDescription strings
 //   - ios/App/App/PrivacyInfo.xcprivacy (Apple's privacy manifest)
 //   - Any third-party subprocessor changes in api-server
 
-const LAST_UPDATED = "July 27, 2026";
+const LAST_UPDATED = "December 16, 2026";
 const CONTACT_EMAIL = "invites@withphoebe.app";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -58,7 +64,7 @@ export function PrivacyBody() {
       </p>
 
       <p className="text-sm leading-relaxed mb-4" style={{ color: "#C8D4C0" }}>
-        Phoebe ("Phoebe," "we," "us," or "our") is an iOS and web app for
+        Phoebe ("Phoebe," "we," "us," or "our") is an iOS, Android, and web app for
         keeping a daily practice of Christian prayer, rooted in the Book
         of Common Prayer and the wider Anglican and Episcopal tradition.
         This policy explains what we collect, why we collect it, who can
@@ -67,10 +73,11 @@ export function PrivacyBody() {
       <p className="text-sm leading-relaxed mb-4" style={{ color: "#C8D4C0" }}>
         Phoebe is published by Jeremy Cannon, an individual sole
         proprietor based in the United States. This policy covers the iOS
-        app, the web app at withphoebe.app, the installable desktop
-        version of that web app, and any TestFlight or beta builds we
-        distribute. The iOS app is a wrapper around the same web app and
-        shares the same backend, so the same policy applies to both.
+        and Android apps, the web app at withphoebe.app, the installable
+        desktop version of that web app, and any TestFlight or beta builds
+        we distribute. The phone apps are wrappers around the same web app
+        and share the same backend, so the same policy applies to all of
+        them.
       </p>
       <p className="text-sm leading-relaxed mb-8" style={{ color: "#C8D4C0" }}>
         We have written this in plain English. Where we have had to use a
@@ -91,7 +98,14 @@ export function PrivacyBody() {
           </li>
           <li>
             You can use Phoebe's core prayer practices without an account
-            at all. If you do, your data stays on your device.
+            at all. You never have to give us your name or email address
+            to pray.
+          </li>
+          <li>
+            If you join a group that keeps score, or a quiz leaderboard,
+            the people in it see the name you chose and your points. That
+            is the one place your practice is shown to anyone else, and it
+            only happens if you join.
           </li>
           <li>
             What you write in Phoebe — your prayer list, your notes, your
@@ -131,13 +145,22 @@ export function PrivacyBody() {
           Phoebe's core prayer practices — a full daily rhythm, set up for
           you automatically — without registering for anything. In this
           mode we do not collect your email address, your name, or a
-          password, and nothing you do is sent to our servers tied to a
-          persistent identity. Your rhythm, your settings, and your
-          history are stored on your device only, in local browser or
-          device storage. The practical consequence is that this data
-          cannot be recovered by us or by you if you clear your browser
-          storage, delete the app, or switch devices. It is not backed up
-          anywhere.
+          password.
+        </p>
+        <p>
+          On the web, a guest's rhythm, settings, and history are stored
+          in your browser only. In the iOS and Android apps, Phoebe also
+          keeps an anonymous record for your phone on our servers: a
+          random identifier, with no name or email attached, that holds
+          your rhythm, the practices you have kept, and (if you turn them
+          on) your reminder settings and notification token. This is what
+          lets reminders reach you and lets your history carry over if you
+          later create an account on that phone. If you join a scored
+          group from a phone without an account, the name you type for
+          that group is kept on this record too. Guest data is not
+          recoverable on another device: if you delete the app or clear
+          your browser storage, it is gone for you, and an anonymous record
+          left on our servers is no longer connected to anyone.
         </p>
         <p>
           <strong>With a registered account.</strong> Creating an account
@@ -209,6 +232,18 @@ export function PrivacyBody() {
             we send to attendees on the group's behalf.
           </li>
           <li>
+            <strong>Quizzes and courses</strong> — when you take the Daily
+            Quiz, the psalm quiz, or a Saints course lesson, we keep which
+            questions you got right, the points they earned, and your place
+            in a course. On the web without an account, your course
+            progress stays in your browser.
+          </li>
+          <li>
+            <strong>Groups that keep score</strong> — if you join one
+            through its private link, we keep the name you chose for it,
+            when you joined, and the weekly results.
+          </li>
+          <li>
             <strong>Rule-of-life requests</strong> — if you ask your
             group's clergy contact for help or counsel through the app,
             we store what you wrote and deliver it to that person. This is
@@ -231,15 +266,16 @@ export function PrivacyBody() {
             you stay signed in.
           </li>
           <li>
-            <strong>An Apple Push Notification device token</strong>, if
-            you turn on reminders, so we can send your daily bell to the
-            right device.
+            <strong>A notification token</strong> — from Apple on iPhone,
+            Google on Android, or your browser on the web — if you turn on
+            reminders, so we can send your daily bell to the right device.
           </li>
           <li>
             <strong>Practice completion events</strong> — which practice,
-            when, and for how long where duration applies. This is what
-            makes streaks, "time in prayer" totals, and your own history
-            possible.
+            when, and for how long where duration applies, and for
+            Co-Breathe, which place you chose to pray at. This is what
+            makes streaks, "time in prayer" totals, points, and your own
+            history possible.
           </li>
           <li>
             <strong>Listening and reading history</strong> for podcast
@@ -261,7 +297,11 @@ export function PrivacyBody() {
       <Section title="What we do not collect">
         <p>
           Some of what a privacy policy needs to say is about absences.
-          Phoebe does not collect device location. It does not record
+          Phoebe does not track your location. The one time it asks where
+          you are is when you choose to pray Co-Breathe at a particular
+          place: your phone compares its position with that place, on the
+          device, and tells us only yes or no. We keep which place you
+          prayed at, never your coordinates. It does not record
           microphone audio. It does not read health or fitness data, and
           it requests no access to Apple Health or any equivalent. It does
           not connect to your Apple Music, Spotify, or other music account,
@@ -283,7 +323,8 @@ export function PrivacyBody() {
 
       <Section title="Why we ask for iOS permissions">
         <p>
-          Phoebe asks for two permissions:
+          On iPhone, Phoebe asks for these permissions, each only at the
+          moment you use the feature that needs it:
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li>
@@ -297,15 +338,23 @@ export function PrivacyBody() {
             photo library in the background or look at anything you
             haven't handed it.
           </li>
+          <li>
+            <strong>Location, while in use</strong> — only when you choose
+            to pray Co-Breathe at a particular place, as described above.
+          </li>
         </ul>
         <p>
-          Both are optional. Declining notifications means you won't get
-          the bell; declining camera and photos means you won't have a
-          profile picture. Everything else works either way.
+          On Android, Phoebe asks only for notifications.
+        </p>
+        <p>
+          All of these are optional. Declining notifications means you
+          won't get the bell; declining camera and photos means you won't
+          have a profile picture; declining location means a breath at a
+          place isn't counted there. Everything else works either way.
         </p>
         <p>
           Phoebe does not request access to your microphone, your
-          location, your contacts, or your health data.
+          contacts, or your health data.
         </p>
       </Section>
 
@@ -313,7 +362,14 @@ export function PrivacyBody() {
         <ul className="list-disc pl-5 space-y-1">
           <li>
             <strong>Apple</strong> — Apple Push Notification service, used
-            to deliver your daily reminder bell.
+            to deliver your daily reminder bell on iPhone.
+          </li>
+          <li>
+            <strong>Google Firebase Cloud Messaging</strong>, used to
+            deliver reminders on Android, and your browser's own push
+            service (for example Apple, Google, or Mozilla) on the web.
+            These services receive the notification and the device token,
+            not your account details.
           </li>
           <li>
             <strong>Google</strong> — if you or your group's leader
@@ -324,7 +380,19 @@ export function PrivacyBody() {
             account, not yours: Phoebe does not sign in to your Google
             account, does not read your Google Calendar or contacts, and
             this only happens for gatherings your group actually
-            schedules.
+            schedules. The same account sends the app's email through
+            Gmail: password resets, newsletters and announcements you
+            have signed up for, and invitations someone asks Phoebe to
+            send. Google handles those messages as an email provider.
+          </li>
+          <li>
+            <strong>OpenAI</strong> — helps write quiz questions and short
+            descriptions of public content. What we send is public text: scripture, the
+            lectionary study, and the lives of the saints. We do not send
+            your name, your answers, your prayers, or anything else about
+            you. One beta tool, open only to a few testers, sends what the
+            tester types into it. OpenAI's terms for this kind of use say
+            it does not train its models on what we send.
           </li>
           <li>
             <strong>Music for Audio Divina</strong> — Phoebe draws the
@@ -409,10 +477,11 @@ export function PrivacyBody() {
         <p>
           <strong>Your personal content is private by default.</strong>
           {" "}Your prayer list, your custom practice logs, your personal
-          notes, your reading and listening history, and your streaks are
-          visible to you alone. They are not visible to other members of
+          notes, your reading and listening history, your quiz answers,
+          and your streaks are visible to you alone. They are not visible to other members of
           your groups, and they are not visible to your group's admins,
-          unless you take a specific action to share something.
+          unless you take a specific action to share something, such as
+          joining a group that keeps score (below).
         </p>
         <p>
           <strong>Joining a group is not anonymous.</strong> When you join
@@ -446,6 +515,18 @@ export function PrivacyBody() {
           of life, the app shows how many people kept a given practice
           that week as an aggregate count — not a list of who did and who
           didn't.
+        </p>
+        <p>
+          <strong>Groups that keep score show your points to that
+          group.</strong> Phoebe has groups whose members see a weekly
+          leaderboard: the name each person chose for the group and how
+          many points they earned that week — for practices kept or quiz
+          questions answered — with a weekly winner announced by
+          notification. You only appear on a leaderboard if you join that
+          group through its link. Members see the totals, not which
+          prayers you prayed, your answers, or anything you wrote. The
+          group's admin can remove anyone, and you can change your name for
+          the group or leave at any time, which takes you off its board.
         </p>
         <p>
           <strong>A scheduled gathering's attendees are visible to Google.
@@ -491,7 +572,8 @@ export function PrivacyBody() {
       <Section title="How long we keep your data">
         <p>
           Your content — practices, custom practice definitions, prayer
-          list, notes, group content, and activity logs — is kept until
+          list, notes, group content, quiz points, and activity logs — is
+          kept until
           you delete it or delete your account. When you delete your
           account, we permanently remove the account and the content you
           own. This is immediate and it is not reversible.

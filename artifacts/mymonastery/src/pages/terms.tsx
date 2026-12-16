@@ -6,6 +6,10 @@
 // prior version, which described Phoebe as invite-only and promised a
 // Mute feature that does not exist.
 //
+// Revised December 16, 2026: the Android app; quizzes, points, and groups
+// that keep score (section 18); AI-assisted quiz questions; contact moved
+// to 19.
+//
 // Apple Review Guideline 1.2 requires apps with user-generated content
 // to (a) present an EULA to users and (b) make the no-tolerance policy
 // for objectionable content unambiguous. Section 5 ("Community Standards
@@ -14,7 +18,7 @@
 // Application Schedule that Apple requires every custom iOS EULA to
 // incorporate. If you rewrite, keep both sections intact.
 
-const LAST_UPDATED = "July 27, 2026";
+const LAST_UPDATED = "December 16, 2026";
 const CONTACT_EMAIL = "invites@withphoebe.app";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -62,8 +66,8 @@ export function TermsBody() {
         Welcome to Phoebe. These Terms of Use (the "Terms") are an
         agreement between you and Jeremy Cannon, an individual sole
         proprietor doing business as Phoebe ("Phoebe," "we," "us," or
-        "our"), and they govern your use of the Phoebe mobile and web
-        application, including any related services we offer (together,
+        "our"), and they govern your use of the Phoebe iOS, Android, and
+        web applications, including any related services we offer (together,
         the "Service"). Phoebe is an app for keeping a daily practice of
         Christian prayer, on your own or alongside a small community.
       </p>
@@ -121,8 +125,10 @@ export function TermsBody() {
           be signed into from another device, we can't recover it if you
           clear your device storage or delete the app, and we have no way
           to verify that a guest session belongs to any particular person.
-          Guest data is stored on your device, not on our servers, so
-          there is nothing for us to restore. If you want your practice
+          On the web, guest data is stored in your browser; in the phone
+          apps it is tied to an anonymous record for that phone, as the
+          Privacy Policy describes. Either way, there is nothing we can
+          restore to another device. If you want your practice
           history to persist across devices, or to survive a lost phone,
           create an account. These Terms apply in full to guest use.
         </p>
@@ -201,6 +207,12 @@ export function TermsBody() {
           <li>
             Interfere with the Service's operation, security, or
             availability, or use it to distribute malware.
+          </li>
+          <li>
+            Inflate or fake points or quiz results, for example with
+            scripts, automated requests, or several accounts, or choose a
+            group name for yourself that impersonates someone or breaks
+            these standards.
           </li>
           <li>Break the law, or help someone else break it.</li>
         </ul>
@@ -528,7 +540,39 @@ export function TermsBody() {
         </p>
       </Section>
 
-      <Section title="18. Contact">
+      <Section title="18. Quizzes, points, and groups that keep score">
+        <p>
+          Phoebe's quizzes, courses, points, streaks, and leaderboards are
+          there to encourage a habit of prayer and learning. Points have no
+          cash value, can't be bought, sold, or transferred, and don't earn
+          prizes from us. A group may choose to give its own recognition to
+          a weekly winner; that is the group's arrangement, not ours.
+        </p>
+        <p>
+          We may change how points are scored, correct a score that was
+          recorded wrongly, remove points earned in breach of Section 5, or
+          reset or retire a leaderboard. A change in scoring applies from
+          when it is made; it does not have to rescore past weeks.
+        </p>
+        <p>
+          Groups that keep score are started by Phoebe's administrators and
+          joined through a private link. When you join, the group sees the
+          name you choose and your weekly points, as the Privacy Policy
+          describes. Anyone holding the link can join, so share it only
+          with people you mean to invite. A group's admin may remove
+          members or replace the link, and you can leave at any time.
+        </p>
+        <p>
+          Quiz questions are written with the help of AI from scripture,
+          the lectionary, and published lives of the saints, and then
+          checked, but they can still contain mistakes. They are a way into
+          the texts, not authoritative teaching of the Church. If you find
+          a question that is wrong, tell us at <MailLink /> and we will fix
+          it.
+        </p>
+      </Section>
+
+      <Section title="19. Contact">
         <p>
           For legal notices, policy questions, copyright complaints, or
           anything else about these Terms, email <MailLink />.
