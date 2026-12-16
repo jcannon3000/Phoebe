@@ -40,7 +40,7 @@ private enum PhoebeBrowserColor {
     /// come from here rather than from a page that no longer has one.
     static let deck = UIColor(red: 10/255, green: 26/255, blue: 16/255, alpha: 1)
     /// The top of a quiz reading's wash, and its header bar (#1E462C).
-    static let quizGround = UIColor(red: 30/255, green: 70/255, blue: 44/255, alpha: 1)
+    static let quizGround = UIColor(red: 24/255, green: 57/255, blue: 36/255, alpha: 1)
     static let text = UIColor(red: 0.941, green: 0.929, blue: 0.902, alpha: 1)  // #F0EDE6
     static let tint = UIColor(red: 0.659, green: 0.773, blue: 0.627, alpha: 1)  // #A8C5A0
 }
@@ -2813,9 +2813,11 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             washLayer.endPoint = CGPoint(x: 0.5, y: 1)
             washLayer.colors = [
                 PhoebeBrowserColor.quizGround.cgColor,
-                UIColor(red: 22/255, green: 54/255, blue: 34/255, alpha: 1).cgColor,
-                UIColor(red: 16/255, green: 42/255, blue: 26/255, alpha: 1).cgColor,
+                UIColor(red: 18/255, green: 45/255, blue: 28/255, alpha: 1).cgColor,
+                UIColor(red: 13/255, green: 34/255, blue: 21/255, alpha: 1).cgColor,
             ]
+            // A tad darker (owner, 2026-12-16: "I think we overdid it"):
+            // was #1E462C → (22,54,34) → (16,42,26).
             washLayer.locations = [0, 0.5, 1]
         }
         wash.layer.addSublayer(washLayer)

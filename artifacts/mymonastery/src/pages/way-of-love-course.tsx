@@ -65,7 +65,10 @@ export default function WayOfLoveCoursePage() {
   const { episodes, epMap, isLoading, playLesson, playSeries } = useWolPlayback();
 
   const firstIncomplete = WOL_LESSONS.find((l) => !isComplete(l.key)) ?? null;
-  const pct = Math.round((completedCount / WOL_TOTAL) * 100);
+  // A practice counts once its talk is heard AND its quiz taken (owner,
+  // 2026-12-16).
+  const modulesDone = WOL_LESSONS.filter((l) => isComplete(l.key) && (!quizzes || !wolQuizFor(l.key) || !!quizResults[l.key])).length;
+  const pct = Math.round((modulesDone / WOL_TOTAL) * 100);
 
   return (
     <Layout bgPhoto={leafBg}>
@@ -95,7 +98,7 @@ export default function WayOfLoveCoursePage() {
           {/* Overall progress */}
           <div className="mt-4">
             <div className="mb-1.5 flex items-center justify-between text-[11px]" style={{ color: C.sage }}>
-              <span>{completedCount} of {WOL_TOTAL} practices complete</span>
+              <span>{modulesDone} of {WOL_TOTAL} practices complete</span>
               <span>{pct}%</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: "rgba(200,212,192,0.12)" }}>
@@ -146,14 +149,27 @@ export default function WayOfLoveCoursePage() {
             </div>
           )}
 
-          {/* EIGHT MODULES (owner, 2026-12-15: "just do 8 different modules.
-              The header is the way of love … then turn, learn"; "use the card
-              UI of … the weekly quizzes"). Each talk is named once, in its
-              header, and carries two of the Daily Quizzes' own cards: the
-              episode, then its quiz. */}
+          {/* EIGHT MODULES (owner, 2026-12-15: "just do 8 different modules";
+              "use the card UI of … the weekly quizzes"). Each talk carries two
+              of the Daily Quizzes' own cards: the episode, then its quiz.
+              NEXT AND DONE, LIKE THE HOME SCREEN (owner, 2026-12-16: "the
+              practice is not complete until they do the audio and the quiz
+              … show the next up, and there's a done section. And have the
+              check mark like the home screen button"). A module moves to
+              Done only with both; a finished card wears the home's plain ✓. */}
           {episodes.length > 0 && quizzes && (() => {
             const lessons = WAY_OF_LOVE.units.flatMap((u) => u.lessons);
-            return lessons.map((lesson, i) => {
+            const moduleDone = (l: WolLesson) => isComplete(l.key) && (!wolQuizFor(l.key) || !!quizResults[l.key]);
+            const next = lessons.filter((l) => !moduleDone(l));
+            const done = lessons.filter(moduleDone);
+            const header = (label: string) => (
+              <div className="mb-3 flex items-center gap-3">
+                <h3 className="text-lg font-semibold" style={{ color: C.text, fontFamily: C.font }}>{label}</h3>
+                <div className="h-px flex-1" style={{ background: "rgba(200,212,192,0.15)" }} />
+              </div>
+            );
+            const module = (lesson: WolLesson) => {
+              const i = lessons.indexOf(lesson);
               const ep = epMap[lesson.key];
               const heard = isComplete(lesson.key);
               const playing = !!ep && player.isCurrent(WAY_OF_LOVE.showSlug, ep.id) && player.isPlaying;
@@ -170,13 +186,12 @@ export default function WayOfLoveCoursePage() {
                     </h2>
                     <span className="text-[11px]" style={{ color: "rgba(143,175,150,0.6)" }}>{n}/{total}</span>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     <PracticeCard
                       emoji="🎧"
                       title={playing ? "Listening" : "Listen"}
                       blurb={`${ep?.durationSeconds ? `${formatDuration(ep.durationSeconds)} · ` : ""}${lesson.blurb}`}
                       cta={playing ? "Pause" : "Play"}
-                      doneCta="Again"
                       done={heard}
                       rgb={rhythmGradientRgb(i * 2, lessons.length * 2)}
                       pulseOnLoad={false}
@@ -188,7 +203,6 @@ export default function WayOfLoveCoursePage() {
                         title="Quiz"
                         blurb={result ? `${result.right} of ${result.total} right the first time` : `${quiz.questions.length} questions on the talk`}
                         cta="Start"
-                        doneCta="Retake"
                         done={!!result}
                         rgb={rhythmGradientRgb(i * 2 + 1, lessons.length * 2)}
                         pulseOnLoad={false}
@@ -198,7 +212,23 @@ export default function WayOfLoveCoursePage() {
                   </div>
                 </div>
               );
-            });
+            };
+            return (
+              <div style={{ willChange: "transform" }}>
+                {next.length > 0 && (
+                  <div>
+                    {header("Next")}
+                    <div className="space-y-5">{next.map(module)}</div>
+                  </div>
+                )}
+                {done.length > 0 && (
+                  <div className={next.length > 0 ? "mt-8" : ""}>
+                    {header("Done")}
+                    <div className="space-y-5">{done.map(module)}</div>
+                  </div>
+                )}
+              </div>
+            );
           })()}
 
           {episodes.length > 0 && !quizzes &&

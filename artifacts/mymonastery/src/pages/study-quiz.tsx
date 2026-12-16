@@ -449,7 +449,11 @@ export default function StudyQuizPage() {
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
-              {right === graded ? "You were paying close attention." : wol ? "Worth another listen." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
+              {right === graded ? "You were paying close attention."
+                // Every one got in the end, some on the second try: no "worth
+                // another listen" (owner, 2026-12-16).
+                : marks.length > 0 && marks.every((m) => m > 0) ? "You got every one in the end."
+                : wol ? "Worth another listen." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
             </p>
           </>
         )}

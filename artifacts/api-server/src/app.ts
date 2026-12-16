@@ -19,7 +19,7 @@ initSentry();
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
-import { db, groupsTable, prayerRequestsTable, usersTable } from "@workspace/db";
+import { db, pool, groupsTable, prayerRequestsTable, usersTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { simulatorMarkMiddleware } from "./lib/simulatorMarks";
 import { UNIVERSAL_LINK_PATHS } from "./lib/universalLinks";
@@ -393,6 +393,10 @@ if (fs.existsSync(frontendDist)) {
   // 16-byte hex (32 chars) on the inviter's user row (prayer_partner_invite_token).
   const prayerDialoguePathRe = /^\/prayer-dialogue\/join\/([a-f0-9]{32})\b/i;
 
+  // Group invite link — /g/:token (a "league", lib/leagues.ts). Token shape
+  // matches INVITE_TOKEN_RE.
+  const groupInvitePathRe = /^\/g\/([A-Za-z0-9_-]{16,64})\/?$/;
+
   app.get("/{*path}", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
@@ -531,6 +535,38 @@ if (fs.existsSync(frontendDist)) {
         }
       } catch (err) {
         logger.warn({ err, tokenPrefix: token.slice(0, 6) }, "[og] prayer-dialogue preview lookup failed");
+      }
+    }
+
+    // 3c) Group invite → an iMessage card that says what the group is for
+    // (owner, 2026-12-16: "It just says pray with Phoebe, but there needs to
+    // be do daily scripture and church history quizzes with me"). Names the
+    // group's admin, as they named themselves in it. The tables are made
+    // lazily (ensureLeagueTables), so a missing table just falls through.
+    const groupMatch = groupInvitePathRe.exec(req.path);
+    if (groupMatch) {
+      const token = groupMatch[1]!;
+      try {
+        const r = await pool.query(
+          `SELECT l.name,
+                  (SELECT lm.display_name FROM league_members lm
+                    WHERE lm.league_id = l.id AND lm.role = 'admin'
+                    ORDER BY lm.joined_at LIMIT 1) AS admin_name
+             FROM leagues l WHERE l.invite_token = $1`,
+          [token],
+        );
+        const row = r.rows[0] as { name: string; admin_name: string | null } | undefined;
+        if (row) {
+          const who = (row.admin_name || "").trim().split(/\s+/)[0];
+          const title = who
+            ? `Do the daily Scripture and church history quizzes with ${who}`
+            : `Do the daily Scripture and church history quizzes with ${row.name}`;
+          const description = `Join ${row.name} on Phoebe: a few questions a day on the readings and the saints, and a weekly leaderboard.`;
+          res.type("html").send(renderIndexWithOg(title, description));
+          return;
+        }
+      } catch (err) {
+        logger.warn({ err, tokenPrefix: token.slice(0, 6) }, "[og] group invite preview lookup failed");
       }
     }
 
