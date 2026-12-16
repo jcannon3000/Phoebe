@@ -7,6 +7,7 @@ import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { cachedDayGet } from "@/lib/dayContentCache";
 import { RouteFallback } from "@/components/RouteFallback";
+import { PhoebeSays } from "@/components/PhoebeSays";
 import { getPsalmCycle, setPsalmCycle, getSideLevel, getSidePsalmQuiz, psalmQuizHref, type PsalmCycle } from "@/lib/officePrefs";
 import { markPsalmsPrayed } from "@/lib/cacReadState";
 import { LEAF_PHOTOS, PLANET_PHOTOS, WATER_PHOTOS } from "@/lib/earthPhotos";
@@ -193,6 +194,8 @@ function PsalmsPageInner() {
   const skipIntro = params.get("begin") === "1";
   // intro = the "before you begin" chooser; read = the verse slideshow; guide =
   // the physical-book page-number list.
+  // The Phoebe welcome first; Configure opens the chooser (owner, 2026-12-16).
+  const [configuring, setConfiguring] = useState(false);
   const [step, setStep] = useState<"intro" | "read" | "guide" | "circle">(
     skipIntro ? (params.get("book") === "1" ? "guide" : "read") : "intro",
   );
@@ -453,6 +456,46 @@ function PsalmsPageInner() {
   );
 
   // ── Intro chooser — same pill UI as the office "before you begin" ─────────
+  if (step === "intro" && !configuring) {
+    /**
+     * PHOEBE SAYS WHAT IS AHEAD (owner, 2026-12-16: "Morning Psalms also gets
+     * that Phoebe figure first … and then if they want to hit configure, go to
+     * that traditional start"). The office's welcome slide, for the psalms:
+     * Continue begins with the saved lectionary and format; Configure opens
+     * the old chooser below.
+     */
+    const names = (data?.psalms ?? []).map((p) => `Psalm ${refLabel(p)}`);
+    const list = names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+    const how = format === "book" ? ", in your own prayer book" : ", one slide at a time";
+    const quiz = getSidePsalmQuiz(office) ? ", then the psalm quiz" : "";
+    const line = `You'll be guided through today's psalms${how}${quiz}.${list ? ` Today's ${names.length === 1 ? "psalm is" : "psalms are"} ${list}.` : ""}`;
+    const pill = (primary: boolean): React.CSSProperties => ({
+      flex: 1,
+      background: primary ? "rgba(var(--ot-green, 46,107,64),0.78)" : "rgba(var(--ot-deep, 9,26,16), 0.297)",
+      backdropFilter: "blur(11.34px)", WebkitBackdropFilter: "blur(11.34px)",
+      border: primary ? "1px solid rgba(110,180,130,0.55)" : "1px solid rgba(var(--ot-fern, 168,197,160),0.45)",
+      borderRadius: 999, color: WARM, fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: "pointer", padding: "14px 20px",
+    });
+    return (
+      <div style={{ ...officeThemeStyle(display.backdrop, display.font), position: "fixed", inset: 0, background: BG, overflow: "hidden", isolation: "isolate", display: "flex", flexDirection: "column" }}>
+        {Backdrop}
+        <OfficeDisplaySheet open={displayOpen} onClose={() => setDisplayOpen(false)} />
+        {header(goHome)}
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "8px 24px", gap: 18 }}>
+          <h1 className="title-glow-breathe" style={{ fontFamily: FONT, fontSize: "clamp(40px, 8vw, 72px)", fontWeight: 700, letterSpacing: "-0.02em", color: WARM, margin: 0, lineHeight: 1.05, textAlign: "center" }}>{sideLabel}</h1>
+          <div style={{ width: "100%", maxWidth: 480, textAlign: "left" }}>
+            <PhoebeSays size="large">{line}</PhoebeSays>
+          </div>
+        </div>
+        <div style={{ flexShrink: 0, padding: "10px 16px max(1rem, env(safe-area-inset-bottom))", display: "flex", justifyContent: "center" }}>
+          <div style={{ width: "100%", maxWidth: 480, display: "flex", gap: 10 }}>
+            <button type="button" onClick={() => setConfiguring(true)} style={pill(false)}>Configure</button>
+            <button type="button" onClick={beginFromIntro} style={pill(true)}>Continue</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (step === "intro") {
     const pill = (label: string, value: string, opts: Array<{ value: string; label: string }>, onChange: (v: string) => void) => (
       <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", borderRadius: 14, padding: "15px 18px", background: "rgba(var(--ot-card2, 24,46,34),0.4)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(var(--ot-fern, 168,197,160),0.3)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}>
