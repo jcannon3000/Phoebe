@@ -19,7 +19,7 @@
 // day.) See memory "project_public_no_login".
 
 import { ROUTINE_KEYS } from "@/lib/routineSync";
-import { setSideLevel, setSideEntry, setReflectionSource, setSideReflection, getExplicitSideLevel, getExplicitReflectionSource, getExplicitSideEntry, setSideContemplation, setSideContemplationKind, getSideContemplationExplicit, setSidePsalmQuiz, OFFICE_PREFS_EVENT } from "@/lib/officePrefs";
+import { setSideLevel, setSideEntry, setReflectionSource, setSideReflection, getExplicitSideLevel, getExplicitReflectionSource, getExplicitSideEntry, setSideContemplation, setSideContemplationKind, getSideContemplationExplicit, OFFICE_PREFS_EVENT } from "@/lib/officePrefs";
 import { clearSpuriousGuestHomeLayout, readCachedHomeLayout, cacheHomeLayoutLocalOnly, addHomeCard, removeHomeCard } from "@/lib/homeLayoutCache";
 import { setPracticeSlot, setRelationalPractices, activeRelationalPractices } from "@/lib/customAnchors";
 import { clearRoutineSyncClock } from "@/lib/routineSync";
@@ -118,9 +118,10 @@ export function predatesSeedStamp(): boolean {
 // too; any other choice is left alone.
 // v19 (owner, 2026-12-16): "a routine where it's the Psalms, the Psalm quiz,
 // the other quiz, forward day by day, and then the examine … Let's actually
-// make that the default routine." Praying the Psalms in the morning, ending in
-// the psalm quiz (phoebe:office:psalm-quiz:morning), then the Daily Quiz
-// (layout "study"), Forward Day by Day, and the Examen in the evening.
+// make that the default routine." Praying the Psalms in the morning, then the
+// Daily Quiz (layout "study"), Forward Day by Day, and the Examen in the
+// evening. (The psalm quiz was withdrawn 2026-12-17; the seed no longer
+// writes it.)
 const SEED_VERSION = "19";
 // Every (morning, evening) pair this seed has written historically. A device
 // sitting on one of these has an untouched seed. Add to this list, never
@@ -492,11 +493,8 @@ function migrateStaleSeed(): void {
       for (const side of ["morning", "evening"] as const) {
         if (!getExplicitSideEntry(side)) setSideEntry(side, "read");
       }
-      // v19: Praying the Psalms in the morning, ending in the psalm quiz
-      // (v17-v18 had Morning Devotion). The quiz is only turned on where the
-      // device has never answered that question itself.
+      // v19: Praying the Psalms in the morning (v17-v18 had Morning Devotion).
       setSideLevel("morning", "psalms");
-      if (localStorage.getItem("phoebe:office:psalm-quiz:morning") == null) setSidePsalmQuiz("morning", true);
       // THE EXAMEN IN THE EVENING (owner, v8). v7 had left the evening off
       // ("ask") with Visio riding that slot; a device on an untouched pair had
       // no evening opinion of its own to preserve.
@@ -796,9 +794,8 @@ export function seedGuestRule(): void {
     }
     // v17 (owner, 2026-12-10): Morning Devotion · the study quiz · Nouwen ·
     // the Examen.
-    // v19: Praying the Psalms, ending in the psalm quiz.
+    // v19: Praying the Psalms.
     setSideLevel("morning", "psalms");
-    setSidePsalmQuiz("morning", true);
     // THE DEFAULT, v12 (owner, 2026-09-30): "Simple Guided · Breathing Together
     // · Henri Nouwen · Examen". The Examen holds the evening anchor and the
     // Nouwen devotion is the day's word — shown in the routine as "Daily

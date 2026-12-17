@@ -22,7 +22,7 @@ import { getReadingBook, unlogReadingToday, pullReadingBookFromAccount, READING_
 import { useTranslation } from "react-i18next";
 import { getQueryClient, apiRequest } from "@/lib/queryClient";
 import { useRhythmState } from "@/hooks/useRhythmState";
-import { useEffectiveReflectionSource, getSideLevel, getSideMinutes, getSideCustomName, getSidePsalmQuiz, sideOfficeTitle, extraPracticeTitle, extraOfficeMode, type OfficeLevel, type ReflectionSource } from "@/lib/officePrefs";
+import { useEffectiveReflectionSource, getSideLevel, getSideMinutes, getSideCustomName, sideOfficeTitle, extraPracticeTitle, extraOfficeMode, type OfficeLevel, type ReflectionSource } from "@/lib/officePrefs";
 import { useOnline, cardAvailableOffline } from "@/lib/offline";
 import { daySwapNote } from "@/components/PracticeSwitcher";
 import { rowIdToCardKeys } from "@/lib/routineOrder";
@@ -1239,9 +1239,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     if (lvl === "examen") return t("rhythm.blurb_examen", { defaultValue: "Review the day with God" });
     if (lvl === "guided-prayer") return t("rhythm.blurb_guided_prayer", { defaultValue: "Three Minutes to Start Your Day" });
     if (lvl === "reflect-sit") return t("rhythm.blurb_contemplation", { defaultValue: "Loving God in silence" });
-    if (lvl === "psalms") return getSidePsalmQuiz(side)
-      ? t("rhythm.blurb_psalms_quiz", { defaultValue: "Today's psalms, then the psalm quiz" })
-      : t("rhythm.blurb_psalms", { defaultValue: "Today's appointed psalms" });
+    if (lvl === "psalms") return t("rhythm.blurb_psalms", { defaultValue: "Today's appointed psalms" });
     // Matches sideOfficeTitle's own "readings" case — without it the card read
     // "Mark the day's end with the office", describing an office the person
     // isn't praying.

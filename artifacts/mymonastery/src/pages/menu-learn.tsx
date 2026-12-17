@@ -8,7 +8,6 @@ import { useCacCourses, useShowCourses, courseCompletion } from "@/lib/cacCourse
 import { seasonCardLines } from "@/components/HomeLearnSection";
 import { SaintsCourseInviteCard, PhoebeCard } from "@/components/PhoebeLessonCard";
 import { useTodaysStudyStep } from "@/lib/studyWeek";
-import { readPsalmsGameResults } from "@/lib/psalmsGame";
 import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 
 // Courses — the guided courses, as their own menu category (the drawer's
@@ -83,10 +82,8 @@ export default function MenuLearnPage() {
     return [...byShow.values()];
   }, [cacData]);
   const online = useOnline();
-  // PLAY: today's lesson beside today's psalms, each marked once done
-  // (owner, 2026-12-16).
+  // PLAY: today's lesson, marked once done (owner, 2026-12-16).
   const todayStep = useTodaysStudyStep();
-  const psalmsToday = readPsalmsGameResults()[new Date().toLocaleDateString("en-CA")];
   const saintsCourse = useSaintsCourse();
   const saintsLessonsDone = useLessonsDone();
   const saintsAll = (saintsCourse.data?.units ?? []).flatMap((u) => u.lessons);
@@ -117,29 +114,19 @@ export default function MenuLearnPage() {
       // Phoebe offers the saints course until it is begun; then its row, with progress.
       headerSlot={saintsCard}
       groups={[
-        {
-          /**
-           * THE PSALMS GAME (owner, 2026-12-16: "the Psalms appointed for the
-           * day … fill in the blank or some other game"). Today's psalms in
-           * the Prayer Book's own words; works offline once they are saved.
-           */
+        // Today's lesson, once there is one. (The psalms game that sat
+        // beside it was withdrawn 2026-12-17: "get rid of the Psalm quiz
+        // entirely".) An empty Play band would be a header over nothing.
+        ...(todayStep ? [{
           header: "Play",
-          items: [
-            ...(todayStep ? [{
-              emoji: todayStep.step.emoji,
-              label: "Today's Lesson",
-              sub: todayStep.step.title,
-              badge: todayStep.done ? "✓ Done" : undefined,
-              onClick: () => go(todayStep.href),
-            }] : []),
-            {
-              emoji: "📜", label: "Today's Psalms",
-              sub: psalmsToday ? `${psalmsToday.right} of ${psalmsToday.total} right the first time today` : "Read them, answer a few questions, then learn one verse by heart",
-              badge: psalmsToday ? "✓ Done" : undefined,
-              onClick: () => go("/psalms-game"),
-            },
-          ],
-        },
+          items: [{
+            emoji: todayStep.step.emoji,
+            label: "Today's Lesson",
+            sub: todayStep.step.title,
+            badge: todayStep.done ? "✓ Done" : undefined,
+            onClick: () => go(todayStep.href),
+          }],
+        }] : []),
         {
           /**
            * OFFLINE NOTHING HERE PLAYS (owner, 2026-09-06: "same thing with

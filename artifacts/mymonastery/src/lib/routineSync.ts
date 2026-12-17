@@ -62,7 +62,6 @@ export const ROUTINE_KEYS: string[] = [
   "phoebe:office:reflection-source", "phoebe:office:audio-source", "phoebe:lectio:mode",
   "phoebe:office:default-entry", "phoebe:office:include-gratitude-slide",
   "phoebe:office:contemplation-minutes",
-  "phoebe:office:psalm-quiz:morning", "phoebe:office:psalm-quiz:evening",
   "phoebe:office:show-cac-close", "phoebe:office:show-fdd-close", "phoebe:office:show-ssje-close",
   "phoebe:fdd-mode", "phoebe:psalm-cycle", "phoebe:contemplation-style", "phoebe:contemplation-log-method",
   // Which readings the Daily Scripture Reading deck includes (officePrefs'

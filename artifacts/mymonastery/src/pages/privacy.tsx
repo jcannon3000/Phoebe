@@ -233,7 +233,7 @@ export function PrivacyBody() {
           </li>
           <li>
             <strong>Quizzes and courses</strong> — when you take the Daily
-            Quiz, the psalm quiz, or a Saints course lesson, we keep which
+            Quiz or a Saints course lesson, we keep which
             questions you got right, the points they earned, and your place
             in a course. On the web without an account, your course
             progress stays in your browser.

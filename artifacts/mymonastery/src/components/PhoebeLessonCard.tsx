@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
-import { useTodaysStudyStep, quizStreak, studyHaptic, CARD_NAME } from "@/lib/studyWeek";
+import { useTodaysStudyStep, studyHaptic, CARD_NAME } from "@/lib/studyWeek";
+import { HeroCardShell } from "@/components/HeroCardShell";
 import { useRhythmState } from "@/hooks/useRhythmState";
 import { EVENING_OPEN_HOUR } from "@/lib/customAnchors";
 
@@ -56,11 +57,9 @@ export function QuizHeroCard() {
 
 export function PhoebeLessonCard({ lesson, hero = false }: { lesson: NonNullable<ReturnType<typeof usePhoebeLesson>>; hero?: boolean }) {
   const [, setLocation] = useLocation();
-  const streak = quizStreak();
   return (
     <PhoebeCard
       eyebrow={CARD_NAME}
-      streak={streak}
       title={lesson.step.title}
       // Sunday's is the week's review, not a reading (owner, 2026-12-13).
       body={lesson.review ? "A review of the week." : "A short read, then four questions."}
@@ -90,35 +89,18 @@ export function SaintsCourseInviteCard() {
   );
 }
 
-/** PhoebeHelpCard's shape: Phoebe standing on the card's bottom edge at the left, the words and a pill to her right. */
-export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false, streak = 0 }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void; hero?: boolean; streak?: number }) {
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
-      style={{
-        display: "flex", alignItems: "flex-end", gap: 14, cursor: "pointer",
-        // As a hero: HeroCardShell's tint and its 1.5px sage ring.
-        background: hero ? "rgba(9,26,16,0.297)" : "rgba(255,255,255,0.04)",
-        border: hero ? "1.5px solid rgba(200,212,192,0.30)" : "1px solid rgba(143,175,150,0.22)",
-        borderRadius: hero ? 24 : 22, paddingLeft: 12, overflow: "hidden",
-        position: "relative",
-      }}
-    >
-      {/* THE STREAK, top right (owner, 2026-12-16: "on the big feature cards,
-          like the hero cards, why don't we do a streak in the top right
-          corner?"). lib/studyWeek quizStreak; nothing before the first day. */}
-      {streak > 0 && (
-        <span aria-label={`${streak} day streak`} style={{
-          position: "absolute", top: 12, right: 12, display: "inline-flex", alignItems: "center", gap: 4,
-          padding: "5px 10px", borderRadius: 999, background: "rgba(255,150,60,0.16)", border: "1.5px solid rgba(255,170,90,0.5)",
-          color: "#FFD3A8", fontFamily: FONT, fontSize: 14, fontWeight: 800, lineHeight: 1,
-        }}>
-          <span aria-hidden>🔥</span>{streak}
-        </span>
-      )}
+/**
+ * PhoebeHelpCard's shape: Phoebe standing on the card's bottom edge at the left, the words and a pill to her right.
+ *
+ * NO STREAK ON THESE (owner, 2026-12-17: "take the streak off the hero for the
+ * quiz, and also for the learn"). It was a flame pill in the top right
+ * (2026-12-16); the streak still shows where it is earned, on the quiz's own
+ * closing slide and the Saints course page.
+ */
+export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false }: { eyebrow: string; title: string; body?: string; cta: string; onOpen: () => void; hero?: boolean }) {
+  // Phoebe, the words and the pill: the card's inside, the same for both seats.
+  const inside = (
+    <>
       {/* Cut at the waist in the source art, so she stands on the card's edge. */}
       <img
         src="/brand/phoebe-character-420.png"
@@ -149,6 +131,44 @@ export function PhoebeCard({ eyebrow, title, body, cta, onOpen, hero = false, st
           {cta}
         </span>
       </div>
+    </>
+  );
+  const press = {
+    role: "button" as const,
+    tabIndex: 0,
+    onClick: onOpen,
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } },
+  };
+  // IN THE HERO SEAT: THE HOME'S ONE SAFE BUILD (owner, 2026-12-17: "when
+  // there's a hero for the quiz, it's doing that weird thing where the full
+  // border doesn't show, like the top of the border gets cut off"). This card
+  // drew its tint, its rounded clip AND its 1.5px border on one element, the
+  // construction every other hero was rebuilt away from: the stroke comes in
+  // whole while the entrance is composited and loses its straight top row once
+  // the layer settles at a fractional offset. HeroCardShell keeps the ring as
+  // a sibling above the clip, so nothing the card does can shave it. The same
+  // card as every other hero, and so the same ring.
+  if (hero) {
+    return (
+      <HeroCardShell {...press} style={{ cursor: "pointer" }}>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 14, flex: 1, minWidth: 0, paddingLeft: 12 }}>
+          {inside}
+        </div>
+      </HeroCardShell>
+    );
+  }
+  return (
+    <div
+      {...press}
+      style={{
+        display: "flex", alignItems: "flex-end", gap: 14, cursor: "pointer",
+        background: "rgba(255,255,255,0.04)",
+        border: "1px solid rgba(143,175,150,0.22)",
+        borderRadius: 22, paddingLeft: 12, overflow: "hidden",
+        position: "relative",
+      }}
+    >
+      {inside}
     </div>
   );
 }

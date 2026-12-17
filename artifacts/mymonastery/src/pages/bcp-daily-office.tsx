@@ -42,7 +42,7 @@ import { PrayerPromptsSlide } from "@/components/PrayerPromptsSlide";
 import { ExternalLinkPill } from "@/components/ExternalLinkPill";
 import { usePrayerSession, type PrayerSurface } from "@/hooks/usePrayerSession";
 import { useKeepAwake } from "@/hooks/useKeepAwake";
-import { getSideEntry, setSideEntry, getSideConfession, getSideLevel, getSideDaySwap, setSideDaySwap, clearSideDaySwap, getSideExtra, extraOfficeMode, getScriptureParts, getSidePsalmQuiz, psalmQuizHref, type OfficeSide, type OfficeLevel, type DefaultOfficeEntry } from "@/lib/officePrefs";
+import { getSideEntry, setSideEntry, getSideConfession, getSideLevel, getSideDaySwap, setSideDaySwap, clearSideDaySwap, getSideExtra, extraOfficeMode, getScriptureParts, type OfficeSide, type OfficeLevel, type DefaultOfficeEntry } from "@/lib/officePrefs";
 
 /**
  * CHOOSING HOW TO PRAY TODAY IS NOT EDITING YOUR RULE.
@@ -716,19 +716,9 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
    * cannot read, followed by a bounce to the dashboard. Send them straight
    * there instead — the completion flags are already written by this point.
    */
-  /**
-   * …OR IN THE PSALM QUIZ (owner, 2026-12-16): a side set to "End with the
-   * psalm quiz" goes from Morning/Evening Prayer or the devotion straight to
-   * /psalms-game for that office's psalms. Compline, Noonday and the readings
-   * deck are not psalm practices and never do.
-   */
-  const endsInPsalmQuiz = () =>
-    (resolvedMode === "morning" || resolvedMode === "evening" || resolvedMode === "morning-devotion" || resolvedMode === "early-evening-devotion")
-    && getSidePsalmQuiz(officeSide);
   const closingHref = (side: string, extra = "") =>
-    endsInPsalmQuiz() ? `${psalmQuizHref(officeSide)}&cycle=office`
-    : hasPrayerSurface(viewerUser) ? `/prayer-mode?closingOnly=1&side=${side}${extra}` : "/dashboard";
-  const closingIsPrayerMode = () => !endsInPsalmQuiz() && hasPrayerSurface(viewerUser);
+    hasPrayerSurface(viewerUser) ? `/prayer-mode?closingOnly=1&side=${side}${extra}` : "/dashboard";
+  const closingIsPrayerMode = () => hasPrayerSurface(viewerUser);
   // A real signed-up account (not a guest / anonymous device session) — gates
   // the private prayer-list slide below. Mirrors menu.tsx's signedUp check.
   const signedUp = !!viewerUser && !viewerUser.isAnonymous;

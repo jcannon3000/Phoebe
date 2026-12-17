@@ -12,7 +12,6 @@ import {
   type QuizQuestion,
 } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
-import { readPsalmsGameResults } from "@/lib/psalmsGame";
 import { useCollectSections } from "@/lib/prayerLibrary";
 import { Board } from "@/pages/admin-study-week";
 import { useQuizGroupsVisible } from "@/lib/appSettings";
@@ -401,11 +400,7 @@ export default function StudyQuizPage() {
     // course and it's not the daily quiz, don't do the streak slide").
     const weekSlide = !courseLesson && (streak > 0 || showWeekStrip || !!score);
     const boards = boardVisible && !courseLesson ? (endBoard.data?.groups ?? []) : [];
-    /* WANT EXTRA POINTS? (owner, 2026-12-16: "At the end of the daily quiz, if
-       they haven't done the [psalm] quiz … have a Phoebe figure pop up and say,
-       want extra points? Do today's psalm quiz"). Daily Quiz days only. */
-    const psalmsNudge = !!step && !courseLesson && !wol && !readPsalmsGameResults()[new Date().toLocaleDateString("en-CA")];
-    const endSlides: Array<"result" | "week" | "board" | "psalms" | "collect"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : []), ...(psalmsNudge ? ["psalms" as const] : []), ...(sundayCollect ? ["collect" as const] : [])];
+    const endSlides: Array<"result" | "week" | "board" | "collect"> = ["result", ...(weekSlide ? ["week" as const] : []), ...(boards.length ? ["board" as const] : []), ...(sundayCollect ? ["collect" as const] : [])];
     const at = Math.min(endPage, endSlides.length - 1);
     const which = endSlides[at];
     const last = at === endSlides.length - 1;
@@ -549,18 +544,6 @@ export default function StudyQuizPage() {
           </div>
         )}
         </>)}
-        {which === "psalms" && (
-          <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", alignItems: "center", gap: 18, animation: "phoebe-quiz-hop 700ms ease-out 150ms both" }}>
-            <img src="/brand/phoebe-character-420.png" alt="" aria-hidden style={{ width: 150, height: "auto", filter: "drop-shadow(0 10px 22px rgba(0,0,0,0.4))" }} />
-            <div style={{ width: "100%", textAlign: "left" }}>
-              <PhoebeSays size="large">Want extra points? Do today's psalm quiz.</PhoebeSays>
-            </div>
-            <button type="button" onClick={() => { studyHaptic("light"); setLocation("/psalms-game?from=practice"); }}
-              style={{ width: "100%", padding: "16px", borderRadius: 16, border: "2px solid rgba(127,196,138,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer" }}>
-              📜 Psalm quiz
-            </button>
-          </div>
-        )}
         {which === "collect" && sundayCollect && (
           <div style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
             <span aria-hidden style={{ fontSize: 36 }}>🕯️</span>

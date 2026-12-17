@@ -13,7 +13,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { storedStudyQuiz } from "../lib/studyQuiz";
 import { planFor } from "../lib/studyWeekPlan";
-import { recordQuiz, recordPsalmsGamePoints, leaderboards, daysToSunday, type Submission } from "../lib/studyScores";
+import { recordQuiz, leaderboards, daysToSunday, type Submission } from "../lib/studyScores";
 import { storedReviewQuiz, ensureReviewQuiz } from "../lib/studyReview";
 import { perUserRateLimit } from "../lib/rate-limit";
 import { readAppSettings } from "./app-settings";
@@ -78,28 +78,6 @@ router.post(
       res.json(r);
     } catch (err) {
       console.warn("[study-quiz] answers failed:", err);
-      res.status(500).json({ error: "save_failed" });
-    }
-  },
-);
-
-// POST /api/psalms-game/points { date, office, marks: [2|1|0, …] } — the
-// psalm quiz's points join the week's (lib/studyScores recordPsalmsGamePoints).
-router.post(
-  "/psalms-game/points",
-  perUserRateLimit("psalms-game-points", { max: 30, windowMs: 60 * 60 * 1000 }),
-  async (req: Request, res: Response): Promise<void> => {
-    const user = req.user as SessionUser;
-    if (!user) { res.status(401).json({ error: "not_authenticated" }); return; }
-    const date = String(req.body?.date ?? "");
-    const office = req.body?.office === "evening" ? "evening" : req.body?.office === "morning" ? "morning" : null;
-    if (!YMD.test(date) || !office) { res.status(400).json({ error: "bad_request" }); return; }
-    try {
-      const r = await recordPsalmsGamePoints(user.id, date, office, req.body?.marks);
-      if (!r.ok) { res.status(409).json(r); return; }
-      res.json(r);
-    } catch (err) {
-      console.warn("[psalms-game] points failed:", err);
       res.status(500).json({ error: "save_failed" });
     }
   },

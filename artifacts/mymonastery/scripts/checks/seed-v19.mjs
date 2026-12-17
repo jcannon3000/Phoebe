@@ -1,7 +1,7 @@
-// v19 (owner, 2026-12-16): Praying the Psalms ending in the psalm quiz ·
-// Daily Quiz (study) · Forward Day by Day · Examen. A fresh device and an
-// untouched v18 device (Morning Devotion · Examen) land on it; a customised
-// rhythm is left alone; a device that already said "no quiz" keeps that.
+// v19 (owner, 2026-12-16): Praying the Psalms · Daily Quiz (study) · Forward
+// Day by Day · Examen. A fresh device and an untouched v18 device (Morning
+// Devotion · Examen) land on it; a customised rhythm is left alone. (The psalm
+// quiz it once ended in was withdrawn 2026-12-17: nothing writes that key now.)
 import { R, store } from "./_env.mjs";
 const seed = await import(R + "guestSeed.ts");
 const NO_DEFAULT = { presets: [], default: null, updatedAt: 1, fetchedAt: Date.now() };
@@ -16,13 +16,10 @@ const base = {
 const on = (h, k) => !!h && h.order.includes(k) && !(h.hidden || []).includes(k);
 const cases = [
   ["fresh device", { "phoebe:routine-presets": JSON.stringify(NO_DEFAULT) },
-    { morning: "psalms", evening: "examen", source: "fdd", quiz: "1", fdd: true, study: true }],
-  ["v18 untouched device moves to the Psalms + quiz",
+    { morning: "psalms", evening: "examen", source: "fdd", quiz: undefined, fdd: true, study: true }],
+  ["v18 untouched device moves to the Psalms",
     { ...base, "phoebe:guest-seed-version": "18", "phoebe:home-layout": lay(["fdd", "study"]) },
-    { morning: "psalms", evening: "examen", source: "fdd", quiz: "1", fdd: true, study: true }],
-  ["v18 untouched device that turned the quiz off keeps it off",
-    { ...base, "phoebe:guest-seed-version": "18", "phoebe:office:psalm-quiz:morning": "0", "phoebe:home-layout": lay(["fdd", "study"]) },
-    { morning: "psalms", quiz: "0" }],
+    { morning: "psalms", evening: "examen", source: "fdd", quiz: undefined, fdd: true, study: true }],
   ["customised device is untouched",
     { ...base, "phoebe:guest-seed-version": "18", "phoebe:office:level:morning": "office", "phoebe:office:level:evening": "office", "phoebe:home-layout": lay(["fdd"]) },
     { morning: "office", evening: "office", quiz: undefined }],

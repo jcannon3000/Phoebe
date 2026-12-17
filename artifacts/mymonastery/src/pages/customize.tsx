@@ -17,7 +17,6 @@ import {
   setSideContemplationKind, setSideDayRules, setDaySwapSuppressed, clearSideDaySwap,
   TRACKED_REFLECTION_SOURCES, UNOFFERED_REFLECTION_SOURCES,
   setLectioMode,
-  setSidePsalmQuiz,
 } from "@/lib/officePrefs";
 import { getGuestSilenceGoalMin, setGuestSilenceGoalMin, predatesSeedStamp } from "@/lib/guestSeed";
 import { RULE_PRESETS, type RulePreset, type OfficeSideKey } from "@/lib/rulePresets";
@@ -602,9 +601,6 @@ clearSideDaySwap("morning"); clearSideDaySwap("evening");
        * two different things depending on which editor you opened.
        */
       if (preset.lectioMode) setLectioMode(preset.lectioMode);
-      // The psalm quiz, per side: listed = on, the rest off (Daily Quizzes).
-      setSidePsalmQuiz("morning", !!preset.psalmQuiz?.includes("morning"));
-      setSidePsalmQuiz("evening", !!preset.psalmQuiz?.includes("evening"));
       for (const [key, on] of Object.entries(wanted)) {
         if (!order.includes(key)) order.push(key);
         if (on) hidden.delete(key); else hidden.add(key);

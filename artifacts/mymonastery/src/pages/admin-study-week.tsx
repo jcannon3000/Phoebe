@@ -6,7 +6,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
-import { readPsalmsGameResults } from "@/lib/psalmsGame";
 import {
   REVIEW_KEY, REVIEW_TITLE, reviewQuestions,
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isQuizLocked, studyHaptic,
@@ -144,9 +143,10 @@ export default function StudyWeekPage() {
           </div>
 
           {/* TODAY, AND NOTHING ELSE (owner, 2026-12-16: "show whatever the
-              scripture or saint one is, have that on top, then do today's
-              psalm quiz. But don't show the rest of them. And if they want to
-              go back, they can click on the day of the week").
+              scripture or saint one is, have that on top … But don't show the
+              rest of them. And if they want to go back, they can click on the
+              day of the week"). The psalm quiz that sat under it was withdrawn
+              2026-12-17.
 
               The page used to list all six days as cards, which read as a
               backlog of homework. The strip above IS the week now: it shows
@@ -208,34 +208,10 @@ export default function StudyWeekPage() {
                 </div>
               );
             })()}
-
-            {/* TODAY'S PSALM QUIZ (owner, 2026-12-16: "Adjust the daily quiz
-                page that also shows the daily psalm quiz" · "then do today's
-                psalm quiz"). Every day, on the day's appointed psalms; its
-                points join the week's. Second, under the day's own quiz. */}
-            {(() => {
-              const ymd = new Date().toLocaleDateString("en-CA");
-              const res = readPsalmsGameResults()[ymd];
-              return (
-                <div id="study-day-psalms">
-                  <PracticeCard
-                    emoji="📜"
-                    title="Today's Psalm Quiz"
-                    blurb={res ? `${res.right} of ${res.total} right the first time` : "Seven quick questions on today's psalms, then a verse to learn by heart"}
-                    cta="Play"
-                    doneCta="Again"
-                    done={!!res}
-                    rgb={rhythmGradientRgb(0, plan.days.length + 1)}
-                    pulseOnLoad={false}
-                    onClick={() => { studyHaptic("light"); setLocation("/psalms-game"); }}
-                  />
-                </div>
-              );
-            })()}
           </div>
 
           {/* A REST DAY SHOULD SAY SO, not look like a page that failed to
-              load. The psalms are still above; the week is still tappable. */}
+              load. The week is still tappable. */}
           {!todayDay && !isSunday && (
             <p style={{ fontSize: 14, color: SAGE, lineHeight: 1.5, margin: "14px 0 0" }}>
               No reading set for today — rest, or tap any day above to catch up.
