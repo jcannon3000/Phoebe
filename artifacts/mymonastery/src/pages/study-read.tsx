@@ -9,6 +9,8 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { PhoebeSays } from "@/components/PhoebeSays";
 import { useAuth } from "@/hooks/useAuth";
 import { useSaintsCourse, findLesson, useLessonQuiz, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
+import { isNativeShell } from "@/lib/isNativeShell";
+import { toast } from "@/hooks/use-toast";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -106,10 +108,29 @@ export default function StudyReadPage() {
   const label = (n: number) => `${n + 1} of ${total}`;
   const officeTitle = lessonSlug ? COURSE_NAME : CARD_NAME;
 
-  /** Open a reading beat in the same tick as the tap (web popup rules). */
+  /**
+   * Open a reading beat in the same tick as the tap (web popup rules).
+   *
+   * ON THE WEB THIS LEAVES PHOEBE. There is no in-app reader in a browser, so
+   * openOfficeReading falls through to window.open and the publisher's page
+   * takes over a NEW TAB — the quiz stays behind in this one. Every slide
+   * says so now (owner, 2026-12-17: "When people are doing the quizzes on
+   * web … be better about like telling them that they'll go to the web page
+   * and then come back to do a quiz"), and a tab the browser refuses to open
+   * says so too rather than looking like a dead button.
+   */
   const openFor = (n: number) => {
     const s = slides[n];
     if (!s) return;
+    const opened = openSlide(s, n);
+    if (opened === false) {
+      toast({
+        title: "Your browser blocked the new tab",
+        description: "Allow pop-ups for Phoebe, or tap and hold the button to open the reading yourself. The questions stay here.",
+      });
+    }
+  };
+  const openSlide = (s: Slide, n: number): boolean | undefined => {
     if (s.kind === "word" && wordUrl) {
       // The study rides along, so the reader's Next crossfades straight to it
       // instead of closing and opening again (owner, 2026-12-10: "it kinda
@@ -118,15 +139,16 @@ export default function StudyReadPage() {
       const next = nextSlide?.kind === "study" && study && studyPart
         ? { url: studyPartUrl(study, studyPart, "noq"), slideLabel: label(n + 1), sectionLabel: "The reflection" }
         : undefined;
-      openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: "The scripture", next });
+      return openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: "The scripture", next });
     } else if (s.kind === "study" && study && studyPart) {
       // Without its questions: those come after the quiz, to sit with.
-      openOfficeReading(studyPartUrl(study, studyPart, "noq"), { officeTitle, slideLabel: label(n), sectionLabel: "The reflection" });
+      return openOfficeReading(studyPartUrl(study, studyPart, "noq"), { officeTitle, slideLabel: label(n), sectionLabel: "The reflection" });
     } else if (s.kind === "life" && saint) {
       // Forward Movement's own page, as the feast-day card opens it.
       // The life alone: their collect is prayed after the quiz.
-      openOfficeReading(`${saint.url}#phoebe-life=1`, { officeTitle, slideLabel: label(n), sectionLabel: isFeast ? "The feast" : "Their life" });
+      return openOfficeReading(`${saint.url}#phoebe-life=1`, { officeTitle, slideLabel: label(n), sectionLabel: isFeast ? "The feast" : "Their life" });
     }
+    return undefined;
   };
   /**
    * NOTHING FLASHES BETWEEN THE SLIDE AND THE READER (owner, 2026-12-12: "when
@@ -244,13 +266,29 @@ export default function StudyReadPage() {
   const quizLine = quizLater
     ? `The four questions open on ${quizDayName}.`
     : "Then you'll answer four questions to help you remember it.";
-  const say = lessonSlug
+  /**
+   * ON THE WEB THE READING IS A DIFFERENT TAB.
+   *
+   * In the app a reading slides up in Phoebe's own reader and closing it puts
+   * you back on this slide, so there is nothing to explain. In a browser
+   * there is no such reader: the publisher's page opens in a new tab and the
+   * quiz waits in this one. Nobody was told (owner, 2026-12-17: "When people
+   * are doing the quizzes on web, have it say you'll go … that they'll go to
+   * the web page and then come back to do a quiz"), so a reading that opened
+   * behind the current tab, or on a phone browser that swallowed this one,
+   * looked like the quiz had simply ended.
+   */
+  const onWeb = !isNativeShell();
+  const webNote = !onWeb ? "" : quizLater
+    ? " Each reading opens in a new tab — come back to this one when you've finished."
+    : " Each reading opens in a new tab — come back to this one when you've finished it, and the questions will be waiting here.";
+  const say = (lessonSlug
     ? (isFeast
       ? `This lesson is ${saint?.name ?? "a feast of the Church"}. First you'll read what the Church remembers on this day. Then four questions to help you remember it. We'll close by praying its collect.`
       : `This lesson is ${saint?.name ?? "a saint of the Church"}. First you'll read about their life. Then four questions to help you remember it. We'll close by praying their collect.`)
     : saintMd
     ? `Today the Church remembers ${saint?.name ?? "a saint"}. First you'll read about their life. ${quizLine} We'll close by praying their collect.`
-    : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`;
+    : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`) + webNote;
   // ALREADY DONE TODAY (owner, 2026-12-16: "if they've already done it,
   // somehow indicate that they've done it"). Going through again is fine;
   // the points stand from the first time.
@@ -260,6 +298,13 @@ export default function StudyReadPage() {
     : dayDone
     ? `✓ You've already done this lesson. You're welcome to go through it again; your points from the first time stand. ${say}`
     : say;
+  /**
+   * Said again on the slide that actually leaves — the moment it matters, and
+   * naming the button they come back to, because in the app the reader's own
+   * Next moves this deck and on the web nothing does.
+   */
+  const nextWord = i === total - 1 ? (quizLater ? "Done" : "Quiz") : "Next";
+  const tabNote = onWeb ? ` It opens in a new tab — come back to this one when you're done, then tap ${nextWord} below.` : "";
   let body: string | null = null;
   // No Begin on the first slide (owner, 2026-12-12: "we don't need the begin
   // button. We already have next").
@@ -271,18 +316,18 @@ export default function StudyReadPage() {
   } else if (slide.kind === "word") {
     eyebrow = "The scripture";
     title = wordRef ?? "";
-    body = "Read the passage slowly, once through.";
-    action = { label: "Open the scripture", onClick: () => openFor(i) };
+    body = `Read the passage slowly, once through.${tabNote}`;
+    action = { label: onWeb ? "Open the scripture in a new tab" : "Open the scripture", onClick: () => openFor(i) };
   } else if (slide.kind === "study") {
     eyebrow = "The reflection";
     title = PART_TITLE[part];
-    body = studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church.";
-    action = { label: "Open the reflection", onClick: () => openFor(i) };
+    body = `${studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church."}${tabNote}`;
+    action = { label: onWeb ? "Open the reflection in a new tab" : "Open the reflection", onClick: () => openFor(i) };
   } else if (slide.kind === "life") {
     eyebrow = isFeast ? "The feast" : "Their life";
     title = saint?.name ?? "";
-    body = "From Forward Movement's calendar of the saints.";
-    action = { label: "Read their life", onClick: () => openFor(i) };
+    body = `From Forward Movement's calendar of the saints.${tabNote}`;
+    action = { label: onWeb ? "Read their life in a new tab" : "Read their life", onClick: () => openFor(i) };
   }
 
   return (
