@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Layout } from "@/components/layout";
 import { PracticeCard, rhythmGradientRgb } from "@/components/DailyProgressBody";
@@ -14,6 +14,7 @@ import { useBibleStudy, hasStudy, studyPartUrl } from "@/lib/bibleStudy";
 import { openExternalThenMarkRead } from "@/lib/openExternal";
 import { markStudyStepDone, useStudyStepsDone, useStudyWeek, questionsFor, isQuizLocked } from "@/lib/studyWeek";
 import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/queryClient";
 
 /**
  * /this-sunday — under Learn (owner, 2026-09-04): "a menu option that says
@@ -32,6 +33,55 @@ import { useAuth } from "@/hooks/useAuth";
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
 const FONT = "'Space Grotesk', system-ui, sans-serif";
+
+/**
+ * LAST SUNDAY'S PREACHING (owner, 2026-12-17: "at the bottom last Sunday, and
+ * have three podcasts. We have the National Cathedral podcast, the sermon, two
+ * other ones there that they can listen to").
+ *
+ * NAMED HERE, not taken from the registry's `sermons` publisher group, because
+ * the owner then struck one of that group's three: "Take out mike angel" — St.
+ * Michael and All Angels, whose sermons that week were preached by the Rev.
+ * Mike Angell. Reading the group would have put it straight back, and editing
+ * the group would also change the Sermons menu page and the home's Reflections
+ * ticker, which were not asked about. Grace Church in New York takes the third
+ * seat so there are still three; it is already in the catalogue.
+ */
+const LAST_SUNDAY_SHOWS = [
+  "national-cathedral-sermons",
+  "st-john-divine",
+  "grace-church-nyc",
+] as const;
+
+type ShowEpisode = { id: string; title: string; publishedAt: string | null; preacher?: string | null; sermon?: boolean };
+type ShowResponse = {
+  show: { slug: string; title: string; artist: string };
+  episodes: ShowEpisode[];
+  unavailable?: boolean;
+};
+
+/**
+ * ONE SHORT LINE UNDER THE CHURCH: what was preached, or who preached it.
+ *
+ * NOT the publish date — the Cathedral posts on the Monday, so "December 14"
+ * under a sermon preached on the 13th is simply wrong, and the section header
+ * already says which Sunday. And not the raw title either, because a card has
+ * about 195px for this line and these feeds pad their titles with the date at
+ * one end or the other: "December 13, 2026 Sunday Sermon: The Rev. Spencer
+ * Brown" truncates to the date, and Grace Church writes "Special Agents of God
+ * | December 13, 2026". So: the preacher where the server could parse one
+ * (sermonMeta), else the title with the feed's date furniture taken off.
+ */
+function sermonLine(ep: ShowEpisode): string {
+  if (ep.preacher) return ep.preacher;
+  let title = (ep.title ?? "").trim();
+  // "… Sunday Sermon: The Rev. Spencer Brown" → the name.
+  const after = /sermon\s*[:\u2013\u2014-]\s*(.+)$/i.exec(title);
+  if (after?.[1]) title = after[1]!.trim();
+  // "Special Agents of God | December 13, 2026" → drop the trailing date.
+  title = title.replace(/\s*[|\u2013\u2014-]\s*[A-Z][a-z]+ \d{1,2},? \d{4}\s*$/, "").trim();
+  return title;
+}
 
 function sundayLabel(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -133,6 +183,30 @@ export default function ThisSundayPage() {
    */
   const week = useStudyWeek(studyDate);
   const { user } = useAuth();
+  /**
+   * Last Sunday's sermons — see LAST_SUNDAY_SHOWS. The same per-show endpoint
+   * (and the same server cache) the Sermons page and the show pages use,
+   * asked only twelve deep: a feed carries other things between Sundays and
+   * we want the newest that IS a sermon. Kept for the hour, because a sermon
+   * preached on Sunday does not change.
+   */
+  const sermonFeeds = useQueries({
+    queries: LAST_SUNDAY_SHOWS.map((slug) => ({
+      queryKey: [`/api/podcasts/show/${slug}`, "last-sunday"],
+      queryFn: () => apiRequest("GET", `/api/podcasts/show/${slug}?limit=12`) as Promise<ShowResponse>,
+      staleTime: 60 * 60_000,
+    })),
+  });
+  const sermons = sermonFeeds
+    .map((q) => {
+      const d = q.data;
+      if (!d || d.unavailable) return null;
+      // `sermon: false` is the server's own mark for a feed item that is not
+      // a sermon (a two-minute Prayer for the Day, an hour-long vigil).
+      const ep = d.episodes?.find((e) => e.sermon !== false);
+      return ep ? { slug: d.show.slug, church: d.show.artist || d.show.title, ep } : null;
+    })
+    .filter((x): x is { slug: string; church: string; ep: ShowEpisode } => !!x);
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
   const quizFor = (part: string): { label: string; run: () => void } | undefined => {
     const step = week.plan?.days.find((d) => (d.kind === "quiz" || d.kind === "both") && d.part === part);
@@ -315,6 +389,39 @@ export default function ThisSundayPage() {
               />
             ))}
           </div>
+
+          {/* LAST SUNDAY — the preaching, after this coming Sunday's readings.
+              Hidden entirely when no feed could be read, rather than showing a
+              header over nothing. */}
+          {sermons.length > 0 && (
+            <>
+              <div style={{ marginTop: 28 }}>
+                <SectionHeader label={t("this_sunday.section_last", { defaultValue: "Last Sunday" })} />
+              </div>
+              <p style={{ fontSize: 13.5, color: SAGE, margin: "-2px 0 12px", lineHeight: 1.5 }}>
+                {t("this_sunday.section_last_sub", { defaultValue: "Sermons preached on the Sunday just past." })}
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+                {sermons.map((src, i) => (
+                  <PracticeCard
+                    key={src.slug}
+                    emoji="🎙️"
+                    title={src.church}
+                    /* What was preached, or who preached it — see sermonLine. */
+                    blurb={sermonLine(src.ep)}
+                    cta={t("this_sunday.listen", { defaultValue: "Listen" })}
+                    done={false}
+                    doneCta={t("this_sunday.listen", { defaultValue: "Listen" })}
+                    rgb={rhythmGradientRgb(i, sermons.length)}
+                    /* Straight to that sermon, not the church's whole list:
+                       the show page plays `?ep=` on open. */
+                    onClick={() => setLocation(`/podcasts/show/${src.slug}?ep=${encodeURIComponent(src.ep.id)}`)}
+                    pulseOnLoad={false}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </Layout>

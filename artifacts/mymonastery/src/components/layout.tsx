@@ -459,7 +459,12 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   deck), Visio Divina and the commentary. Its OWN row, right
                   after Newsletters (owner, 2026-09-04: "put This Sunday after
                   Newsletters"). */}
-              <MenuRow emoji="🗓️" label={t("menu.this_sunday", { defaultValue: "This Sunday" })} onClick={() => goCategory("/this-sunday")} />
+              {/* "Sunday", not "This Sunday" (owner, 2026-12-17: "turn the instead of
+                  this Sunday, call it Sunday, and then have this Sunday keep that
+                  header on the page") — the menu names the subject, the page's own
+                  h1 still says This Sunday because that is what it is showing. The
+                  route and the i18n key stay `this_sunday`. */}
+              <MenuRow emoji="🗓️" label={t("menu.this_sunday", { defaultValue: "Sunday" })} onClick={() => goCategory("/this-sunday")} />
               <MenuRow emoji="🎓" label={t("menu.learn", { defaultValue: "Learn" })} onClick={() => goCategory("/menu/learn")} />
               {/* SERMONS IS OFF THE MENU (owner, 2026-09-19: "i want to take
                   out the sermons tab from the menu and hide it"). The page and

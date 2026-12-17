@@ -142,7 +142,7 @@ export default function MenuPage() {
   // "below Learn like the next option, not in it"). Its own group so it reads
   // as a sibling of Learn, not a course inside it.
   const thisSunday: MenuHubGroup = {
-    items: [{ emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "This Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings, an image and a word for the coming Sunday" }), onClick: () => go("/this-sunday") }],
+    items: [{ emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings, an image and a word for the coming Sunday" }), onClick: () => go("/this-sunday") }],
   };
   // Both video courses on every platform (owner, 2026-09-18: "Why am I still
   // not seeing the centering prayer courses on mobile?") — they play in the app
