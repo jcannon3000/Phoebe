@@ -180,9 +180,20 @@ export default function PsalmsGamePage() {
             ✓ Done today · {doneToday.right} of {doneToday.total} right the first time. Play again for practice; your points from the first time stand.
           </p>
         )}
+        {/**
+          * NO COUNT AFTER THE PSALM'S NAME (owner, 2026-12-17: "Why does it
+          * say 50: 7" — it was "…you just prayed, Psalm 50: 7 in the Prayer
+          * Book's own words", where the colon was the sentence's own and the
+          * 7 was the number of questions. It read as a verse citation, and
+          * the psalm quiz is the one place in the app where "50:7" means
+          * something else entirely). A number must never follow a psalm's
+          * name here. The owner also struck "in the Prayer Book's own words"
+          * ("I also dont like"; "that wording is just weird, have it be more
+          * like a few questions to review the psalms you just prayed").
+          */}
         <PhoebeSays size="large">{alreadyRead
-          ? `Now a few questions on ${names.length === 1 ? "the psalm" : "the psalms"} you just prayed, ${nameList}: ${game.questions.length} in the Prayer Book's own words, then one verse to learn by heart.`
-          : `First we'll pray today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}, a few verses at a time. Then ${game.questions.length} questions in the Prayer Book's own words, and one verse to learn by heart.`}</PhoebeSays>
+          ? `Now a few questions to review the ${names.length === 1 ? "psalm" : "psalms"} you just prayed, ${nameList} — then one verse to learn by heart.`
+          : `First we'll pray today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}, a few verses at a time. Then a few questions to review ${names.length === 1 ? "it" : "them"}, and one verse to learn by heart.`}</PhoebeSays>
       </>,
       footWrap(<>
         {bigButton(alreadyRead ? "Start" : "Pray the psalms first", () => {
