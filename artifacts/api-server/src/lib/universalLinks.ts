@@ -92,9 +92,33 @@ export const UNIVERSAL_LINK_PATHS: readonly string[] = [
   // card opened Safari instead of the practice.
   "/rosary",
   "/lectio",
+  // The widget's Daily Quiz card. Missing since the feature shipped, which
+  // this file's own test has been failing on: the one card that sends people
+  // to a quiz opened Safari, signed out, every time.
+  "/study-week",
   "/spirituals",
   "/icon-prayer",
   "/reflect/payg",
+  /**
+   * ── THE GROUP INVITE LINK ───────────────────────────
+   *
+   * /g/:token is the private link a group's admin sends. It was NOT here, so
+   * a phone with Phoebe installed opened it in Safari — where the person is
+   * usually signed out — and joining there made them a brand-new WEB device
+   * user. Their app account never joined, so everything they prayed in the
+   * app scored nothing (owner, 2026-12-16: "it only opened on web and not in
+   * their app so they were unable to join" · "we wanted their account to be
+   * added into that group").
+   *
+   * /groups and /groups/:id come too: the board is where joining lands, and
+   * an admin pasting a board link should reach the app the same way.
+   *
+   * Safe for an installed app: the shipped bundle already carries the
+   * league-join route, so the link renders rather than opening a blank app.
+   */
+  "/g/*",
+  "/groups",
+  "/groups/*",
   // ── Links people are SENT ───────────────────────────
   // A prescribed routine's link (/routine/:token — the one in the
   // routine email and push), a novena's page, the "moment"

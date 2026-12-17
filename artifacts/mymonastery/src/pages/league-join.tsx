@@ -125,12 +125,47 @@ export default function LeagueJoinPage() {
                     <span style={{ fontSize: 15, lineHeight: 1.5 }}>{t}</span>
                   </div>
                 ))}
+                {/**
+                  * THEIR OWN ACCOUNT, OFFERED FIRST (owner, 2026-12-16: "it
+                  * kind of takes it to a new sign up. But that's not what we
+                  * wanted. We wanted their account to be added into that
+                  * group").
+                  *
+                  * Joining with no session makes a device user — right for
+                  * someone genuinely new, wrong for the person this link is
+                  * usually sent to, who already prays in Phoebe on their
+                  * phone. They were landing here signed out (the link opened
+                  * in Safari), joining as a brand-new web place, and then
+                  * scoring nothing for everything they did in the app.
+                  *
+                  * So the account comes first and the no-account path stays
+                  * underneath it. Signing in returns to this very link
+                  * (?redirect), where `user` is then real and join() posts as
+                  * them. Someone who joined as a device user before signing
+                  * in keeps their place either way: the sign-in points that
+                  * row at the account (anonymousMerge) and the group reads
+                  * every member through it.
+                  */}
                 {(!user || user.isAnonymous) && (
-                  <p style={{ fontSize: 14, color: FAINT, margin: "4px 0 0", lineHeight: 1.5 }}>
-                    No account needed to join: your place is kept on this phone. To keep it on another phone too,{" "}
-                    <a href="/signin" onClick={(e) => { e.preventDefault(); setLocation("/signin"); }} style={{ color: SAGE, textDecoration: "underline" }}>create an account</a>
-                    {" "}after you join.
-                  </p>
+                  <div style={{ margin: "14px 0 0" }}>
+                    <p style={{ fontSize: 14, color: FAINT, margin: "0 0 10px", lineHeight: 1.5 }}>
+                      Already pray with Phoebe? Sign in first, so it's your own account on the board and the quizzes you do in the app count here.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setLocation(`/signin?redirect=${encodeURIComponent(`/g/${token}`)}`)}
+                      style={{
+                        width: "100%", padding: "12px 0", borderRadius: 999, cursor: "pointer",
+                        background: "transparent", border: "1.5px solid rgba(143,175,150,0.45)",
+                        color: WARM, fontFamily: FONT, fontSize: 15, fontWeight: 700,
+                      }}
+                    >
+                      Sign in, then join
+                    </button>
+                    <p style={{ fontSize: 14, color: FAINT, margin: "10px 0 0", lineHeight: 1.5 }}>
+                      New to Phoebe? No account needed — just put your name in below and your place is kept on this phone.
+                    </p>
+                  </div>
                 )}
               </div>
             ) : (
