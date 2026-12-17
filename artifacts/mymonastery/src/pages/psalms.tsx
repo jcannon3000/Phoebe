@@ -192,6 +192,19 @@ function PsalmsPageInner() {
   // straight into the reading (or the physical-book guide). Only the home Psalms
   // card / a bare /psalms link still opens on the chooser.
   const skipIntro = params.get("begin") === "1";
+  /**
+   * SENT HERE BY THE PSALM QUIZ (owner, 2026-12-17: "If someone hasn't read
+   * the Psalms yet for today and they do the Psalm quiz, it should be showing
+   * the Psalms in a slideshow like it's morning Psalms").
+   *
+   * The quiz used to show its own plain scrolling page of the psalms. There is
+   * no reason for a second renderer of the appointed psalms — this page IS the
+   * morning Psalms slideshow — so the quiz hands the reading over here and
+   * takes it back at the end. `?quiz=1` is only that round trip: it forces the
+   * hand-back even for someone who has the psalm quiz switched off on this
+   * side, because they are literally in the middle of the quiz.
+   */
+  const fromQuiz = params.get("quiz") === "1";
   // intro = the "before you begin" chooser; read = the verse slideshow; guide =
   // the physical-book page-number list.
   // The Phoebe welcome first; Configure opens the chooser (owner, 2026-12-16).
@@ -362,6 +375,14 @@ function PsalmsPageInner() {
   const finish = () => {
     markPsalmsPrayed(office);
     try { localStorage.removeItem(progressKey); } catch { /* private mode */ }
+    // Back where the QUIZ sent them from, with the reading done. `read=1`,
+    // not `from=practice`: the quiz's ✕ should still return to wherever it
+    // was opened from, which was not the routine.
+    if (fromQuiz) {
+      setLeaving(true);
+      window.setTimeout(() => setLocation(`/psalms-game?office=${office}&cycle=${cycle}&read=1`), 240);
+      return;
+    }
     // ENDS IN THE PSALM QUIZ when this side is set to (owner, 2026-12-16:
     // "shows the psalm for the morning and then does the quiz"). The day is
     // already kept above; the quiz is what comes next.
@@ -384,7 +405,12 @@ function PsalmsPageInner() {
   // Back from the first slide / the guide: normally returns to the chooser, but
   // when we skipped it (came from Daily Prayer) there's no chooser to return to,
   // so leave the way they came in.
-  const backToChooser = () => { if (skipIntro) goHome(); else setStep("intro"); };
+  const backToChooser = () => {
+    // Backing out of a quiz round trip returns to the quiz, not the home —
+    // they never left it. No `read=1`, so it opens where it was.
+    if (fromQuiz) { setLocation(`/psalms-game?office=${office}&cycle=${cycle}`); return; }
+    if (skipIntro) goHome(); else setStep("intro");
+  };
   const back = () => {
     if (index > 0) { setIndex((i) => i - 1); return; }
     backToChooser(); // at the first slide → back to the chooser (or out)

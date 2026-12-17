@@ -5,7 +5,9 @@ import { PhoebeSays } from "@/components/PhoebeSays";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { cachedDayGet } from "@/lib/dayContentCache";
-import { getPsalmCycle } from "@/lib/officePrefs";
+import { getPsalmCycle, getSideLevel } from "@/lib/officePrefs";
+import { hasPrayedPsalmsToday } from "@/lib/cacReadState";
+import { isOfficeLoggedToday } from "@/lib/officeManualLog";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { studyHaptic } from "@/lib/studyWeek";
 import {
@@ -56,6 +58,29 @@ export default function PsalmsGamePage() {
   const cycle = useMemo(() => (search?.get("cycle") === "office" ? "office" : getPsalmCycle()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const leaf = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
 
+  /**
+   * HAVE THEY READ TODAY'S PSALMS YET?
+   *
+   * Owner, 2026-12-17: "If someone hasn't read the Psalms yet for today and
+   * they do the Psalm quiz, it should be showing the Psalms in a slideshow
+   * like it's morning Psalms."
+   *
+   * Four ways to have read them:
+   *  - `from=practice` — the psalms practice just handed off to the quiz;
+   *  - `read=1` — /psalms handed back after the read-through below;
+   *  - the day's Praying-the-Psalms is kept for this side;
+   *  - this side's prayer IS the office or the psalms and it is done today,
+   *    which means the appointed psalms were prayed inside it. Any other
+   *    level (a devotion, a reflection, Examen) does not contain them, so a
+   *    finished office flag there proves nothing about the psalms.
+   */
+  const alreadyRead = useMemo(() => {
+    if (fromPractice || search?.get("read") === "1") return true;
+    if (hasPrayedPsalmsToday(office)) return true;
+    const level = getSideLevel(office);
+    return (level === "office" || level === "psalms") && isOfficeLoggedToday(office);
+  }, [fromPractice, office]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const { data, isLoading } = useQuery<{ psalms: PsalmText[] }>({
     queryKey: ["/api/psalms/today", cycle, office, today],
     queryFn: async () => (await cachedDayGet<{ psalms: PsalmText[] }>(`/api/psalms/today?cycle=${cycle}&office=${office}&date=${today}`)) ?? { psalms: [] },
@@ -63,7 +88,7 @@ export default function PsalmsGamePage() {
   });
   const game = useMemo(() => buildPsalmsGame(data?.psalms ?? [], `${today}:${office}`), [data, today, office]);
 
-  type Stage = "intro" | "read" | "q" | "retryIntro" | "heart" | "result";
+  type Stage = "intro" | "q" | "retryIntro" | "heart" | "result";
   const [stage, setStage] = useState<Stage>("intro");
   const [queue, setQueue] = useState<number[]>([]);
   const [pos, setPos] = useState(0);
@@ -155,18 +180,34 @@ export default function PsalmsGamePage() {
             ✓ Done today · {doneToday.right} of {doneToday.total} right the first time. Play again for practice; your points from the first time stand.
           </p>
         )}
-        <PhoebeSays size="large">{fromPractice
+        <PhoebeSays size="large">{alreadyRead
           ? `Now a few questions on ${names.length === 1 ? "the psalm" : "the psalms"} you just prayed, ${nameList}: ${game.questions.length} in the Prayer Book's own words, then one verse to learn by heart.`
-          : `First, read today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}. Then ${game.questions.length} questions in the Prayer Book's own words, and one verse to learn by heart.`}</PhoebeSays>
+          : `First we'll pray today's ${names.length === 1 ? "psalm" : "psalms"}, ${nameList}, a few verses at a time. Then ${game.questions.length} questions in the Prayer Book's own words, and one verse to learn by heart.`}</PhoebeSays>
       </>,
       footWrap(<>
-        {bigButton("Start", () => {
+        {bigButton(alreadyRead ? "Start" : "Pray the psalms first", () => {
           studyHaptic("light");
+          /**
+           * THE READING IS /psalms, NOT A PAGE OF OUR OWN.
+           *
+           * This used to be a plain scrolling wall of the day's psalms with
+           * an "I've read it" button under it — a second, poorer renderer of
+           * the very thing /psalms already does properly (owner, 2026-12-17:
+           * "it should be showing the Psalms in a slideshow like it's morning
+           * Psalms"). So hand the reading to that page and take it back at
+           * the end: `begin=1` opens straight on the slides rather than the
+           * lectionary chooser, `cycle` keeps it on the SAME psalms this
+           * game was built from, and `quiz=1` brings them back here.
+           *
+           * Reading them there keeps the day's Praying-the-Psalms, because
+           * they did pray them; /psalms' own guards mean that only credits a
+           * side whose prayer actually is the psalms.
+           */
+          if (!alreadyRead) { setLocation(`/psalms?office=${office}&cycle=${cycle}&begin=1&quiz=1`); return; }
           setQueue(game.questions.map((_, n) => n));
           setMarks(game.questions.map(() => 0));
           setPos(0); setAnswer(null); setChecked(false);
-          // From a practice the psalms were just prayed; otherwise read first.
-          setStage(fromPractice ? "q" : "read");
+          setStage("q");
         })}
         {/* SKIP (owner, 2026-12-16: "when they … get to the quiz, allow them
             to skip it"). The psalms are already kept; skipping just goes on. */}
@@ -174,41 +215,6 @@ export default function PsalmsGamePage() {
           Skip the quiz
         </button>}
       </>),
-    );
-  }
-
-  if (stage === "read") {
-    /**
-     * READ THEM FIRST (owner, 2026-12-16: "first you got to show the Psalms,
-     * you didn't show the Psalm, have them read it"). The appointed psalms
-     * in full, then the questions. The button stays at the foot while the
-     * psalm scrolls.
-     */
-    const psalms = data?.psalms ?? [];
-    return (
-      <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)", background: "#091A10", color: WARM, fontFamily: FONT }}>
-        <div style={{ display: "flex", alignItems: "center", padding: "calc(var(--safe-top, env(safe-area-inset-top)) + 14px) 18px 0" }}>
-          <button type="button" aria-label="Close" onClick={close}
-            style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}>
-            ✕
-          </button>
-        </div>
-        <div style={{ maxWidth: 560, margin: "0 auto", padding: "18px 24px 0" }}>
-          <p style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: SAGE, margin: "0 0 8px", fontWeight: 600 }}>
-            Read slowly, once through
-          </p>
-          {psalms.map((p, n) => (
-            <section key={n} style={{ marginBottom: 30 }}>
-              <h2 style={{ fontSize: 26, fontWeight: 700, margin: "0 0 4px" }}>{names[n] ?? `Psalm ${p.number}`}</h2>
-              {p.title && <p style={{ fontSize: 15, fontStyle: "italic", color: SAGE, margin: "0 0 14px" }}>{p.title}</p>}
-              <p style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 19, lineHeight: 1.6, whiteSpace: "pre-line", margin: 0, color: "rgba(240,237,230,0.95)" }}>{p.content}</p>
-            </section>
-          ))}
-        </div>
-        <div style={{ position: "sticky", bottom: 0, background: "linear-gradient(180deg, rgba(9,26,16,0) 0%, rgba(9,26,16,0.94) 30%)", paddingTop: 24 }}>
-          {footWrap(bigButton("I've read it", () => { studyHaptic("light"); setStage("q"); window.scrollTo(0, 0); }))}
-        </div>
-      </div>
     );
   }
 
