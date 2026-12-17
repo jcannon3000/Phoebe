@@ -306,6 +306,8 @@ export default function StudyReadPage() {
   const nextWord = i === total - 1 ? (quizLater ? "Done" : "Quiz") : "Next";
   const tabNote = onWeb ? ` It opens in a new tab — come back to this one when you're done, then tap ${nextWord} below.` : "";
   let body: string | null = null;
+  /** Render `body` as Phoebe in her bubble rather than as plain slide text. */
+  let sayBody = false;
   // No Begin on the first slide (owner, 2026-12-12: "we don't need the begin
   // button. We already have next").
   let action: { label: string; onClick: () => void } | null = null;
@@ -326,7 +328,13 @@ export default function StudyReadPage() {
   } else if (slide.kind === "life") {
     eyebrow = isFeast ? "The feast" : "Their life";
     title = saint?.name ?? "";
-    body = `From Forward Movement's calendar of the saints.${tabNote}`;
+    /**
+     * PHOEBE SAYS THIS ONE (owner, 2026-12-17: "in terms of their life where
+     * it says the forward movement, have Phoebe in there and talk into a
+     * speech bubble"). So it is written as her speaking, not as a caption.
+     */
+    body = `Their life here is from Forward Movement's calendar of the saints.${tabNote}`;
+    sayBody = true;
     action = { label: onWeb ? "Read their life in a new tab" : "Read their life", onClick: () => openFor(i) };
   }
 
@@ -351,6 +359,8 @@ export default function StudyReadPage() {
         <h1 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 14px", lineHeight: 1.2 }}>{title}</h1>
         {slide.kind === "intro"
           ? <div style={{ width: "100%", maxWidth: 440, textAlign: "left", margin: "4px 0 10px" }}><PhoebeSays size="large">{sayNow}</PhoebeSays></div>
+          : sayBody
+          ? <div style={{ width: "100%", maxWidth: 440, textAlign: "left", margin: "4px 0 22px" }}><PhoebeSays size="large">{body}</PhoebeSays></div>
           : <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "0 0 26px", maxWidth: 420 }}>{body}</p>}
         {action && (
           <button
