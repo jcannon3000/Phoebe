@@ -6697,10 +6697,18 @@ export default function WayOfLoveRuleFlow({
             t("wol_rule.learn_andrews_weekly_sub", { defaultValue: "Dr. Andrew McGowan on Sunday's readings, once a week — it waits until you read it." }),
             () => toggleContemplative("andrews"),
           )}
+          {/* THE SUNDAY SERMONS READ AS WHAT THEY ARE (owner, 2026-12-18:
+              "let's have put the 3 different sermons in there and have them
+              come in like a commentary into someone's routine once a week").
+              A sermon source is a weekly of kind "podcast" (lib/weeklies), so
+              it arrives here with the publications; it is listened to rather
+              than read, and its line says so. */}
           {!prescribe && weeklySources.map((w) => choiceRow(
             w.subscribed,
             `${w.emoji || "📰"} ${w.title}`,
-            w.subtitle || w.description || t("wol_rule.learn_publication_sub", { defaultValue: "A publication — it waits until you read it." }),
+            w.kind === "podcast"
+              ? t("wol_rule.learn_sermon_sub", { defaultValue: "Sunday's sermon, once a week — it waits until you listen." })
+              : w.subtitle || w.description || t("wol_rule.learn_publication_sub", { defaultValue: "A publication — it waits until you read it." }),
             () => { void setWeeklySubscription(w.slug, !w.subscribed); },
           ))}
           {choiceRow(noReflection, t("wol_rule.learn_none", { defaultValue: "None" }), t("wol_rule.learn_none_sub", { defaultValue: "No daily reflection." }), chooseNoReflection)}

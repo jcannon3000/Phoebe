@@ -266,7 +266,17 @@ export default function MenuNewslettersPage() {
      * place on This Sunday and in the home's Explore row. It is only this
      * list it comes off.
      */
-    ...weeklySources.map((w): Entry => {
+    /**
+     * NO SERMONS ON THIS PAGE (owner, 2026-12-18: "take it off the
+     * reflections"). The three Sunday sermons are weekly sources of kind
+     * "podcast" (lib/weeklies) so that the routine customizer can offer them
+     * and the home can carry one once a week — which is all that was asked
+     * for. This page is where you go to READ; a sermon is listened to, and
+     * the Sermons pages are its own place in the app. Followed state is a
+     * subscription row on the server, so nothing is lost by not listing it:
+     * the customizer still shows it ticked.
+     */
+    ...weeklySources.filter((w) => w.kind !== "podcast").map((w): Entry => {
       const key = weeklySourceId(w.slug);
       const state = rs.weeklies.find((x) => x.slug === w.slug);
       const latest = state?.latest ?? weeklyLatestAll?.[w.slug] ?? null;
