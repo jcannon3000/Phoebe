@@ -160,12 +160,6 @@ export default function MenuPage() {
   // 2026-09-19). No season count here: the show page counts them from the
   // feed, and a number written down would quietly go stale.
   learn.items.push({ emoji: "\u{1F49A}", label: "The Way of Love", sub: "Bishop Michael Curry", onClick: () => go("/cac-show/way-of-love-curry") });
-  // SAINT QUIZ, AHEAD OF SUNDAY AND LEARN (owner, 2026-12-18: "Saint Quiz caps
-  // … on the menu … up it under the divideer") — it led the slide-out's block,
-  // so it leads here too, and "Quiz" is capitalised. Two menus, one list.
-  groups.push({
-    items: [{ emoji: "✨", label: t("menu.saint_quiz", { defaultValue: "Saint Quiz" }), sub: "Which Episcopal saint are you?", onClick: () => go("/saint-quiz") }],
-  });
   groups.push(thisSunday);
   groups.push(learn);
 
@@ -187,6 +181,13 @@ export default function MenuPage() {
   // (subscribing needs an account; the public version carries no feeds).
   if (!isPilot && !isGuest) explore.items.push({ emoji: "🌍", label: t("menu.prayer_feeds", { defaultValue: "Prayer Feeds" }), sub: t("menu.prayer_feeds_sub", { defaultValue: "Pray for the world, one day at a time" }), onClick: () => go("/prayer-feeds") });
   groups.push(explore);
+  // SAINT QUIZ, LAST BEFORE ACCOUNT (owner, 2026-12-18: "I wanted sync quiz
+  // above share Phoebe and below the middle divider"). That is the slide-out's
+  // footer block, which this page has no exact twin of — its own group here,
+  // in the same late position, so the two menus still read alike.
+  groups.push({
+    items: [{ emoji: "✨", label: t("menu.saint_quiz", { defaultValue: "Saint Quiz" }), sub: "Which Episcopal saint are you?", onClick: () => go("/saint-quiz") }],
+  });
 
   // Account.
   // Settings is for everyone — the anonymous device user and the signed-out

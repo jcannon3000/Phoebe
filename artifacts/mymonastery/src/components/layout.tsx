@@ -447,12 +447,6 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   of common prayer tab in the menu as its redundent"). Its
                   Prayers card is now "Intercessions" under Practices. Taken
                   off BOTH menus this time (reference_bcp_menu_two_surfaces). */}
-              {/* SAINT QUIZ LEADS THIS GROUP (owner, 2026-12-18: "Saint Quiz caps
-                  … on the menu … up it under the divideer") — first row under the
-                  divider, where it was fifth, and "Quiz" capitalised. Everyone,
-                  guests included: it needs no account. The /menu page lists it in
-                  the same place (two menus, one list). */}
-              <MenuRow emoji="✨" label={t("menu.saint_quiz", { defaultValue: "Saint Quiz" })} onClick={() => goCategory("/saint-quiz")} />
               <MenuRow emoji="🕯️" label={t("menu.practices")} onClick={() => goCategory("/menu/practices")} />
               <MenuRow emoji="🌅" label={t("menu.newsletters", { defaultValue: "Reflections" })} onClick={() => goCategory("/menu/newsletters")} />
               {/* Novenas hidden for all users per owner request (2026-08-07)
@@ -550,6 +544,13 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   (owner, 2026-09-30: 'Rename Invite in the menu to "Share
                   Phoebe"'), which is also what the button on the page it opens
                   has always said. */}
+              {/* SAINT QUIZ, HERE (owner, 2026-12-18: "I wanted sync quiz above
+                  share Phoebe and below the middle divider") — the first row of
+                  the footer block, under the divider that closes Practices ·
+                  Reflections · Sunday · Learn. It was the fifth row of that
+                  group, then briefly its first. Everyone, guests included: it
+                  needs no account. "Quiz" capitalised, as the owner wrote it. */}
+              <MenuRow emoji="✨" label={t("menu.saint_quiz", { defaultValue: "Saint Quiz" })} onClick={() => goCategory("/saint-quiz")} />
               <MenuRow
                 emoji="💌"
                 label={t("menu.invite", { defaultValue: "Share Phoebe" })}
