@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { motion } from "framer-motion";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Layout } from "@/components/layout";
@@ -15,6 +16,8 @@ import { openExternalThenMarkRead } from "@/lib/openExternal";
 import { markStudyStepDone, useStudyStepsDone, useStudyWeek, questionsFor, isQuizLocked } from "@/lib/studyWeek";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
+import { useInViewOnce } from "@/hooks/useInViewOnce";
+import { useSplashCleared } from "@/hooks/useSplashCleared";
 
 /**
  * /this-sunday — under Learn (owner, 2026-09-04): "a menu option that says
@@ -51,7 +54,21 @@ const LAST_SUNDAY_SHOWS = [
   "national-cathedral-sermons",
   "st-john-divine",
   "grace-church-nyc",
+  // Owner, 2026-12-17: "Can you include SSJE sermons in last sunday". The
+  // Brothers preach EVERY day, so this feed's newest item is usually a
+  // weekday homily — see lastSundaySermon, which prefers the Sunday one.
+  "ssje-sermons",
 ] as const;
+
+/**
+ * THE CHURCH, SHORT ENOUGH FOR THE CARD. A PracticeCard title has about 195px
+ * at 14.5px semibold, and the feeds' own `artist` runs past it: "Society of
+ * Saint John the Evangelist" truncates mid-word. Only the names that don't fit
+ * are named here; everything else keeps the feed's.
+ */
+const CHURCH_NAME: Record<string, string> = {
+  "ssje-sermons": "SSJE",
+};
 
 type ShowEpisode = { id: string; title: string; publishedAt: string | null; preacher?: string | null; sermon?: boolean };
 type ShowResponse = {
@@ -78,9 +95,66 @@ function sermonLine(ep: ShowEpisode): string {
   // "… Sunday Sermon: The Rev. Spencer Brown" → the name.
   const after = /sermon\s*[:\u2013\u2014-]\s*(.+)$/i.exec(title);
   if (after?.[1]) title = after[1]!.trim();
+  // SSJE: "The Joy of Christ – Br. Jack Crowley" → what was preached. The
+  // preacher's name is the longer half and would crowd out the title.
+  title = title.replace(/\s*[\u2013\u2014-]\s*(?:Br\.|Fr\.|The Rev\.|The Very Rev\.|Bishop)\s+.+$/, "").trim();
   // "Special Agents of God | December 13, 2026" → drop the trailing date.
   title = title.replace(/\s*[|\u2013\u2014-]\s*[A-Z][a-z]+ \d{1,2},? \d{4}\s*$/, "").trim();
   return title;
+}
+
+/**
+ * LAST SUNDAY'S SERMON, where the feed has one.
+ *
+ * Three of these churches post only on Sundays, so the newest sermon IS the
+ * Sunday sermon. SSJE preaches daily, so on a Wednesday its newest item is
+ * Tuesday's homily — under a header that says "Last Sunday" that is simply
+ * the wrong sermon. So: the newest sermon published ON a Sunday, and only if
+ * no episode in the window was, the newest sermon at all (a feed that stamps
+ * its items with the Monday it posted them keeps working).
+ */
+function lastSundaySermon(episodes: ShowEpisode[] | undefined): ShowEpisode | undefined {
+  const sermons = (episodes ?? []).filter((e) => e.sermon !== false);
+  const onSunday = sermons.find((e) => {
+    if (!e.publishedAt) return false;
+    const d = new Date(e.publishedAt);
+    return !Number.isNaN(d.getTime()) && d.getDay() === 0;
+  });
+  return onSunday ?? sermons[0];
+}
+
+/**
+ * A SECTION THAT CASCADES IN (owner, 2026-12-17: "Cascade the sund sections"),
+ * on the home's recipe — HomeLearnSection's `enterUp`, and the same two gates:
+ *
+ *  - `useInViewOnce` so the cascade plays when the section is reached, and so
+ *    a section whose node arrives on a LATER render still gets an observer
+ *    (hooks/useInViewOnce has the long note on why framer's useInView can't).
+ *  - `useSplashCleared` so a deep link that lands here at launch doesn't spend
+ *    the cascade behind the native splash. On the web it is already true.
+ *
+ * OPACITY ONLY, never travel: a y that ends on a fraction re-rasterises every
+ * card's hairline border (reference: the page-rise snap, layout.tsx 2026-09-14).
+ *
+ * `initial: false` once shown is what keeps the Scripture Study list from
+ * re-fading: that list is KEYED on where the readings came from, so it
+ * remounts when they arrive, and a fresh `initial: { opacity: 0 }` would run
+ * the whole cascade a second time over cards the reader is already looking at.
+ */
+function useCascade(amount?: number) {
+  const [ref, inView] = useInViewOnce(amount);
+  const splashCleared = useSplashCleared();
+  const shown = inView && splashCleared;
+  const enter = (i: number) => ({
+    initial: shown ? (false as const) : { opacity: 0 },
+    animate: { opacity: shown ? 1 : 0 },
+    transition: {
+      duration: 0.55,
+      ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
+      delay: shown ? Math.min(i * 0.1, 1.2) : 0,
+    },
+  });
+  return { ref, enter };
 }
 
 function sundayLabel(iso: string): string {
@@ -203,8 +277,10 @@ export default function ThisSundayPage() {
       if (!d || d.unavailable) return null;
       // `sermon: false` is the server's own mark for a feed item that is not
       // a sermon (a two-minute Prayer for the Day, an hour-long vigil).
-      const ep = d.episodes?.find((e) => e.sermon !== false);
-      return ep ? { slug: d.show.slug, church: d.show.artist || d.show.title, ep } : null;
+      const ep = lastSundaySermon(d.episodes);
+      return ep
+        ? { slug: d.show.slug, church: CHURCH_NAME[d.show.slug] ?? (d.show.artist || d.show.title), ep }
+        : null;
     })
     .filter((x): x is { slug: string; church: string; ep: ShowEpisode } => !!x);
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
@@ -213,6 +289,12 @@ export default function ThisSundayPage() {
     if (!studyDate || !step || !questionsFor(week, step).length || isQuizLocked(studyDate, step, isAdmin)) return undefined;
     return { label: "Take quiz", run: () => setLocation(`/study-quiz?date=${studyDate}&part=${part}&back=${encodeURIComponent("/this-sunday")}`) };
   };
+  // One gate per section, so each cascades as it is reached rather than all
+  // three playing while only the first is on screen. A low threshold on the
+  // study list: it is the tallest, and 25% of it is most of a phone screen.
+  const studyCascade = useCascade(0.05);
+  const moreCascade = useCascade(0.05);
+  const lastCascade = useCascade(0.05);
   const readingsLine = chosen
     ? [chosen.ot, chosen.psalm, chosen.nt, chosen.gospel].filter(Boolean).join(" · ")
     : (savedSunday?.readings ?? "");
@@ -315,9 +397,13 @@ export default function ThisSundayPage() {
               with a line, just like we do home screen headers, and then …
               more … divider line, and then do the 5 other ones") — the
               home's header recipe (HomeLearnSection / DailyProgressBody). */}
-          <SectionHeader label={t("this_sunday.section_study", { defaultValue: "Scripture Study" })} />
+          <div ref={studyCascade.ref}>
+            <motion.div {...studyCascade.enter(0)}>
+              <SectionHeader label={t("this_sunday.section_study", { defaultValue: "Scripture Study" })} />
+            </motion.div>
           <div key={sunday ? "live" : savedSunday ? "saved" : "loading"} style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
             {cards.slice(0, 1).map((c) => (
+              <motion.div key={c.key} {...studyCascade.enter(1)}>
               <PracticeCard
                 key={c.key}
                 emoji={c.emoji}
@@ -330,8 +416,10 @@ export default function ThisSundayPage() {
                 onClick={c.open}
                 pulseOnLoad={false}
               />
+              </motion.div>
             ))}
                 {studyParts.map((p, i) => (
+                  <motion.div key={p.key} {...studyCascade.enter(i + 2)}>
                   <PracticeCard
                     key={p.key}
                     emoji={p.key === "big" ? "🔍" : p.key === "deeper" ? "📖" : "🕯️"}
@@ -367,14 +455,18 @@ export default function ThisSundayPage() {
                     }}
                     pulseOnLoad={false}
                   />
+                  </motion.div>
                 ))}
           </div>
-
-          <div style={{ marginTop: 28 }}>
-            <SectionHeader label={t("this_sunday.section_more", { defaultValue: "More" })} />
           </div>
+
+          <div ref={moreCascade.ref}>
+          <motion.div {...moreCascade.enter(0)} style={{ marginTop: 28 }}>
+            <SectionHeader label={t("this_sunday.section_more", { defaultValue: "More" })} />
+          </motion.div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
             {cards.slice(1).map((c, i) => (
+              <motion.div key={c.key} {...moreCascade.enter(i + 1)}>
               <PracticeCard
                 key={c.key}
                 emoji={c.emoji}
@@ -387,22 +479,25 @@ export default function ThisSundayPage() {
                 onClick={c.open}
                 pulseOnLoad={false}
               />
+              </motion.div>
             ))}
+          </div>
           </div>
 
           {/* LAST SUNDAY — the preaching, after this coming Sunday's readings.
               Hidden entirely when no feed could be read, rather than showing a
               header over nothing. */}
           {sermons.length > 0 && (
-            <>
-              <div style={{ marginTop: 28 }}>
+            <div ref={lastCascade.ref}>
+              <motion.div {...lastCascade.enter(0)} style={{ marginTop: 28 }}>
                 <SectionHeader label={t("this_sunday.section_last", { defaultValue: "Last Sunday" })} />
-              </div>
-              <p style={{ fontSize: 13.5, color: SAGE, margin: "-2px 0 12px", lineHeight: 1.5 }}>
+              </motion.div>
+              <motion.p {...lastCascade.enter(0)} style={{ fontSize: 13.5, color: SAGE, margin: "-2px 0 12px", lineHeight: 1.5 }}>
                 {t("this_sunday.section_last_sub", { defaultValue: "Sermons preached on the Sunday just past." })}
-              </p>
+              </motion.p>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
                 {sermons.map((src, i) => (
+                  <motion.div key={src.slug} {...lastCascade.enter(i + 1)}>
                   <PracticeCard
                     key={src.slug}
                     emoji="🎙️"
@@ -418,9 +513,10 @@ export default function ThisSundayPage() {
                     onClick={() => setLocation(`/podcasts/show/${src.slug}?ep=${encodeURIComponent(src.ep.id)}`)}
                     pulseOnLoad={false}
                   />
+                  </motion.div>
                 ))}
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>
