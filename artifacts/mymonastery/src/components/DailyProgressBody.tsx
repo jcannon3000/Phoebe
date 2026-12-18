@@ -1543,7 +1543,11 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     blurb: w.waiting
       ? [w.waiting.title, waitingLabel(w.waiting)].filter(Boolean).join(" · ")
       : t("rhythm.blurb_andrews_empty", { defaultValue: "Nothing new since the last one" }),
-    cta: t("rhythm.read", { defaultValue: "Read" }), later: false,
+    // A sermon is listened to (owner, 2026-12-18) — same card, honest verb.
+    cta: w.kind === "podcast"
+      ? t("rhythm.listen", { defaultValue: "Listen" })
+      : t("rhythm.read", { defaultValue: "Read" }),
+    later: false,
   }));
   const taizeCard = {
     key: "taize", emoji: "🕯️", rgb: "120,150,175",

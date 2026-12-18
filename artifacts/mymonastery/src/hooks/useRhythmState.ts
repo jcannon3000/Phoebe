@@ -31,6 +31,8 @@ import { useWeeklies, useWeeklyLatest, weeklySourceId } from "@/lib/weeklies";
 
 export type WeeklyCardState = {
   slug: string; key: `w:${string}`; title: string; subtitle: string; emoji: string;
+  /** A sermon show ("podcast") is listened to, not read — see the card's cta. */
+  kind: "feed" | "email" | "podcast";
   active: boolean; shown: boolean; done: boolean;
   waiting: InboxItem | null; latest: InboxItem | null;
 };
@@ -1565,7 +1567,7 @@ export function useRhythmState(): RhythmState {
       const latest = weeklyLatest?.[w.slug] ?? null;
       const waiting = waitingItem(key, latest);
       const done = waiting == null && !!latest && inboxReadToday(key, latest.id);
-      return { slug: w.slug, key, title: w.title, subtitle: w.subtitle, emoji: w.emoji, active: true, shown: waiting != null || done, done, waiting, latest };
+      return { slug: w.slug, key, title: w.title, subtitle: w.subtitle, emoji: w.emoji, kind: w.kind, active: true, shown: waiting != null || done, done, waiting, latest };
     });
   /**
    * Waiting only while UNREAD. The server tells us whether this person has

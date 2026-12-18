@@ -5,6 +5,7 @@ import { isSuperAdminUser } from "../lib/superAdmin";
 import { feedPosts, resolveLink, slugFor, proposeCopy, type WeeklyPost } from "../lib/weeklyFeed";
 import { issuePosts, issueById, deleteIssue, newInboundLocal } from "../lib/publicationIssues";
 import { publicationAddress } from "./inbound-email";
+import { sermonPosts } from "../lib/sermonWeeklies";
 
 /**
  * PUBLICATIONS — any Substack an admin pastes in, and any newsletter that
@@ -31,7 +32,13 @@ function uid(req: Request): number | null {
   return typeof u?.id === "number" ? u.id : null;
 }
 
-export type WeeklySourceKind = "feed" | "email";
+/**
+ * THREE KINDS, ONE SHAPE. `podcast` is a sermon show from the podcast
+ * registry offered as a weekly (lib/sermonWeeklies, owner 2026-12-18) — its
+ * posts are episodes and its urls are paths into this app, so the card opens
+ * the show page with the sermon cued instead of leaving for a publisher.
+ */
+export type WeeklySourceKind = "feed" | "email" | "podcast";
 
 export type WeeklySource = {
   slug: string; siteUrl: string; feedUrl: string;
@@ -62,7 +69,7 @@ type Row = {
 const toSource = (r: Row): WeeklySource => ({
   slug: r.slug, siteUrl: r.site_url, feedUrl: r.feed_url, title: r.title, subtitle: r.subtitle,
   description: r.description, emoji: r.emoji || "📰", enabled: !!r.enabled,
-  kind: r.kind === "email" ? "email" : "feed",
+  kind: r.kind === "email" ? "email" : r.kind === "podcast" ? "podcast" : "feed",
 });
 
 const toAdminSource = (r: Row): WeeklySourceAdmin => ({
@@ -97,7 +104,11 @@ async function listForAdmin(): Promise<WeeklySourceAdmin[]> {
  * one, which is exactly the kind of silent nothing that takes a week to spot.
  */
 export async function postsForSource(src: Pick<WeeklySource, "slug" | "feedUrl" | "kind">): Promise<WeeklyPost[]> {
-  return src.kind === "email" ? issuePosts(src.slug) : feedPosts(src.feedUrl);
+  if (src.kind === "email") return issuePosts(src.slug);
+  // A sermon show carries no feed_url of its own here: the podcast registry
+  // holds its feed, and sermonPosts puts Sunday's sermon first.
+  if (src.kind === "podcast") return sermonPosts(src.slug);
+  return feedPosts(src.feedUrl);
 }
 
 export async function weeklySubscriberIds(slug: string): Promise<number[]> {

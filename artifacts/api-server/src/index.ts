@@ -3,6 +3,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { migrate } from "./lib/migrate";
 import { retirePublications } from "./lib/retirePublications";
+import { seedSermonWeeklies } from "./lib/seedSermonWeeklies";
 import { attachWebSocketServer } from "./lib/ws";
 import { startGoalCleanupScheduler } from "./lib/goalCleanup";
 import { startPrayerHeldScanner } from "./lib/prayerHeldScanner";
@@ -41,6 +42,8 @@ if (Number.isNaN(port) || port <= 0) {
 migrate()
   .then(() => {
     void retirePublications();
+    // The three Sunday sermons, as weekly publications (owner, 2026-12-18).
+    void seedSermonWeeklies();
 
     const server = createServer(app);
     attachWebSocketServer(server);

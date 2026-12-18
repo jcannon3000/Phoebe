@@ -20,12 +20,16 @@ export type WeeklySource = {
   /**
    * `feed` reads an RSS URL and opens the publisher's own page. `email` has no
    * feed at all: issues arrive at an address and are read INSIDE Phoebe.
+   * `podcast` is a sermon show (owner, 2026-12-18: the three Sunday sermons
+   * "come in like a commentary … once a week"); its posts are episodes and
+   * its url is a path into this app, so the card opens the show page with the
+   * sermon cued and it plays here.
    *
    * Nothing on the client should branch on this directly — use
    * `openWeeklyIssue`, which decides from the post's own url. It is here so a
    * surface can say WHERE something comes from without a second request.
    */
-  kind: "feed" | "email";
+  kind: "feed" | "email" | "podcast";
 };
 
 export const WEEKLIES_KEY = ["/api/weeklies"] as const;
