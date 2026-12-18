@@ -119,10 +119,27 @@ export default function StudyReadPage() {
    * and then come back to do a quiz"), and a tab the browser refuses to open
    * says so too rather than looking like a dead button.
    */
+  /**
+   * WHICH READINGS HAVE BEEN OPENED (owner, 2026-12-18, on the life slide
+   * after coming back from Forward Movement: "This get shown after forward
+   * day by day is opened … it should be before").
+   *
+   * The "it opens in a new tab, come back here" line is a thing to say BEFORE
+   * someone leaves. Coming back to the same slide still explaining how to
+   * leave reads as though the tap did nothing — and on the web, coming back
+   * is exactly what we told them to do, so this is the state most people land
+   * on. Once a reading has been opened the slide turns around: the words
+   * become "when you've read it, tap …", the button becomes that step, and
+   * opening the page again moves to a quiet second line.
+   */
+  const [openedSlides, setOpenedSlides] = useState<Record<number, boolean>>({});
   const openFor = (n: number) => {
     const s = slides[n];
     if (!s) return;
     const opened = openSlide(s, n);
+    // `undefined` is the in-app reader, which returns nothing: only a browser
+    // that refused the tab answers false.
+    if (opened !== false) setOpenedSlides((m) => (m[n] ? m : { ...m, [n]: true }));
     if (opened === false) {
       toast({
         title: "Your browser blocked the new tab",
@@ -305,6 +322,12 @@ export default function StudyReadPage() {
    */
   const nextWord = i === total - 1 ? (quizLater ? "Done" : "Quiz") : "Next";
   const tabNote = onWeb ? ` It opens in a new tab — come back to this one when you're done, then tap ${nextWord} below.` : "";
+  /** Has THIS slide's reading been opened already? See openedSlides. */
+  const readOpened = !!openedSlides[i];
+  /** What the slide says instead of the how-to, once they are back from it. */
+  const backNote = `When you've read it, tap ${nextWord} below.`;
+  /** The bottom pill's step, offered as the slide's own button after reading. */
+  const goOn = () => { studyHaptic("light"); if (i === total - 1) finish(); else goTo(i + 1); };
   let body: string | null = null;
   /** Render `body` as Phoebe in her bubble rather than as plain slide text. */
   let sayBody = false;
@@ -318,13 +341,21 @@ export default function StudyReadPage() {
   } else if (slide.kind === "word") {
     eyebrow = "The scripture";
     title = wordRef ?? "";
-    body = `Read the passage slowly, once through.${tabNote}`;
-    action = { label: onWeb ? "Open the scripture in a new tab" : "Open the scripture", onClick: () => openFor(i) };
+    body = readOpened ? backNote : `Read the passage slowly, once through.${tabNote}`;
+    action = readOpened
+      ? { label: nextWord, onClick: goOn }
+      : { label: onWeb ? "Open the scripture in a new tab" : "Open the scripture", onClick: () => openFor(i) };
+    if (readOpened) second = { label: "Open it again", onClick: () => openFor(i) };
   } else if (slide.kind === "study") {
     eyebrow = "The reflection";
     title = PART_TITLE[part];
-    body = `${studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church."}${tabNote}`;
-    action = { label: onWeb ? "Open the reflection in a new tab" : "Open the reflection", onClick: () => openFor(i) };
+    body = readOpened
+      ? backNote
+      : `${studyPart?.minutes ? `About ${studyPart.minutes} minutes, from The Episcopal Church.` : "From The Episcopal Church."}${tabNote}`;
+    action = readOpened
+      ? { label: nextWord, onClick: goOn }
+      : { label: onWeb ? "Open the reflection in a new tab" : "Open the reflection", onClick: () => openFor(i) };
+    if (readOpened) second = { label: "Open it again", onClick: () => openFor(i) };
   } else if (slide.kind === "life") {
     eyebrow = isFeast ? "The feast" : "Their life";
     title = saint?.name ?? "";
@@ -333,9 +364,14 @@ export default function StudyReadPage() {
      * it says the forward movement, have Phoebe in there and talk into a
      * speech bubble"). So it is written as her speaking, not as a caption.
      */
-    body = `Their life here is from Forward Movement's calendar of the saints.${tabNote}`;
+    body = readOpened
+      ? backNote
+      : `Their life here is from Forward Movement's calendar of the saints.${tabNote}`;
     sayBody = true;
-    action = { label: onWeb ? "Read their life in a new tab" : "Read their life", onClick: () => openFor(i) };
+    action = readOpened
+      ? { label: nextWord, onClick: goOn }
+      : { label: onWeb ? "Read their life in a new tab" : "Read their life", onClick: () => openFor(i) };
+    if (readOpened) second = { label: "Read it again", onClick: () => openFor(i) };
   }
 
   return (

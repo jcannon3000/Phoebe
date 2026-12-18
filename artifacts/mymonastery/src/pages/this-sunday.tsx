@@ -51,9 +51,10 @@ const FONT = "'Space Grotesk', system-ui, sans-serif";
  * seat so there are still three; it is already in the catalogue.
  */
 const LAST_SUNDAY_SHOWS = [
+  // Grace Church in New York came out on the owner's word (2026-12-18: "Take
+  // out Grace Church in New YOrk"); its feed and show page are untouched.
   "national-cathedral-sermons",
   "st-john-divine",
-  "grace-church-nyc",
   // Owner, 2026-12-17: "Can you include SSJE sermons in last sunday". The
   // Brothers preach EVERY day, so this feed's newest item is usually a
   // weekday homily — see lastSundaySermon, which prefers the Sunday one.
@@ -67,7 +68,9 @@ const LAST_SUNDAY_SHOWS = [
  * are named here; everything else keeps the feed's.
  */
 const CHURCH_NAME: Record<string, string> = {
-  "ssje-sermons": "SSJE",
+  // Owner, 2026-12-18: "Call SSJE Monks" — the Brothers by what they are,
+  // not by four initials, and short enough for a card title.
+  "ssje-sermons": "SSJE Monks",
 };
 
 type ShowEpisode = { id: string; title: string; publishedAt: string | null; preacher?: string | null; sermon?: boolean };
