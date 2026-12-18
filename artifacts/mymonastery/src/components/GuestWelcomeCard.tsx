@@ -80,20 +80,17 @@ export function GuestWelcomeCard() {
     setDismissed(true);
   };
   /**
-   * PHOEBE ON IT, IN THE DAILY QUIZ CARD'S SHAPE (owner, 2026-12-15: "Let's
-   * have Phoebe your rhythm card for new people. Let's put the Phoebe icon on
-   * there and have it kind of look like what we're doing with the daily
-   * quiz"). PhoebeLessonCard's PhoebeCard: Phoebe standing on the card's
-   * bottom edge at the left, eyebrow, title, line and pill to her right. The
-   * ✕ stays.
+   * NO PHOEBE ON IT (owner, 2026-12-17: "lets take Phoebe out of the welcome
+   * announcements too — the begin here and such"). She stood on the card's
+   * bottom edge at the left from 2026-12-15; now the words have the card to
+   * themselves: eyebrow, title, line and pill, the ✕ in the corner.
    */
   return (
     <div
       className="relative mt-3"
       style={{
-        display: "flex", alignItems: "flex-end", gap: 14,
         background: "rgba(255,255,255,0.04)", border: "1px solid rgba(143,175,150,0.22)",
-        borderRadius: 22, paddingLeft: 12, overflow: "hidden",
+        borderRadius: 22, overflow: "hidden",
       }}
     >
       <button
@@ -105,14 +102,7 @@ export function GuestWelcomeCard() {
       >
         ✕
       </button>
-      <img
-        src="/brand/phoebe-character-420.png"
-        alt=""
-        aria-hidden
-        width={104}
-        style={{ width: 104, height: "auto", display: "block", flexShrink: 0 }}
-      />
-      <div style={{ flex: 1, minWidth: 0, padding: "18px 28px 18px 0", textAlign: "left" }}>
+      <div style={{ minWidth: 0, padding: "18px 40px 18px 20px", textAlign: "left" }}>
         <p style={{ margin: 0, color: "#8FAF96", fontFamily: FONT, fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>
           {hasPrayed ? "Your rhythm" : "Welcome"}
         </p>
