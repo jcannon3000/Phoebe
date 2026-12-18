@@ -15,6 +15,9 @@ import { HomeSaintsTicker } from "@/components/HomeSaintsTicker";
 import { HomeReflectionsTicker } from "@/components/HomeReflectionsTicker";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { OPEN_MENU_EVENT } from "@/components/layout";
+import { SaintQuizCard, quizTaken } from "@/components/SaintQuizCard";
+import { useAuth } from "@/hooks/useAuth";
+import { isDeviceLocalGuest } from "@/lib/guestFlag";
 
 export function HomeExploreSection() {
   /**
@@ -34,6 +37,11 @@ export function HomeExploreSection() {
    */
   const [rootRef, inView] = useInViewOnce();
   const splashCleared = useSplashCleared();
+  // Only until they've taken it (owner: "Once they've already taken it, I don't want
+  // the result"), and not for someone without an account, who has it as Learn's
+  // top card instead (HomeLearnSection).
+  const { user } = useAuth();
+  const quizAd = !quizTaken() && !isDeviceLocalGuest(user);
 
   /**
    * NOT UNTIL THERE IS A ROUTINE (owner, 2026-09-28). Before one is started
@@ -61,6 +69,14 @@ export function HomeExploreSection() {
         <HomeReflectionsTicker />
         <HomeSaintsTicker bare />
       </div>
+      {/* THE SAINT QUIZ, AS AN AD under the rows (owner, 2026-12-17: "Have a hero
+          card like the hero learn cards under the explore bars" · "like an add"), with
+          the Menu pill below it ("Put the menu button below it though"). */}
+      {quizAd && (
+        <div className="mt-4">
+          <SaintQuizCard ad />
+        </div>
+      )}
       {/* MENU, as a pill under the rows (owner, 2026-12-12: "just kind of like
           how the About is that little pill, do a menu button just in the same
           way"). The About pill's own look; opens the same side menu as the

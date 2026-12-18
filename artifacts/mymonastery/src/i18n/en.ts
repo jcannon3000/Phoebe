@@ -1332,7 +1332,6 @@ export const en = {
     learn_blurb: "A quick tour of how Phoebe helps you pray and stay connected.",
     appstore_title: "Download on the App Store",
     appstore_blurb: "Get the Phoebe app for iPhone.",
-    footer: "Backed by TryTank Research Center, a ministry for innovation at Virginia Theological Seminary.",
   },
   // Group reflection page (pages/community-reflection.tsx).
   group_reflection: {

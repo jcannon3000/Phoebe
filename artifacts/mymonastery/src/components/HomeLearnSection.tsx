@@ -21,6 +21,9 @@ import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
 import { useSplashCleared } from "@/hooks/useSplashCleared";
 import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, useQuizLeadsHome, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
+import { SaintQuizCard, quizTaken } from "@/components/SaintQuizCard";
+import { useAuth } from "@/hooks/useAuth";
+import { isDeviceLocalGuest } from "@/lib/guestFlag";
 import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
@@ -413,6 +416,14 @@ export function HomeLearnSection() {
   // Leading the home as its hero, it isn't repeated here.
   const quizLeads = useQuizLeadsHome();
   const lesson = usePhoebeLesson();
+  // NOT SIGNED UP: Phoebe's card at the top of Learn is "Which saint are you? Take
+  // the quiz" (owner, 2026-12-17) — open to anyone, and it ends on a sign-up. Their
+  // own Phoebe cards (today's lesson, the Saints course invite) give way to it: one
+  // Phoebe card at a time in this section. ONLY UNTIL THEY'VE TAKEN IT (owner,
+  // 2026-12-17: "if they've already taken it, we shouldn't be showing it there");
+  // after that their own cards return, and the quiz card shows nowhere on Home.
+  const { user: learnUser } = useAuth();
+  const guestQuiz = isDeviceLocalGuest(learnUser) && !quizTaken();
   // THE SAINTS COURSE, a standing card under Learn (owner, 2026-12-12: "have
   // this new Saints course be under learn") — lib/saintsCourse.
   const saintsCourse = useSaintsCourse();
@@ -449,7 +460,11 @@ export function HomeLearnSection() {
   // Before it is begun, Phoebe offers it instead (owner, 2026-12-12: "put one
   // of these on learn advertising learning about the saints") — unless she is
   // already on the section with today's quiz, one Phoebe card at a time.
-  const saintsInvite = saintsTotal > 0 && !saintsStarted && !lesson;
+  // ALWAYS, until they begin it (owner, 2026-12-17: "under Learn, there should be a
+  // hero for the Saint courses" · "still seeing learn without the hero for the daily
+  // saints course"): no longer waits on the course list loading, and no longer
+  // stands aside for today's quiz card.
+  const saintsInvite = !guestQuiz && !saintsStarted;
   // TODAY'S QUIZ DONE, THE COURSE UNDER WAY: Phoebe asks them on to the next
   // lesson instead of the plain progress card (owner, 2026-12-13: "if they've
   // done the daily quiz and the card under Learn for daily quiz is gone, and
@@ -457,7 +472,7 @@ export function HomeLearnSection() {
   // the podcast card, do a Phoebe image card that somehow invites them to do
   // the next one"). Still one Phoebe card at a time: while today's quiz is
   // open hers is the quiz's, and the course keeps its progress card.
-  const saintsPhoebe = saintsStarted && !lesson && !!saintsNext;
+  const saintsPhoebe = !guestQuiz && saintsStarted && !lesson && !!saintsNext;
   /**
    * THE SAINTS COURSE IS THE DEFAULT COURSE (owner, 2026-12-16: "we're not
    * seeing the Saints course in Learn. That should be the default course
@@ -467,8 +482,8 @@ export function HomeLearnSection() {
    * still shows (selectHomeCourses), a never-started one no longer does.
    */
   const saintsOffer = saintsTotal > 0 && !saintsStarted && !saintsInvite && !!saintsNext;
-  const courses = saintsTotal > 0 ? show.filter((c) => c.started) : show;
-  if (courses.length === 0 && !lesson && !saintsStarted && !saintsInvite && !saintsOffer) return null;
+  const courses = saintsTotal > 0 || saintsInvite ? show.filter((c) => c.started) : show;
+  if (courses.length === 0 && !lesson && !saintsStarted && !saintsInvite && !saintsOffer && !guestQuiz) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
   // card a beat behind. Held hidden until the SECTION scrolls into view (it sits
@@ -494,7 +509,12 @@ export function HomeLearnSection() {
       {/* One compositing layer for the whole list, like the home's Next and
           Done lists, so every card shares one origin. */}
       <div className="space-y-3" style={{ willChange: "transform" }}>
-        {lesson && !quizLeads && (
+        {guestQuiz && (
+          <motion.div {...enterUp(1)}>
+            <SaintQuizCard />
+          </motion.div>
+        )}
+        {lesson && !quizLeads && !guestQuiz && (
           <motion.div {...enterUp(1)}>
             <PhoebeLessonCard lesson={lesson} />
           </motion.div>

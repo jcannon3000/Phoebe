@@ -7,6 +7,7 @@ import { sessionMiddleware } from "./lib/session";
 import router from "./routes";
 import { bustUserCache } from "./routes/auth";
 import { logger } from "./lib/logger";
+import { SAINT_QUIZ_OG, SAINT_QUIZ_QUESTION_COUNT } from "./lib/saintQuizOg.generated";
 import { initSentry, captureError } from "./lib/sentry";
 import { buildCsrfMiddleware } from "./lib/csrf";
 import { perUserRateLimit } from "./lib/rate-limit";
@@ -355,11 +356,20 @@ if (fs.existsSync(frontendDist)) {
      .replace(/>/g, "&gt;")
      .replace(/"/g, "&quot;");
 
-  function renderIndexWithOg(title: string, description: string): string {
+  function renderIndexWithOg(
+    title: string,
+    description: string,
+    // A page's own picture and address for the preview (the saint quiz). Both
+    // are ours, built from a fixed table — never from what a visitor typed.
+    extra?: { image?: string; imageAlt?: string; url?: string },
+  ): string {
     const indexPath = path.join(frontendDist, "index.html");
     const html = fs.readFileSync(indexPath, "utf-8");
     const t = escapeMeta(title);
     const d = escapeMeta(description);
+    const img = extra?.image ? escapeMeta(extra.image) : null;
+    const alt = extra?.imageAlt ? escapeMeta(extra.imageAlt) : null;
+    const url = extra?.url ? escapeMeta(extra.url) : null;
     // REPLACER FUNCTIONS, not replacement strings. `t`/`d` come from a
     // community's user-editable name and description: escapeMeta neutralises
     // the angle brackets and quotes, but `String.replace` ALSO expands `$&`,
@@ -372,7 +382,11 @@ if (fs.existsSync(frontendDist)) {
       .replace(/(<meta property="og:title" content=")[^"]*"/, (_m, p1: string) => `${p1}${t}"`)
       .replace(/(<meta property="og:description" content=")[^"]*"/, (_m, p1: string) => `${p1}${d}"`)
       .replace(/(<meta name="twitter:title" content=")[^"]*"/, (_m, p1: string) => `${p1}${t}"`)
-      .replace(/(<meta name="twitter:description" content=")[^"]*"/, (_m, p1: string) => `${p1}${d}"`);
+      .replace(/(<meta name="twitter:description" content=")[^"]*"/, (_m, p1: string) => `${p1}${d}"`)
+      .replace(/(<meta property="og:image" content=")[^"]*"/, (m, p1: string) => (img ? `${p1}${img}"` : m))
+      .replace(/(<meta name="twitter:image" content=")[^"]*"/, (m, p1: string) => (img ? `${p1}${img}"` : m))
+      .replace(/(<meta property="og:image:alt" content=")[^"]*"/, (m, p1: string) => (alt ? `${p1}${alt}"` : m))
+      .replace(/(<meta property="og:url" content=")[^"]*"/, (m, p1: string) => (url ? `${p1}${url}"` : m));
   }
 
   // Community invite links — render "Pray Daily with <community>"
@@ -397,8 +411,36 @@ if (fs.existsSync(frontendDist)) {
   // matches INVITE_TOKEN_RE.
   const groupInvitePathRe = /^\/g\/([A-Za-z0-9_-]{16,64})\/?$/;
 
+  // WHICH EPISCOPAL SAINT ARE YOU? — the quiz, and a shared result
+  // /saint-quiz/r/<id>…<id>.<5 traits>.<5 numbers> — the closest and seven runners-up
+  // (two or three in a link made earlier on 2026-12-17). Only the first saint matters
+  // to the preview; its picture is a fixed file per saint
+  // (mymonastery/public/og/saint, made by scripts/saint-quiz-og.mjs).
+  const saintQuizResultRe = /^\/saint-quiz\/r\/([a-z]+)(?:\.[a-z]+){2,7}\.[A-Z]{5}(?:\.\d{1,3}){5}\/?$/;
+  const SITE = "https://withphoebe.app";
+
   app.get("/{*path}", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+
+    // 0) The saint quiz: no database, a fixed table.
+    if (req.path === "/saint-quiz" || req.path === "/saint-quiz/") {
+      res.type("html").send(renderIndexWithOg(
+        "Which Episcopal saint are you?",
+        `${SAINT_QUIZ_QUESTION_COUNT} questions, ${Object.keys(SAINT_QUIZ_OG).length} Anglican saints, witnesses and famous Episcopalians. Free, and no sign-up.`,
+        { image: `${SITE}/og/saint/quiz.jpg`, imageAlt: "Which Episcopal saint are you? A quiz from Phoebe Daily Prayer", url: `${SITE}/saint-quiz` },
+      ));
+      return;
+    }
+    const quizMatch = saintQuizResultRe.exec(req.path);
+    const quizSaint = quizMatch ? SAINT_QUIZ_OG[quizMatch[1]!] : undefined;
+    if (quizMatch && quizSaint) {
+      res.type("html").send(renderIndexWithOg(
+        `I\u2019m ${quizSaint.name} \u00b7 Which Episcopal saint are you?`,
+        `${quizSaint.desc} Take the quiz to find yours.`,
+        { image: `${SITE}/og/saint/${quizMatch[1]}.jpg`, imageAlt: `I am ${quizSaint.name}`, url: `${SITE}${req.path}` },
+      ));
+      return;
+    }
 
     // 1) Static per-path overrides (church-deck, etc.)
     const staticOverride = ogStaticOverrides[req.path];

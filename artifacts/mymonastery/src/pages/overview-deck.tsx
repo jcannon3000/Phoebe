@@ -131,7 +131,7 @@ const SLIDES: Slide[] = [
     kind: "statement",
     headline: "",
     body: [
-      "Phoebe is a project by Episcopal seminarians Anabelle Helsell and Jeremy Cannon, backed by a grant from the TryTank Research Institute at Virginia Theological Seminary.",
+      "Phoebe is a project by Episcopal seminarians Anabelle Helsell and Jeremy Cannon.",
     ],
   },
   // 11 — The story behind the project.

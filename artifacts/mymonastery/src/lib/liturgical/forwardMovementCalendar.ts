@@ -27,7 +27,9 @@
 const FM_CALENDAR: Record<string, string> = {
   "1-1": "holy-name",
   "1-4": "elizabeth-ann-seton",
-  "1-5": "january-5",
+  // Their index also lists an empty "january-5" page; the life is at "sarah"
+  // (owner, 2026-12-17: tapping "1/5 Sarah" in Explore opened a blank page).
+  "1-5": "sarah",
   "1-6": "epiphany",
   "1-8": "harriet-bedell",
   "1-9": "julia-chester-emery",

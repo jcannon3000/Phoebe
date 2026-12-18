@@ -33,6 +33,9 @@ export const IMMERSIVE_PRACTICE_PREFIXES: readonly string[] = [
   // pill sit at the bottom (seen on iPad, 2026-12-13: the notifications
   // banner covered the quiz's Check button).
   "/study-read", "/study-quiz",
+  // Which Episcopal saint are you? — a long list of answers per question, then a result
+  // that carries its own sign-up and App Store buttons; no banner on top of either.
+  "/saint-quiz",
 ];
 
 /** Is this a full-screen practice deck, whatever mode or params it carries? */

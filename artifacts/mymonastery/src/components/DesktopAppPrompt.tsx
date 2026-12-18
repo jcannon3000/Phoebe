@@ -42,7 +42,10 @@ function isDesktopWeb(): boolean {
 }
 
 // Prayer surfaces the banner must never cover.
-const QUIET_PREFIXES = ["/bcp", "/prayer-mode", "/rule-of-life", "/cobreathe", "/contemplation", "/psalms", "/overview-deck", "/church-deck"];
+const QUIET_PREFIXES = ["/bcp", "/prayer-mode", "/rule-of-life", "/cobreathe", "/contemplation", "/psalms", "/overview-deck", "/church-deck",
+  // Which Episcopal saint are you? has its own "Get the Phoebe app" button; a second
+  // App Store prompt on top of the result (or in a render of the card) only competes.
+  "/saint-quiz"];
 
 export function DesktopAppPrompt() {
   const { t } = useTranslation();

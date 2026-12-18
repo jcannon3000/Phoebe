@@ -1,0 +1,863 @@
+/**
+ * WHICH EPISCOPAL SAINT ARE YOU? (owner, 2026-12-16/17) — a multiple-choice quiz
+ * modelled on the Anglican Spectrum Test that is going around. Saints of the feast
+ * calendar, living witnesses and famous Episcopalians (lib/saintQuiz/data.ts); you
+ * get the closest one and seven runners-up, a card to post, and a link that previews
+ * as that card.
+ *
+ * While taking it: each question fades in (never rises), its answers in a fresh
+ * random order per run (people pick the first option they read more often than
+ * the rest), and once, halfway, a break shows the bars and the top three so far
+ * (owner, 2026-12-17: "it shows you those bars and the top three so far" · "just
+ * one break").
+ *
+ * OPEN TO ANYONE, NO SIGN-UP (owner: "have it be something where people can
+ * take without signing up if they just go to that page"). So this page has no
+ * `!user` bounce and never returns null while anything loads; it is on the
+ * guest allow-lists in App.tsx. The results page is where Phoebe asks them to
+ * sign up and to get the app. No AI: static tables and arithmetic — lib/saintQuiz.
+ *
+ * IN THE APP'S OWN CLOTHES (owner, 2026-12-17: "why are we not having leaves on the
+ * quizzes … leaves and frosted, and then the top bar is not the same"): every view
+ * sits in Layout, with its header and a leaf photo behind, and the tiles are frosted.
+ *
+ * Going further: after a result, twelve more questions (owner, 2026-12-17: "a button
+ * once you get your result on that page, that says answer 12 more for further
+ * clarity"). They are counted as 1 to 12, never as part of a longer quiz.
+ *
+ * Two routes, one component: /saint-quiz (take it, or see your last result)
+ * and /saint-quiz/r/:code (someone's shared result; the server fills in the link
+ * preview from the same code — api-server app.ts).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useRoute, useSearch } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { isDeviceLocalGuest } from "@/lib/guestFlag";
+import { isNativeShell } from "@/lib/isNativeShell";
+import { SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
+import { Layout } from "@/components/layout";
+import { FROST_BLUR } from "@/lib/frost";
+import { LEAF_PHOTOS } from "@/lib/earthPhotos";
+import { allCommemorations, type Commemoration } from "@/lib/commemorations";
+import { openLife } from "@/lib/openLife";
+import { CtaArrow } from "@/components/CtaArrow";
+import { PhoebeSays } from "@/components/PhoebeSays";
+import { EXTRA_QUESTIONS, QUESTIONS, SAINTS, TRAIT_WORD, type Question, type TraitKey } from "@/lib/saintQuiz/data";
+import {
+  answersPointingTo, loadStored, parseResultCode, resultCode, resultUrl, saintById, saveStored, scoreAnswers,
+  scoreSoFar, shareText, type QuizResult, type Stored, RESULT_PATH, SITE,
+} from "@/lib/saintQuiz/engine";
+import { drawSaintCard, TRAIT_GLYPH } from "@/lib/saintQuiz/card";
+
+const WARM = "#F0EDE6";
+const SAGE = "#8FAF96";
+const FONT = "'Space Grotesk', sans-serif";
+const GOOD = "#7FC48A";
+const APP_STORE_URL = "https://apps.apple.com/us/app/phoebe-prayer-together/id6763552921";
+const DRAFT_KEY = "phoebe:saint-quiz:draft:v1";
+
+/**
+ * Which question set a half-finished run was made with. Answers are kept by
+ * index, so a run saved before the questions changed would resume onto the
+ * wrong answers; it is dropped instead.
+ */
+const QUIZ_SIG = (() => {
+  let h = 0;
+  for (const q of QUESTIONS) for (const ch of `${q.q}|${q.a.length}`) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return h.toString(36);
+})();
+const N = QUESTIONS.length;
+/** The twelve that go further. */
+const NX = EXTRA_QUESTIONS.length;
+
+type View = "intro" | "quiz" | "checkpoint" | "calc" | "result";
+
+/** The one break, halfway: after question 13 of 26. Scoring is instant, so it is ready the moment they answer. */
+const isCheckpoint = (answered: number) => answered === Math.floor(N / 2);
+
+/** A "none" answer ("honestly, I don't have one") counts toward no trait. */
+const isNone = (a: (typeof QUESTIONS)[number]["a"][number]) => Object.keys(a.t).length === 0;
+
+/**
+ * Each question's answers in a random order, made once per run; a "none" always
+ * last (owner, 2026-12-17: "the honest i dont have one should be last"). Answers
+ * are kept by their real index, so the order shown never changes the scoring.
+ */
+function shuffledOrders(qs: Question[] = QUESTIONS): number[][] {
+  return qs.map((q) => {
+    const idx = q.a.map((_, i) => i);
+    const none = (i: number) => isNone(q.a[i]!);
+    // A "late" answer is never first (owner: "Fasting should not be the first option").
+    const late = (i: number) => !none(i) && !!q.a[i]!.late;
+    const o = idx.filter((i) => !none(i) && !late(i));
+    for (let i = o.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [o[i], o[j]] = [o[j]!, o[i]!];
+    }
+    return [...o, ...idx.filter(late), ...idx.filter(none)];
+  });
+}
+
+/** Fade in place, one after another — opacity only, never a rise (the app's page-motion rule). */
+const FADE_CSS = "@keyframes sq-fade{from{opacity:0}to{opacity:1}}.sq-in{animation:sq-fade 320ms ease-out both}@media (prefers-reduced-motion: reduce){.sq-in{animation:none!important}}";
+const fadeAt = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
+
+// ── small pieces ─────────────────────────────────────────────────────────────
+const primaryBtn: React.CSSProperties = {
+  width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT,
+  fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A", textAlign: "center", textDecoration: "none", display: "block",
+};
+const ghostBtn: React.CSSProperties = {
+  ...FROST_BLUR,
+  width: "100%", padding: "14px", borderRadius: 16, background: "rgba(9,26,16,0.3)", border: "2px solid rgba(240,237,230,0.18)", color: WARM,
+  fontFamily: FONT, fontSize: 16, fontWeight: 600, cursor: "pointer", textAlign: "center", textDecoration: "none", display: "block",
+};
+const chip: React.CSSProperties = {
+  ...FROST_BLUR,
+  padding: "10px 16px", borderRadius: 999, background: "rgba(9,26,16,0.5)", border: "1.5px solid rgba(46,107,64,0.6)", color: WARM,
+  fontFamily: FONT, fontSize: 14.5, fontWeight: 600, cursor: "pointer", textDecoration: "none", display: "inline-block",
+};
+/** One share button: equal-width, equal-height, centred — it sits in a grid. */
+const cell: React.CSSProperties = {
+  ...FROST_BLUR,
+  display: "flex", alignItems: "center", justifyContent: "center", minHeight: 46, padding: "0 6px", borderRadius: 14,
+  background: "rgba(9,26,16,0.5)", border: "1.5px solid rgba(46,107,64,0.6)", color: WARM, fontFamily: FONT,
+  fontSize: 14.5, fontWeight: 600, cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap", textAlign: "center",
+};
+/** A frosted panel over the leaves (lib/frost; index.css draws its blur inside the border). */
+const panel: React.CSSProperties = {
+  ...FROST_BLUR, background: "rgba(9,26,16,0.36)", border: "1.5px solid rgba(46,107,64,0.5)", borderRadius: 18, padding: "16px",
+};
+const eyebrow: React.CSSProperties = {
+  margin: "0 0 10px", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 700,
+};
+
+function Tile({ children, selected, onClick, keyHint }: { children: React.ReactNode; selected: boolean; onClick: () => void; keyHint: number }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      style={{
+        width: "100%", textAlign: "left", padding: "14px 16px", borderRadius: 16, fontFamily: FONT, fontSize: 17, lineHeight: 1.35,
+        color: WARM, cursor: "pointer", display: "flex", gap: 14, alignItems: "flex-start",
+        ...FROST_BLUR,
+        background: selected ? "rgba(46,107,64,0.55)" : "rgba(9,26,16,0.4)",
+        // Longhands only: a `border` shorthand beside borderBottomWidth makes React warn on every pick.
+        borderStyle: "solid", borderWidth: "2px 2px 4px",
+        borderColor: selected ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.5)",
+        // No background fade: a frosted tint doesn't repaint while it transitions,
+        // so two answers would look chosen (reference_frost_background_no_transition).
+      }}
+    >
+      <span aria-hidden style={{ flexShrink: 0, width: 24, height: 24, borderRadius: 8, border: "1.5px solid rgba(168,197,160,0.5)", color: SAGE, fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center", marginTop: 1 }}>{keyHint}</span>
+      <span style={{ flex: 1 }}>{children}</span>
+    </button>
+  );
+}
+
+function Glyph({ k, size = 20, color = WARM }: { k: TraitKey; size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={TRAIT_GLYPH[k]} />
+    </svg>
+  );
+}
+
+/** The card, drawn once per result and shown as a plain image — what is seen is what is saved. */
+function useCardImage(r: QuizResult | null): { url: string; blob: Blob } | "failed" | null {
+  const [img, setImg] = useState<{ url: string; blob: Blob } | "failed" | null>(null);
+  const key = r ? resultCode(r) : "";
+  useEffect(() => {
+    if (!r) { setImg(null); return; }
+    let dead = false;
+    let made: string | null = null;
+    setImg(null);
+    const c = document.createElement("canvas");
+    drawSaintCard(c, r)
+      .then(() => c.toBlob((b) => {
+        if (dead) return;
+        if (!b) { setImg("failed"); return; }
+        made = URL.createObjectURL(b);
+        setImg({ url: made, blob: b });
+      }, "image/png"))
+      .catch(() => { if (!dead) setImg("failed"); });
+    return () => { dead = true; if (made) URL.revokeObjectURL(made); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return img;
+}
+
+function useFlash(): [string | null, (s: string) => void] {
+  const [msg, setMsg] = useState<string | null>(null);
+  const t = useRef<number | null>(null);
+  const flash = useCallback((s: string) => {
+    setMsg(s);
+    if (t.current) window.clearTimeout(t.current);
+    t.current = window.setTimeout(() => setMsg(null), 1800);
+  }, []);
+  useEffect(() => () => { if (t.current) window.clearTimeout(t.current); }, []);
+  return [msg, flash];
+}
+
+async function copyText(s: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(s); return true; } catch { /* fall through */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.fontSize = "16px";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch { return false; }
+}
+
+// ── the calculating screen: a triangle and a dot that settles ───────────────
+function Calculating({ onDone }: { onDone: () => void }) {
+  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const lines = ["Checking the calendar of saints…", "Weighing what you chose…", "Finding who you\u2019re closest to…"];
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const total = reduce ? 500 : 2600;
+    const a = window.setInterval(() => setI((x) => Math.min(x + 1, lines.length - 1)), total / lines.length);
+    const b = window.setTimeout(onDone, total);
+    return () => { window.clearInterval(a); window.clearTimeout(b); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 28, textAlign: "center" }}>
+      <style>{"@keyframes sq-drift{0%{transform:translate(0,0)}25%{transform:translate(46px,70px)}50%{transform:translate(-40px,52px)}75%{transform:translate(-8px,10px)}100%{transform:translate(0,38px)}}@media (prefers-reduced-motion: reduce){.sq-dot{animation:none!important}}"}</style>
+      <svg width={240} height={210} viewBox="0 0 240 210" role="img" aria-label="Finding your saint">
+        <polygon points="120,14 22,186 218,186" fill="rgba(168,197,160,0.12)" stroke="rgba(168,197,160,0.75)" strokeWidth={2.5} strokeLinejoin="round" />
+        <g className="sq-dot" style={{ animation: "sq-drift 2.6s ease-in-out both" }}>
+          <circle cx={120} cy={92} r={11} fill={WARM} stroke="#091A10" strokeWidth={4} />
+        </g>
+      </svg>
+      <p style={{ margin: 0, fontSize: 19, fontWeight: 600, color: WARM, minHeight: 28 }}>{lines[i]}</p>
+      <button type="button" onClick={onDone} style={{ ...chip, background: "transparent" }}>Skip</button>
+    </div>
+  );
+}
+
+// ── the check-in every few questions ────────────────────────────────────────
+function Checkpoint({ answered, r, onContinue }: { answered: number; r: QuizResult; onContinue: () => void }) {
+  const line = "Halfway there. Here\u2019s where you\u2019re leaning so far, and plenty can still change.";
+  const left = N - answered;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+      <div className="sq-in">
+        <p style={eyebrow}>So far &middot; {answered} of {N}</p>
+        <PhoebeSays>{line} {left === 1 ? "One question to go." : `${left} questions to go.`}</PhoebeSays>
+      </div>
+      <section aria-label="Closest so far" className="sq-in" style={fadeAt(120)}>
+        <p style={eyebrow}>Closest so far</p>
+        <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+          {r.top.slice(0, 3).map((id, i) => {
+            const s = saintById(id)!;
+            return (
+              <li key={id} style={{
+                ...FROST_BLUR,
+                display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, padding: "12px 14px", borderRadius: 14,
+                background: i === 0 ? "rgba(46,107,64,0.5)" : "rgba(9,26,16,0.4)",
+                border: `1.5px solid ${i === 0 ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.45)"}`,
+              }}>
+                <span style={{ fontSize: i === 0 ? 19 : 17, fontWeight: 700, minWidth: 0 }}>{s.name}</span>
+                <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: SAGE, whiteSpace: "nowrap" }}>{s.leaf.kind === "famous" ? s.leaf.who : s.when}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <div className="sq-in" style={fadeAt(240)}><TraitBars r={r} title="Your traits so far" /></div>
+      <div className="sq-in" style={fadeAt(360)}>
+        <button type="button" style={primaryBtn} onClick={onContinue}>Keep going<CtaArrow /></button>
+      </div>
+    </div>
+  );
+}
+
+// ── the result ───────────────────────────────────────────────────────────────
+/** An answer as quoted back: in curly quotes, unless it is already a quotation. */
+const quoted = (t: string) => (t.startsWith("\u201C") ? t : `\u201C${t}\u201D`);
+const joinAnd = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * For each person in the result, the taker's own answers that led there; one
+ * answer is quoted again only when nothing else pointed that way. Only for the
+ * person who took it: a shared link carries no answers.
+ */
+function whyLines(answers: number[] | null, ids: string[]): Record<string, string> {
+  if (!answers) return {};
+  const used = new Set<string>();
+  const out: Record<string, string> = {};
+  ids.forEach((id, i) => {
+    const ranked = answersPointingTo(answers, id);
+    const want = i === 0 ? 3 : 2;
+    const fresh = ranked.filter((t) => !used.has(t)).slice(0, want);
+    const pick = fresh.length ? fresh : ranked.slice(0, want);
+    pick.forEach((t) => used.add(t));
+    if (pick.length) out[id] = joinAnd(pick.map(quoted));
+  });
+  return out;
+}
+
+function WhyLine({ text, size = 14.5 }: { text: string | undefined; size?: number }) {
+  if (!text) return null;
+  return (
+    <p style={{ margin: "8px 0 0", fontSize: size, lineHeight: 1.45, color: "rgba(240,237,230,0.85)" }}>
+      <span style={{ color: SAGE, fontWeight: 600 }}>Your answers that led here: </span>{text}
+    </p>
+  );
+}
+
+/**
+ * Their life on the feast calendar, where they have one (owner, 2026-12-17: "if
+ * there's a life, have it say read, learn more"): Forward Movement's page for their
+ * day, opened in the reader the way the saints row on Home opens it.
+ */
+const OWN_LIFE_PAGE: Record<string, { name: string; url: string }> = {
+  // They share July 29 with Mary and Martha of Bethany, whose page the date opens.
+  eleven: { name: "The Philadelphia Eleven", url: "https://prayer.forwardmovement.org/calendar/philadelphia-eleven" },
+};
+function lifeOf(id: string): Commemoration | null {
+  const s = saintById(id);
+  if (!s || s.leaf.kind !== "feast") return null;
+  const { month, day } = s.leaf;
+  const c = allCommemorations().find((x) => x.month === month && x.day === day);
+  if (!c?.url) return null;
+  const own = OWN_LIFE_PAGE[id];
+  return own ? { ...c, ...own } : c;
+}
+
+function ReadLife({ id }: { id: string }) {
+  const c = lifeOf(id);
+  if (!c) return null;
+  return (
+    <button type="button" onClick={() => openLife(c)} style={{ ...chip, marginTop: 12, padding: "8px 14px", fontSize: 14 }}>
+      Read and learn more<CtaArrow />
+    </button>
+  );
+}
+
+function SaintLine({ id, you, why }: { id: string; you?: boolean; why?: string }) {
+  const s = saintById(id)!;
+  return (
+    <div style={{ ...panel, padding: "14px 16px" }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+        <p style={{ margin: 0, fontSize: 18, fontWeight: 700, color: WARM, minWidth: 0 }}>{s.name}{you && <span style={{ marginLeft: 8, fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", color: "#0B2414", background: GOOD, borderRadius: 999, padding: "2px 8px", verticalAlign: "middle" }}>You</span>}</p>
+        <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: SAGE, whiteSpace: "nowrap" }}>{s.when}</span>
+      </div>
+      <p style={{ margin: "4px 0 0", fontSize: 14.5, lineHeight: 1.45, color: "rgba(240,237,230,0.8)" }}>{s.desc}</p>
+      <WhyLine text={why} />
+      <ReadLife id={id} />
+    </div>
+  );
+}
+
+function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof useCardImage>; flash: (s: string) => void }) {
+  const native = isNativeShell();
+  const url = resultUrl(r);
+  const text = shareText(r);
+  const q = encodeURIComponent;
+  const blob = img && img !== "failed" ? img.blob : null;
+  const canSave = !native && !!img && img !== "failed";
+  const share = async () => {
+    const detail = { title: "Which Episcopal saint are you?", text, url };
+    if (native) { window.dispatchEvent(new CustomEvent("phoebe:share", { detail })); return; }
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
+    try {
+      if (blob) {
+        const file = new File([blob], `which-saint-${r.top[0]}.png`, { type: "image/png" });
+        if (nav.canShare?.({ files: [file] })) { await nav.share?.({ files: [file], text: `${text}\n${url}` }); return; }
+      }
+      if (nav.share) { await nav.share(detail); return; }
+    } catch { return; /* cancelled */ }
+    flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed");
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <button type="button" onClick={() => void share()} style={primaryBtn}>Share your result<CtaArrow /></button>
+      {/* Equal cells on a grid, so the rows line up (owner, 2026-12-17: "the share
+          buttons are randomly aligned"). */}
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${canSave ? 3 : 2}, minmax(0, 1fr))`, gap: 8 }}>
+        <button type="button" style={cell} onClick={async () => flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed")}>Copy to post</button>
+        <button type="button" style={cell} onClick={async () => flash((await copyText(url)) ? "Link copied" : "Copy failed")}>Copy link</button>
+        {canSave && <a style={cell} href={img.url} download={`which-saint-${r.top[0]}.png`}>Save image</a>}
+      </div>
+      {!native && (
+        <div>
+          <p style={{ ...eyebrow, margin: "4px 0 8px" }}>Post to</p>
+          {/* Two by two on a phone (four across crowds "WhatsApp" at 375px), four across from 420px. */}
+          <style>{".sq-social{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:420px){.sq-social{grid-template-columns:repeat(4,minmax(0,1fr))}}"}</style>
+          <div className="sq-social">
+            <a style={cell} target="_blank" rel="noopener noreferrer" href={`https://twitter.com/intent/tweet?text=${q(text)}&url=${q(url)}`}>X</a>
+            <a style={cell} target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${q(url)}`}>Facebook</a>
+            <a style={cell} target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${q(`${text}\n${url}`)}`}>WhatsApp</a>
+            <a style={cell} target="_blank" rel="noopener noreferrer" href={`https://www.threads.net/intent/post?text=${q(`${text}\n${url}`)}`}>Threads</a>
+          </div>
+        </div>
+      )}
+      {native && <p style={{ margin: 0, fontSize: 13.5, color: SAGE }}>Press and hold the card to save it to Photos.</p>}
+    </div>
+  );
+}
+
+/** Where Phoebe asks for the sign-up and the app: the end of the quiz. */
+function JoinPhoebe() {
+  const { user, isLoading } = useAuth();
+  const native = isNativeShell();
+  const guest = isDeviceLocalGuest(user);
+  if (isLoading) return <div style={{ minHeight: 8 }} />;
+  if (!guest) {
+    return (
+      <Link href="/dashboard" style={ghostBtn}>Back to Phoebe<CtaArrow /></Link>
+    );
+  }
+  return (
+    <section aria-labelledby="sq-join" style={{ ...panel, borderRadius: 22, padding: "22px 20px", background: "rgba(12,36,23,0.55)", border: "1.5px solid rgba(110,180,130,0.4)" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 14 }}>
+        <img src="/brand/phoebe-character-420.png" alt="" aria-hidden width={74} style={{ width: 74, height: "auto", flexShrink: 0 }} />
+        <div style={{ minWidth: 0, paddingBottom: 4 }}>
+          <p style={{ ...eyebrow, margin: 0 }}>Phoebe Daily Prayer</p>
+          <h2 id="sq-join" style={{ margin: "4px 0 0", fontSize: 22, fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.2 }}>Pray with Phoebe</h2>
+        </div>
+      </div>
+      <p style={{ margin: "14px 0 18px", fontSize: 16, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>
+        Phoebe is a daily prayer app for Episcopalians: Morning and Evening Prayer, Compline, the day&rsquo;s readings, and a short quiz each day. Sign up to keep your place on every device.
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <Link href="/signin" style={primaryBtn}>Sign up to use Phoebe<CtaArrow /></Link>
+        {!native && (
+          <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" style={ghostBtn}>Get the Phoebe app<CtaArrow /></a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function TraitBars({ r, title = "Your traits" }: { r: QuizResult; title?: string }) {
+  return (
+    <section aria-label={title} style={panel}>
+      <p style={eyebrow}>{title}</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {r.traits.map((k, i) => {
+          const v = r.pct[i] ?? 0;
+          return (
+            <div key={k} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(240,237,230,0.1)", display: "grid", placeItems: "center", flexShrink: 0 }}><Glyph k={k} size={18} /></span>
+              <span style={{ width: 118, fontSize: 15, fontWeight: 600, flexShrink: 0 }}>{TRAIT_WORD[k]}</span>
+              <span style={{ flex: 1, height: 12, borderRadius: 999, background: "rgba(240,237,230,0.12)", overflow: "hidden" }}>
+                <span style={{ display: "block", height: "100%", width: `${Math.max(6, v)}%`, borderRadius: 999, background: GOOD }} />
+              </span>
+              <span style={{ width: 40, textAlign: "right", fontSize: 14, color: SAGE, fontVariantNumeric: "tabular-nums" }}>{v}%</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Compare({ r, friend, flash }: { r: QuizResult; friend: QuizResult | null; flash: (s: string) => void }) {
+  const invite = `${SITE}${RESULT_PATH}?with=${resultCode(r)}`;
+  const me = saintById(r.top[0])!;
+  let side: React.ReactNode = null;
+  if (friend) {
+    const them = saintById(friend.top[0])!;
+    // Their three biggest each: with all five, nearly everyone would overlap.
+    const shared = r.traits.slice(0, 3).filter((t) => friend.traits.slice(0, 3).includes(t));
+    const overlap = r.top.filter((id) => friend.top.includes(id));
+    side = (
+      <div style={{ ...panel, margin: "0 0 16px", padding: "14px 16px", borderRadius: 16, background: "rgba(46,107,64,0.32)", border: "1.5px solid rgba(110,180,130,0.4)" }}>
+        <p style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>You, {me.short}. Them, {them.short}.</p>
+        <p style={{ margin: "6px 0 0", fontSize: 15, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>
+          {shared.length
+            ? `You both lean on ${shared.map((t) => TRAIT_WORD[t]).join(" and ")}.`
+            : "Your three biggest traits don't overlap, which makes for a good conversation."}
+          {overlap.length ? ` ${saintById(overlap[0]!)!.short} is on both your lists.` : ""}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <section aria-label="Compare" style={panel}>
+      <p style={eyebrow}>Compare</p>
+      {side}
+      <p style={{ margin: "0 0 12px", fontSize: 16, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>
+        Invite someone from your parish. When they finish, they&rsquo;ll see how close your saints are.
+      </p>
+      <button type="button" style={ghostBtn} onClick={async () => flash((await copyText(invite)) ? "Invite link copied" : "Copy failed")}>Copy my invite link</button>
+    </section>
+  );
+}
+
+// Grouped by what kind of person they are (owner, 2026-12-17: the pool grew past the
+// feast calendar to famous Episcopalians, so the grid says which is which).
+const SAINT_GROUPS: { title: string; test: (s: (typeof SAINTS)[number]) => boolean }[] = [
+  { title: "Saints of the feast calendar", test: (s) => s.leaf.kind === "feast" },
+  { title: "Remembered", test: (s) => s.leaf.kind === "remembered" },
+  { title: "Living witnesses", test: (s) => s.leaf.kind === "living" },
+  { title: "Famous Episcopalians and Anglicans", test: (s) => s.leaf.kind === "famous" },
+];
+
+function AllSaints({ mine }: { mine: string | null }) {
+  return (
+    <section aria-label={`All ${SAINTS.length} people in the quiz`}>
+      <p style={eyebrow}>Everyone in this quiz</p>
+      {SAINT_GROUPS.map((g) => {
+        const people = SAINTS.filter(g.test);
+        if (people.length === 0) return null;
+        return (
+          <div key={g.title} style={{ marginTop: 14 }}>
+            <p style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 600, color: "rgba(240,237,230,0.8)" }}>{g.title} · {people.length}</p>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
+              {people.map((s) => (
+                <li key={s.id} style={{
+                  // A firmer tint and no blur: 44 blurred tiles is a lot for a phone to scroll.
+                  padding: "12px 14px", borderRadius: 14, background: s.id === mine ? "rgba(46,107,64,0.6)" : "rgba(9,26,16,0.62)",
+                  border: `1.5px solid ${s.id === mine ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.45)"}`,
+                }}>
+                  <p style={{ margin: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>{s.short}</p>
+                  <p style={{ margin: "3px 0 0", fontSize: 12.5, color: SAGE }}>{s.id === mine ? "You · " : ""}{s.leaf.kind === "famous" ? s.leaf.who : s.when}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      <p style={{ margin: "14px 0 0", fontSize: 14.5, lineHeight: 1.5, color: "rgba(240,237,230,0.7)" }}>
+        Many of the feast-day saints&rsquo; lives are in the <Link href="/saints-course" style={{ color: WARM, fontWeight: 600 }}>Saints of the Church</Link> course.
+      </p>
+    </section>
+  );
+}
+
+function Result({ r, answers, friend, shared, onRetake, onMore }: { r: QuizResult; answers: number[] | null; friend: QuizResult | null; shared: boolean; onRetake: () => void; onMore?: () => void }) {
+  const img = useCardImage(r);
+  const [msg, flash] = useFlash();
+  const s = saintById(r.top[0])!;
+  const why = useMemo(() => whyLines(answers, r.top), [answers, r]);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 30 }}>
+      <div>
+        {shared && (
+          <div style={{ marginBottom: 18 }}>
+            <p style={{ ...eyebrow, marginBottom: 6 }}>Someone shared their saint</p>
+            <button type="button" onClick={onRetake} style={primaryBtn}>Which saint are you? Take the quiz<CtaArrow /></button>
+          </div>
+        )}
+        {/* The card is a picture made to post; on a phone its words are small, so the same
+            answer is here as real text first. */}
+        <div style={{ marginBottom: 18 }}>
+          <p style={{ ...eyebrow, marginBottom: 6 }}>{shared ? "Their saint" : "You are"}</p>
+          <h1 style={{ margin: 0, fontSize: 36, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.02em", textWrap: "balance" as React.CSSProperties["textWrap"] }}>{s.name}</h1>
+          <p style={{ margin: "10px 0 0", fontSize: 17, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>{s.desc}</p>
+          <WhyLine text={why[s.id]} size={16} />
+          <ReadLife id={s.id} />
+          {/* Going further (owner, 2026-12-17: "answer 12 more for further clarity"). */}
+          {onMore && (
+            <button type="button" onClick={onMore} style={{ ...ghostBtn, marginTop: 16 }}>Answer {NX} more for further clarity<CtaArrow /></button>
+          )}
+          {!shared && answers && answers.length > N && (
+            <p style={{ margin: "12px 0 0", fontSize: 14, color: SAGE }}>With the {NX} further questions.</p>
+          )}
+        </div>
+        <div style={{ aspectRatio: "5 / 3", borderRadius: 14, overflow: "hidden", background: "#1B4A31", border: "1px solid rgba(168,197,160,0.25)" }}>
+          {img && img !== "failed" ? (
+            <img src={img.url} alt={`I am ${s.name}. ${s.desc}`} style={{ display: "block", width: "100%", height: "100%" }} />
+          ) : img === "failed" ? (
+            <div style={{ padding: 24 }}>
+              <p style={{ margin: 0, fontSize: 14, color: SAGE }}>I am</p>
+              <p style={{ margin: "4px 0 8px", fontSize: 30, fontWeight: 700 }}>{s.name}</p>
+              <p style={{ margin: 0, fontSize: 16, color: "#CFE0CB" }}>{s.desc}</p>
+            </div>
+          ) : (
+            <div style={{ height: "100%", display: "grid", placeItems: "center", color: SAGE, fontSize: 15 }}>Drawing your card&hellip;</div>
+          )}
+        </div>
+        <div style={{ marginTop: 18 }}><ShareBar r={r} img={img} flash={flash} /></div>
+        <p aria-live="polite" style={{ margin: "10px 0 0", minHeight: 20, fontSize: 14, color: GOOD, fontWeight: 600 }}>{msg ?? ""}</p>
+      </div>
+
+      <TraitBars r={r} />
+
+      <section aria-label="Also close to">
+        <p style={eyebrow}>Also close to</p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {r.top.slice(1).map((id) => <SaintLine key={id} id={id} why={why[id]} />)}
+        </div>
+      </section>
+
+      <JoinPhoebe />
+
+      <Compare r={r} friend={friend} flash={flash} />
+
+      <AllSaints mine={r.top[0]} />
+      {/* THE SAINTS COURSE, as Learn offers it on the home (owner, 2026-12-17: "on the
+          Saint quiz page, there should be at the bottom or somewhere a hero like it
+          shows up on the home screen of Learn About the Saints"). */}
+      <SaintsCourseInviteCard />
+
+      {!shared && (
+        <button type="button" onClick={onRetake} style={ghostBtn}>Take the quiz again</button>
+      )}
+    </div>
+  );
+}
+
+// ── the page ─────────────────────────────────────────────────────────────────
+export default function SaintQuizPage() {
+  const [, setLocation] = useLocation();
+  const [, params] = useRoute<{ code: string }>(`${RESULT_PATH}/r/:code`);
+  const search = useSearch();
+  const sharedResult = useMemo(() => parseResultCode(params?.code), [params?.code]);
+  const friendCode = useMemo(() => new URLSearchParams(search).get("with"), [search]);
+  const [friend] = useState<QuizResult | null>(() => parseResultCode(friendCode));
+
+  const [own, setOwn] = useState<Stored | null>(() => loadStored());
+  // Their kept answers, scored again: used only while they still lead to the people
+  // kept with them (answers kept from before the questions changed no longer fit).
+  // A result kept when results held fewer runners-up comes back with all seven.
+  // Kept answers are the quiz's, or the quiz's and the twelve that go further.
+  const ownRescored = useMemo(() => {
+    if (!own || (own.answers.length !== N && own.answers.length !== N + NX)) return null;
+    const was = parseResultCode(own.code);
+    const now = scoreAnswers(own.answers);
+    return was && was.top.every((id, i) => now.top[i] === id) ? now : null;
+  }, [own]);
+  const ownResult = useMemo(() => ownRescored ?? parseResultCode(own?.code), [own, ownRescored]);
+  // The answers behind their own result, for the "answers that led here" lines.
+  const ownAnswers = ownRescored ? own!.answers : null;
+  const [view, setView] = useState<View>(() => (sharedResult ? "result" : "intro"));
+  const [answers, setAnswers] = useState<number[]>([]);
+  const [draft, setDraft] = useState<number[] | null>(null);
+
+  // A half-finished run is kept on the device for half a day.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw) as { answers: number[]; at: number; sig?: string };
+      const fits = d.sig === QUIZ_SIG && Array.isArray(d.answers)
+        && d.answers.every((a, i) => Number.isInteger(a) && a >= 0 && a < (QUESTIONS[i]?.a.length ?? 0));
+      if (fits && d.answers.length > 0 && d.answers.length < N && Date.now() - d.at < 12 * 3600 * 1000) setDraft(d.answers);
+      else window.localStorage.removeItem(DRAFT_KEY);
+    } catch { /* no draft */ }
+  }, []);
+
+  useEffect(() => {
+    const prev = document.title;
+    const shown = view === "result" ? (sharedResult ?? ownResult) : null;
+    document.title = shown ? `I'm ${saintById(shown.top[0])!.name} · Phoebe` : "Which Episcopal saint are you? · Phoebe";
+    return () => { document.title = prev; };
+  }, [view, sharedResult, ownResult]);
+
+  const shown: QuizResult | null = view === "result" ? (sharedResult ?? ownResult) : null;
+  // The result route lost its result (back button to /saint-quiz with nothing stored): start over, not blank.
+  useEffect(() => { if (view === "result" && !shown) setView("intro"); }, [view, shown]);
+
+  const [pos, setPos] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [order, setOrder] = useState<number[][]>(() => shuffledOrders());
+  // Going further: the twelve more, answered on their own count (1 of 12, not 27 of 38).
+  const [extra, setExtra] = useState(false);
+  const qs = extra ? EXTRA_QUESTIONS : QUESTIONS;
+  const total = qs.length;
+  // One leaf photo for the whole visit, as the app's other pages take theirs.
+  const leaf = useMemo(() => (LEAF_PHOTOS.length ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
+  const posRef = useRef(0);
+  posRef.current = pos;
+
+  const start = (from?: number[]) => {
+    setExtra(false);
+    setOrder(shuffledOrders());
+    setAnswers(from ?? []);
+    setPos(Math.min(from?.length ?? 0, N - 1));
+    setSelected(null);
+    setView("quiz");
+    if (params?.code) setLocation(RESULT_PATH, { replace: true });
+    window.scrollTo?.(0, 0);
+  };
+
+  /** The twelve more, after their own result. Nothing is kept until all twelve are in. */
+  const startMore = () => {
+    setExtra(true);
+    setOrder(shuffledOrders(EXTRA_QUESTIONS));
+    setAnswers([]);
+    setPos(0);
+    setSelected(null);
+    setView("quiz");
+    window.scrollTo?.(0, 0);
+  };
+
+  // Answer the question in front of them; a beat later, on to the next. Back keeps what they chose.
+  const answer = useCallback((ai: number) => {
+    const qi = pos;
+    setSelected(ai);
+    setAnswers((prev) => {
+      const next = prev.slice();
+      next[qi] = ai;
+      if (!extra) {
+        try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ answers: next, at: Date.now(), sig: QUIZ_SIG })); } catch { /* ignore */ }
+      }
+      return next;
+    });
+    window.setTimeout(() => {
+      setSelected(null);
+      if (posRef.current !== qi) return;  // they went back in the meantime
+      if (qi + 1 >= total) { setView("calc"); return; }
+      setPos(qi + 1);
+      if (!extra && isCheckpoint(qi + 1)) setView("checkpoint");
+    }, 220);
+  }, [pos, extra, total]);
+
+  const back = useCallback(() => {
+    setSelected(null);
+    // From a check-in, back is the question just answered.
+    if (view === "checkpoint") { setPos(Math.max(0, pos - 1)); setView("quiz"); return; }
+    if (pos > 0) { setPos(pos - 1); return; }
+    // Back from the first of the twelve: their result, as it was.
+    if (extra) { setExtra(false); setView("result"); return; }
+    setView("intro");
+  }, [pos, view, extra]);
+
+  const keepGoing = useCallback(() => { setView("quiz"); window.scrollTo?.(0, 0); }, []);
+
+  // Keys 1–4 answer (in the order shown), the left arrow goes back; at a check-in, Enter or the right arrow goes on.
+  useEffect(() => {
+    if (view !== "quiz" && view !== "checkpoint") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowLeft") { back(); return; }
+      if (view === "checkpoint") {
+        if (e.key === "ArrowRight" || (e.key === "Enter" && !(e.target instanceof HTMLButtonElement))) keepGoing();
+        return;
+      }
+      const shown = order[pos] ?? [];
+      if (!/^[0-9]$/.test(e.key)) return;
+      // 1–9 pick the answer with that number; 0 picks the tenth, where there is one.
+      const n = e.key === "0" ? 10 : Number(e.key);
+      if (n <= shown.length) answer(shown[n - 1]!);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, answer, back, keepGoing, order, pos]);
+
+  const soFar = useMemo(() => (view === "checkpoint" ? scoreSoFar(answers.slice(0, pos)) : null), [view, answers, pos]);
+
+  const finish = useCallback(() => {
+    if (extra) {
+      // The quiz's answers, then the twelve: scored together for the sharper result.
+      const more = answers.length >= NX && answers.slice(0, NX).every((x) => typeof x === "number") ? answers.slice(0, NX) : null;
+      setExtra(false);
+      if (!more || !ownAnswers || ownAnswers.length !== N) { setView("result"); return; }
+      const fuller = [...ownAnswers, ...more];
+      const r = scoreAnswers(fuller);
+      const stored: Stored = { code: resultCode(r), answers: fuller, at: Date.now() };
+      saveStored(stored);
+      setOwn(stored);
+      setView("result");
+      window.scrollTo?.(0, 0);
+      return;
+    }
+    const full = answers.length >= N && answers.slice(0, N).every((x) => typeof x === "number") ? answers.slice(0, N) : null;
+    if (!full) { setView("intro"); return; }
+    const r = scoreAnswers(full);
+    const stored: Stored = { code: resultCode(r), answers: full, at: Date.now() };
+    saveStored(stored);
+    try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    setOwn(stored);
+    setDraft(null);
+    setView("result");
+    window.scrollTo?.(0, 0);
+  }, [answers, extra, ownAnswers]);
+
+  const wide = view === "result";
+  const asking = view === "quiz" || view === "checkpoint";
+  return (
+    <Layout bgPhoto={leaf}>
+      <style>{FADE_CSS}</style>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", color: WARM, fontFamily: FONT, maxWidth: wide ? 720 : 560, width: "100%", margin: "0 auto" }}>
+        {/* Under the app's own header: back, how far along, and the count. */}
+        {asking && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, paddingTop: 6 }}>
+            <button type="button" aria-label={pos > 0 || view === "checkpoint" ? "Back to the previous question" : extra ? "Back to your result" : "Back"}
+              onClick={back}
+              style={{ ...FROST_BLUR, width: 38, height: 38, flexShrink: 0, borderRadius: 999, background: "rgba(9,26,16,0.4)", border: "1px solid rgba(200,212,192,0.2)", color: WARM, fontSize: 18, cursor: "pointer", lineHeight: 1 }}>&#8592;</button>
+            <div style={{ flex: 1, height: 12, borderRadius: 999, background: "rgba(240,237,230,0.16)", overflow: "hidden" }}>
+              <div style={{ height: "100%", borderRadius: 999, background: GOOD, width: `${(pos / total) * 100}%`, transition: "width 300ms ease" }} />
+            </div>
+            <span style={{ fontSize: 14, color: WARM, fontWeight: 600, fontVariantNumeric: "tabular-nums", minWidth: 44, textAlign: "right" }}>{view === "checkpoint" ? pos : pos + 1} / {total}</span>
+          </div>
+        )}
+
+      <div style={{
+        flex: 1, display: "flex", flexDirection: "column", padding: asking ? "22px 0 28px" : "8px 0 28px",
+      }}>
+        {view === "intro" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+            {friend && (
+              <p style={{ margin: 0, padding: "12px 14px", borderRadius: 14, background: "rgba(46,107,64,0.28)", border: "1.5px solid rgba(110,180,130,0.4)", fontSize: 15.5, lineHeight: 1.45 }}>
+                A friend is {saintById(friend.top[0])!.name}. Take the quiz to see how close you are.
+              </p>
+            )}
+            <div>
+              <p style={eyebrow}>Saints of the feast calendar and witnesses of our time</p>
+              <h1 style={{ margin: 0, fontSize: 38, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.02em", textWrap: "balance" as React.CSSProperties["textWrap"] }}>Which Episcopal saint are you?</h1>
+            </div>
+            <PhoebeSays size="large">Answer {N} questions about how you&rsquo;re wired, and I&rsquo;ll find which of {SAINTS.length} Anglican saints, witnesses and famous Episcopalians is closest to you. You&rsquo;ll get your closest and seven close behind. Tell me how you actually are, not how you think you ought to be.</PhoebeSays>
+            <p style={{ margin: 0, fontSize: 14.5, color: SAGE }}>About six minutes. Free, and no sign-up.</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {draft && (
+                <button type="button" style={primaryBtn} onClick={() => start(draft)}>Continue where you left off ({draft.length} / {N})<CtaArrow /></button>
+              )}
+              <button type="button" style={draft ? ghostBtn : primaryBtn} onClick={() => { try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } start(); }}>
+                {draft ? "Start over" : "Take the quiz"}{!draft && <CtaArrow />}
+              </button>
+              {ownResult && (
+                <button type="button" style={ghostBtn} onClick={() => setView("result")}>
+                  Your last result: {saintById(ownResult.top[0])!.short}
+                </button>
+              )}
+            </div>
+            <AllSaints mine={ownResult?.top[0] ?? null} />
+            <SaintsCourseInviteCard />
+            <JoinPhoebe />
+          </div>
+        )}
+
+        {view === "quiz" && (
+          <div key={pos}>
+            <div className="sq-in">
+              <p style={eyebrow}>{extra ? `Going further · ${pos + 1} of ${total}` : `Question ${pos + 1} of ${total}`}</p>
+              <PhoebeSays>{qs[pos]!.q}</PhoebeSays>
+            </div>
+            <div role="group" aria-label="Answers" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {(order[pos] ?? qs[pos]!.a.map((_, i) => i)).map((ai, di) => (
+                <div key={ai} className="sq-in" style={fadeAt(120 + di * 50)}>
+                  <Tile keyHint={di + 1} selected={selected === ai || (selected === null && answers[pos] === ai)} onClick={() => answer(ai)}>{qs[pos]!.a[ai]!.text}</Tile>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {view === "checkpoint" && soFar && <Checkpoint answered={pos} r={soFar} onContinue={keepGoing} />}
+
+        {view === "calc" && <Calculating onDone={finish} />}
+
+        {view === "result" && shown && (
+          <Result
+            r={shown}
+            answers={sharedResult ? null : ownAnswers}
+            friend={friend}
+            shared={!!sharedResult}
+            onRetake={() => start()}
+            onMore={!sharedResult && ownAnswers?.length === N ? startMore : undefined}
+          />
+        )}
+      </div>
+      </div>
+    </Layout>
+  );
+}

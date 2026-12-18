@@ -491,6 +491,8 @@ const AdminToolsPage = lazy(() => import("./pages/admin-tools"));
 const AdminStudyWeekPage = lazy(() => import("./pages/admin-study-week"));
 const StudyReadPage = lazy(() => import("./pages/study-read"));
 const StudyQuizPage = lazy(() => import("./pages/study-quiz"));
+const SaintQuizPage = lazy(() => import("./pages/saint-quiz"));
+const SaintQuizCardPage = lazy(() => import("./pages/saint-quiz-card"));
 const SaintsCoursePage = lazy(() => import("./pages/saints-course"));
 const AdminArtLibraryPage = lazy(() => import("./pages/admin-art-library"));
 const AdminVisioCalendarPage = lazy(() => import("./pages/admin-visio-calendar"));
@@ -1121,6 +1123,13 @@ const GUEST_ALLOWED_PREFIX = [
    */
   "/study-week", "/study-read", "/study-quiz", "/saints-course",
   /**
+   * WHICH EPISCOPAL SAINT ARE YOU? (owner, 2026-12-17: "have it be something
+   * where people can take without signing up if they just go to that page").
+   * The quiz, and a shared result (/saint-quiz/r/:code, which this prefix also
+   * covers) — a link someone was HANDED must open for anyone.
+   */
+  "/saint-quiz",
+  /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
    * pilot groups get bounced").
    *
@@ -1425,6 +1434,9 @@ function Router() {
       <Route path="/study-week" component={AdminStudyWeekPage} />
       <Route path="/study-read" component={StudyReadPage} />
       <Route path="/study-quiz" component={StudyQuizPage} />
+      <Route path="/saint-quiz" component={SaintQuizPage} />
+      <Route path="/saint-quiz/r/:code" component={SaintQuizPage} />
+      <Route path="/saint-quiz/card/:code" component={SaintQuizCardPage} />
       <Route path="/saints-course" component={SaintsCoursePage} />
       <Route path="/admin/art-library" component={AdminArtLibraryPage} />
       <Route path="/admin/audio-library" component={AdminAudioLibraryPage} />
