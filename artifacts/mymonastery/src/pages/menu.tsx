@@ -160,6 +160,12 @@ export default function MenuPage() {
   // 2026-09-19). No season count here: the show page counts them from the
   // feed, and a number written down would quietly go stale.
   learn.items.push({ emoji: "\u{1F49A}", label: "The Way of Love", sub: "Bishop Michael Curry", onClick: () => go("/cac-show/way-of-love-curry") });
+  // SAINT QUIZ, AHEAD OF SUNDAY AND LEARN (owner, 2026-12-18: "Saint Quiz caps
+  // … on the menu … up it under the divideer") — it led the slide-out's block,
+  // so it leads here too, and "Quiz" is capitalised. Two menus, one list.
+  groups.push({
+    items: [{ emoji: "✨", label: t("menu.saint_quiz", { defaultValue: "Saint Quiz" }), sub: "Which Episcopal saint are you?", onClick: () => go("/saint-quiz") }],
+  });
   groups.push(thisSunday);
   groups.push(learn);
 

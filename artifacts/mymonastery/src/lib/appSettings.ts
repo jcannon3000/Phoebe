@@ -17,14 +17,42 @@ export type AppSettings = { andrewsPublic: boolean; livingChurchPublic: boolean;
 const DEFAULTS: AppSettings = { andrewsPublic: false, livingChurchPublic: false, quizGroupsPublic: false };
 export const APP_SETTINGS_KEY = ["/api/app-settings"] as const;
 
+/**
+ * THE LAST ANSWER, KEPT ON THE DEVICE (owner, 2026-12-18: "Some of the
+ * scripture studies and the more disapeared again").
+ *
+ * Every switch here defaults to OFF, and a gated-off thing is simply absent
+ * from its list — so while this query is in flight, and for as long as it
+ * fails, the Yale and Living Church cards are missing from This Sunday and
+ * from the Reflections ticker. On a phone that is a card that was there
+ * yesterday and is gone today, with nothing to say why. The last answer the
+ * server gave stands in until a new one arrives: a switch the owner flips is
+ * at most one load behind, which is the right trade against a card that
+ * vanishes.
+ */
+const STORE_KEY = "phoebe:app-settings:v1";
+
+function storedSettings(): AppSettings | null {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Partial<AppSettings> | null;
+    return v && typeof v === "object" ? { ...DEFAULTS, ...v } : null;
+  } catch { return null; }
+}
+
 export function useAppSettings(): AppSettings {
   const q = useQuery<AppSettings>({
     queryKey: APP_SETTINGS_KEY,
-    queryFn: async () => ({ ...DEFAULTS, ...((await apiRequest("GET", "/api/app-settings")) as Partial<AppSettings> | null ?? {}) }),
+    queryFn: async () => {
+      const got = { ...DEFAULTS, ...((await apiRequest("GET", "/api/app-settings")) as Partial<AppSettings> | null ?? {}) };
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(got)); } catch { /* private mode */ }
+      return got;
+    },
     staleTime: 5 * 60_000,
     retry: 1,
   });
-  return q.data ?? DEFAULTS;
+  return q.data ?? storedSettings() ?? DEFAULTS;
 }
 
 /** Is Andrew's Version on offer to THIS person — a super admin always, and

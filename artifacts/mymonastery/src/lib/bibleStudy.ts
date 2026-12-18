@@ -91,8 +91,43 @@ export function bibleStudyQuery(sundayDate?: string | null) {
   };
 }
 
+/**
+ * AND THE LAST ONE READ, KEPT ON THE DEVICE (owner, 2026-12-18: "Some of the
+ * scripture studies and the more disapeared again").
+ *
+ * The three "Scripture: …" cards exist only while this answer does: no study,
+ * no cards, and the section quietly shrinks to one row. A failed fetch — a
+ * phone on a thin connection, a deploy swapping underneath — therefore takes
+ * the week's study off the page with nothing to say why. Keyed by Sunday, so
+ * a stale copy can never be shown for the wrong week.
+ */
+const STORE_KEY = (date: string) => `phoebe:bible-study:${date}:v2`;
+
+function storedStudy(date: string): BibleStudy | null {
+  try {
+    const raw = localStorage.getItem(STORE_KEY(date));
+    return raw ? (JSON.parse(raw) as BibleStudy) : null;
+  } catch { return null; }
+}
+
 export function useBibleStudy(sundayDate?: string | null) {
-  return useQuery<BibleStudy | null>(bibleStudyQuery(sundayDate));
+  const date = sundayDate || nextSundayYmdNY();
+  const q = useQuery<BibleStudy | null>({
+    ...bibleStudyQuery(date),
+    queryFn: async () => {
+      const got = ((await apiRequest("GET", `/api/bible-study/sunday?date=${date}`)) as BibleStudy | null) ?? null;
+      // A 200 with no parts is an answer ("no study this week") and is left
+      // to stand; only a real study is kept.
+      if ((got?.parts?.length ?? 0) > 0) {
+        try { localStorage.setItem(STORE_KEY(date), JSON.stringify(got)); } catch { /* private mode */ }
+      }
+      return got;
+    },
+    // Shown while the answer is in flight AND while it has failed — which is
+    // the whole point: the cards stay put instead of blinking out.
+    placeholderData: () => storedStudy(date) ?? undefined,
+  });
+  return q;
 }
 
 /** Has a study actually been published for that Sunday? `parts` is the tell. */
