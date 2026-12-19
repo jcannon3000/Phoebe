@@ -1,0 +1,228 @@
+{
+  "note": "What recorded quizzes picked, by question and answer wording. scripts/saint-quiz-tune.mts weighs its simulated takers by these. Refresh from /admin/saint-quiz.",
+  "takes": 28,
+  "through": "2026-12-19T16:22:00Z",
+  "questions": {
+    "Which of these is your favorite feast?": {
+      "Christmas": 4,
+      "Easter, from the Great Vigil on": 8,
+      "Pentecost": 2,
+      "All Saints": 5,
+      "Epiphany": 3,
+      "Christ the King": 1,
+      "the Annunciation": 1,
+      "the Transfiguration": 0,
+      "our parish’s own saint’s day": 1,
+      "honestly, I don’t have one": 3
+    },
+    "Where do you feel closest to God?": {
+      "outdoors, on a long walk in nature": 10,
+      "at the altar rail": 8,
+      "at a bedside, with someone who’s ill": 2,
+      "deep in a hard book": 0,
+      "in the middle of the music": 4,
+      "among the poor, where Jesus said he’d be": 0,
+      "around a crowded table with friends": 4
+    },
+    "What most closely describes your prayer life?": {
+      "with set prayers, morning and evening": 8,
+      "as I go about my day; the work is the prayer": 7,
+      "with Scripture, read slowly": 1,
+      "in long stretches of silence": 2,
+      "out loud, in my own words": 2,
+      "for other people, by name": 2,
+      "mostly when I’m in trouble": 0,
+      "through music: singing, or just listening": 3,
+      "on long walks, noticing everything": 1,
+      "honestly, not much right now": 2
+    },
+    "Which kind of prayer would you most like to go deeper in?": {
+      "the Daily Office from the prayer book": 1,
+      "centering prayer: twenty minutes of silence": 11,
+      "lectio divina: one short passage, four times": 2,
+      "praying with icons": 1,
+      "prayer beads, one bead at a time": 4,
+      "the examen: looking back over the day": 3,
+      "a prayer walk around the neighborhood": 2,
+      "a prayer journal": 1,
+      "the Jesus Prayer, said over and over": 1,
+      "fasting one day a week": 2
+    },
+    "How do you most like to pray with other people?": {
+      "Compline by candlelight": 3,
+      "a full Sunday Eucharist": 15,
+      "Taizé chants, sung over and over": 4,
+      "an all-night vigil before a hard day": 0,
+      "a healing service, with hands laid on": 2,
+      "a prayer group in someone’s living room": 4,
+      "praying in the street at a march": 0
+    },
+    "Which author are you most likely to read?": {
+      "C. S. Lewis": 9,
+      "Brené Brown": 4,
+      "Martin Luther King Jr.": 2,
+      "Katherine Sonderegger": 1,
+      "Evelyn Underhill": 1,
+      "Thomas Merton": 4,
+      "Maya Angelou": 4,
+      "John Steinbeck": 1,
+      "bell hooks": 2,
+      "none of these": 0
+    },
+    "Which New Testament figure do you most resonate with?": {
+      "Mary, the mother of Jesus, who said yes": 4,
+      "Mary Magdalene, first to see him risen": 3,
+      "Martha, busy making everyone welcome": 4,
+      "Mary of Bethany, sitting at his feet": 3,
+      "Phoebe, the deacon who carried Paul’s letter to Rome": 3,
+      "the woman at the well, who told her whole town": 2,
+      "Peter, quick to speak and quick to come back": 4,
+      "Paul, writing letters to the churches he loved": 1,
+      "Thomas, who needed to see for himself": 4,
+      "John the Baptist, calling everyone to turn around": 0
+    },
+    "Which Old Testament figure do you most resonate with?": {
+      "Ruth, who went with Naomi to a new people": 3,
+      "Moses, leading a people out of slavery": 2,
+      "Miriam, leading the song on the far shore": 0,
+      "Deborah, judging Israel under her palm tree": 1,
+      "Esther, risking everything to speak up": 4,
+      "Hannah, praying so hard the priest thought she was drunk": 0,
+      "David, writing psalms through every rise and fall": 5,
+      "Elijah, hearing God in the sound of sheer silence": 5,
+      "Sarah, who laughed at a promise that came true": 6,
+      "Solomon, who asked for wisdom before anything else": 2
+    },
+    "Which line would you want prayed over you?": {
+      "“Grant us courage to follow where the truth leads.”": 11,
+      "“Give us hearts to serve the least of these.”": 3,
+      "“Teach us to build what is lasting.”": 2,
+      "“Give us words that make your truth plain.”": 5,
+      "“Make us one, as you are one.”": 5,
+      "“Let justice roll down like waters.”": 1,
+      "“In returning and rest we shall be saved.”": 1
+    },
+    "Holiness looks most like…": {
+      "showing up, again and again": 8,
+      "telling the truth when it costs": 1,
+      "beauty: music, words, light": 5,
+      "getting things done for the neighbors": 2,
+      "a mind given wholly to God": 8,
+      "joy that won’t be put out": 3,
+      "forgiving the unforgivable": 1
+    },
+    "Which room in the church is yours?": {
+      "the choir loft": 4,
+      "the vestry, where decisions are made": 2,
+      "the chapel at six in the morning": 12,
+      "the parish hall, where the casseroles are": 2,
+      "the library, with the old commentaries": 1,
+      "the pulpit": 3,
+      "the food pantry in the basement": 4
+    },
+    "Someone knocks on the church door as you’re locking up. You…": {
+      "put the kettle on and listen": 7,
+      "find out what they need and who can get it done": 15,
+      "help tonight, then ask why no one else did": 0,
+      "walk them across town to someone who’ll take them in": 0,
+      "pray with them right there on the step": 1,
+      "hear their story; it might change how I see things": 5,
+      "call the rector and the city council": 0
+    },
+    "In a small group at church, you’re usually the one who…": {
+      "gets the conversation going": 5,
+      "makes sure the quiet ones get a turn": 3,
+      "asks the question that goes deeper": 7,
+      "keeps us on track and on time": 2,
+      "gets everyone laughing": 6,
+      "says the honest thing everyone’s thinking": 3,
+      "remembers birthdays and brings the food": 1,
+      "listens, then prays for each of them afterward": 1
+    },
+    "When you help someone, what do you most like to give?": {
+      "something practical: a meal, a ride, a fixed sink": 6,
+      "time: sitting with them as long as it takes": 6,
+      "a voice: making the calls they can’t make": 0,
+      "know-how: showing them how to do it themselves": 2,
+      "prayer: holding them before God by name": 6,
+      "the right word at the right moment": 5,
+      "company, somewhere dangerous": 0,
+      "introductions to the people who can help": 3,
+      "something beautiful: a song, a card, flowers": 0,
+      "a check, written quietly": 0
+    },
+    "You get one sermon, and the whole country is listening. You preach…": {
+      "that love is the way": 10,
+      "mercy for those who are afraid": 1,
+      "the old story, in plain words": 3,
+      "nothing; I’d rather work out of sight": 1,
+      "repentance: we have wronged our neighbors": 2,
+      "that God is near in the silence": 6,
+      "that we belong to each other": 5
+    },
+    "You’re made archbishop tomorrow. Your first act:": {
+      "write a careful letter to the whole church": 3,
+      "go and stand with the people who are suffering": 6,
+      "fix the structures so the church can do its work": 2,
+      "go on the road, to every diocese": 4,
+      "rewrite the prayer book in plain English": 1,
+      "open every door that’s been shut": 2,
+      "go on retreat for a month and pray": 10
+    },
+    "When you meet someone very different from you, you…": {
+      "get curious and ask a hundred questions": 4,
+      "look for what we have in common": 7,
+      "invite them over for dinner": 3,
+      "mostly listen": 10,
+      "ask what life is like for them, and what’s unfair about it": 3,
+      "find something we can work on together": 1,
+      "tell them honestly where I stand": 0,
+      "share a book, a song or a poem I love": 0
+    },
+    "You inherit a little money. You give it to…": {
+      "a hospital, or a house for the sick": 2,
+      "a school": 2,
+      "a house of prayer and work": 7,
+      "a workers’ cause or a union hall": 4,
+      "the cathedral choir": 0,
+      "a refugee family starting over": 7,
+      "someone brave who’s about to lose everything": 6
+    },
+    "Your country goes to war, and your church blesses it. You…": {
+      "say no out loud and bear what follows": 4,
+      "work for peace between the nations": 6,
+      "tend the wounded": 0,
+      "keep the church doors open and the prayers going": 11,
+      "tell the stories of the people it falls on": 7,
+      "keep the country steady through it": 0,
+      "write the case against it, point by point": 0
+    },
+    "Someone powerful asks you to quiet your conscience “for the peace of the church.” You…": {
+      "hold the line, and resign if I must": 2,
+      "look for a third way everyone can live with": 4,
+      "give on the form, never on the substance": 3,
+      "leave and start something new": 3,
+      "pray about it a long while before I answer": 11,
+      "say it in a story, so it can be heard": 1,
+      "stay and care for the people caught in the middle": 4
+    },
+    "Which sounds most like heaven?": {
+      "a house of sisters or brothers: bells, work, silence": 2,
+      "a huge committee that finally agrees": 0,
+      "a neighborhood where nobody is lonely": 10,
+      "a long library with a fire going": 1,
+      "a great choir, singing at full voice": 4,
+      "every wrong put right": 7,
+      "every church around one table at last": 4
+    },
+    "A door is shut to you because of who you are. You…": {
+      "make the argument no one can answer": 1,
+      "build something new beside it": 9,
+      "walk through anyway and wait to be asked to leave": 6,
+      "outwork everyone until they can’t say no": 1,
+      "pray, and wait it out": 7,
+      "find a friend on the inside": 3,
+      "tell the world about it, loudly": 1
+    }
+  }
+}

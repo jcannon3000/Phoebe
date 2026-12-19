@@ -198,7 +198,12 @@ export function shareText(r: QuizResult): string {
 
 // ── Storage: the last result stays on the device, so reopening shows it ──────
 const KEY = "phoebe:saint-quiz:v1";
-export interface Stored { code: string; answers: number[]; at: number }
+export interface Stored {
+  code: string; answers: number[]; at: number;
+  /** The question set the answers were given to. Answers are kept by position, so they mean
+   *  nothing against another set. Missing on results kept before Dec 19, 2026. */
+  sig?: string;
+}
 export function loadStored(): Stored | null {
   try {
     const raw = typeof window !== "undefined" ? window.localStorage.getItem(KEY) : null;

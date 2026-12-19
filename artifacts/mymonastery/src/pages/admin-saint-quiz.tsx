@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { QUESTIONS, SAINTS, TRAITS, TRAIT_WORD, type TraitKey } from "@/lib/saintQuiz/data";
 import { QUIZ_SIG } from "@/lib/saintQuiz/engine";
+import { PAST_SETS } from "@/lib/saintQuiz/pastSets";
 import { drawQuizMightBe } from "@/lib/saintQuiz/card";
 
 const WARM = "#F0EDE6";
@@ -303,7 +304,7 @@ export default function AdminSaintQuizPage() {
                 </div>
               )}
               <p style={note}>
-                {data.setTakes} quizzes with {current ? "today’s questions" : "an older set of questions, shown by number"}. An answer almost no one picks is doing no work.
+                {data.setTakes} quizzes with {current ? "today’s questions" : PAST_SETS[data.sig] ? "an older set of questions, as they were asked" : "an older set of questions, shown by number"}. An answer almost no one picks is doing no work.
               </p>
               {current
                 ? QUESTIONS.map((q, qi) => (
@@ -315,14 +316,25 @@ export default function AdminSaintQuizPage() {
                     })}
                   </div>
                 ))
-                : Array.from(new Set(data.answers.map((r) => r.q))).map((qi) => (
-                  <div key={qi} style={{ padding: "12px 0", borderTop: qi ? "1px solid rgba(240,237,230,0.08)" : "none" }}>
-                    <p style={{ margin: "0 0 6px", fontSize: 15.5, fontWeight: 700 }}>Question {qi + 1}</p>
-                    {data.answers.filter((r) => r.q === qi).map((r) => (
-                      <BarRow key={r.a} label={`Answer ${r.a + 1}`} n={r.n} of={data.setTakes} />
-                    ))}
-                  </div>
-                ))}
+                : PAST_SETS[data.sig]
+                  // An older set whose wording was kept (lib/saintQuiz/pastSets.ts): read as it was asked.
+                  ? PAST_SETS[data.sig]!.map((q, qi) => (
+                    <div key={qi} style={{ padding: "12px 0", borderTop: qi ? "1px solid rgba(240,237,230,0.08)" : "none" }}>
+                      <p style={{ margin: "0 0 6px", fontSize: 15.5, fontWeight: 700, lineHeight: 1.35 }}>{qi + 1}. {q.q}</p>
+                      {q.a.map((text, ai) => {
+                        const n = counts.get(`${qi}:${ai}`) ?? 0;
+                        return <BarRow key={ai} label={text} n={n} of={data.setTakes} full={answerFull(qi, q.a.length)} muted={pct(n, data.setTakes) < 3} />;
+                      })}
+                    </div>
+                  ))
+                  : Array.from(new Set(data.answers.map((r) => r.q))).map((qi) => (
+                    <div key={qi} style={{ padding: "12px 0", borderTop: qi ? "1px solid rgba(240,237,230,0.08)" : "none" }}>
+                      <p style={{ margin: "0 0 6px", fontSize: 15.5, fontWeight: 700 }}>Question {qi + 1}</p>
+                      {data.answers.filter((r) => r.q === qi).map((r) => (
+                        <BarRow key={r.a} label={`Answer ${r.a + 1}`} n={r.n} of={data.setTakes} />
+                      ))}
+                    </div>
+                  ))}
             </section>
           </>
         )}

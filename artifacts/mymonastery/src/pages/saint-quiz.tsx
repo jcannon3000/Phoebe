@@ -871,10 +871,11 @@ export default function SaintQuizPage() {
   const [own, setOwn] = useState<Stored | null>(() => loadStored());
   // Their kept answers, scored again: used only while they still lead to the people
   // kept with them (answers kept from before the questions changed no longer fit).
-  // A result kept when results held fewer runners-up comes back with all seven.
-  // Kept answers are the quiz's 26, or 38 from someone who went further while that was offered.
+  // Their own answers are read again only against the questions they answered: after the
+  // questions change (Dec 19, 2026), a kept result shows as it was saved, without the
+  // "answers that led here" lines, which would otherwise quote answers they never gave.
   const ownRescored = useMemo(() => {
-    if (!own || (own.answers.length !== N && own.answers.length !== N_FURTHER)) return null;
+    if (!own || own.sig !== QUIZ_SIG || (own.answers.length !== N && own.answers.length !== N_FURTHER)) return null;
     const was = parseResultCode(own.code);
     const now = scoreAnswers(own.answers);
     return was && was.top.every((id, i) => now.top[i] === id) ? now : null;
@@ -1000,7 +1001,7 @@ export default function SaintQuizPage() {
     const full = answers.length >= N && answers.slice(0, N).every((x) => typeof x === "number") ? answers.slice(0, N) : null;
     if (!full) { setView("intro"); return; }
     const r = scoreAnswers(full);
-    const stored: Stored = { code: resultCode(r), answers: full, at: Date.now() };
+    const stored: Stored = { code: resultCode(r), answers: full, at: Date.now(), sig: QUIZ_SIG };
     saveStored(stored);
     recordTake(full, stored.code, !!friend);
     try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
