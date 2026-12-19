@@ -21,9 +21,35 @@ import { logger } from "../lib/logger";
  *
  *   POST /api/saint-quiz/takes  — anyone, no sign-in; rate-limited per address
  *   GET  /api/admin/saint-quiz  — super admin: the trends, for one question set
+ *   PUT  /api/admin/saint-quiz/preview  — super admin: whose card the plain link shows
  */
 
 const router: IRouter = Router();
+
+/**
+ * THE PLAIN QUIZ LINK'S PREVIEW (owner, 2026-12-19: "for admins allow them to pick
+ * one to be the default when they send it"). withphoebe.app/saint-quiz, sent with no
+ * result in it, previews with the quiz picture (og/saint/quiz.jpg) — or, when an
+ * admin has picked someone, with that person's card (og/saint/<id>.jpg). Kept in
+ * app_settings under its own key (routes/app-settings.ts reads only its own keys);
+ * a value that is no longer one of the 44 reads as no pick. app.ts reads it for
+ * every /saint-quiz page, so it is held a minute, and dropped on every change.
+ */
+const PREVIEW_KEY = "saintQuizPreview";
+let previewCache: { at: number; id: string | null } | null = null;
+export async function readSaintQuizPreview(): Promise<string | null> {
+  if (previewCache && Date.now() - previewCache.at < 60_000) return previewCache.id;
+  let id: string | null = null;
+  try {
+    const r = await pool.query(`SELECT value FROM app_settings WHERE key = $1`, [PREVIEW_KEY]);
+    const v = r.rows[0]?.value as unknown;
+    if (typeof v === "string" && SAINT_QUIZ_OG[v]) id = v;
+  } catch (err) {
+    logger.warn({ err }, "saint quiz preview pick not read; using the quiz picture");
+  }
+  previewCache = { at: Date.now(), id };
+  return id;
+}
 
 const RESULT_RE = /^([a-z]+)(?:\.[a-z]+){2,7}\.([A-Z]{5})(?:\.\d{1,3}){5}$/;
 const SIG_RE = /^-?[a-z0-9]{1,16}$/;
@@ -119,10 +145,41 @@ router.get("/admin/saint-quiz", async (req: Request, res: Response): Promise<voi
       [sig],
     )).rows : [];
     const setTakes = sets.find((s) => s.sig === sig)?.n ?? 0;
-    res.json({ sig, sets, totals, byDay, bySaint, byTrait, answers, setTakes });
+    previewCache = null;
+    const previewId = await readSaintQuizPreview();
+    res.json({ sig, sets, totals, byDay, bySaint, byTrait, answers, setTakes, previewId });
   } catch (err) {
     logger.error({ err }, "saint quiz stats failed");
     res.status(500).json({ error: "stats_failed" });
+  }
+});
+
+// PUT /api/admin/saint-quiz/preview { id: "<person id>" | null } — null = the quiz picture.
+router.put("/admin/saint-quiz/preview", async (req: Request, res: Response): Promise<void> => {
+  const me = uid(req);
+  if (me === null) { res.status(401).json({ error: "Unauthorized" }); return; }
+  if (!(await isSuperAdminUser(me))) { res.status(403).json({ error: "Admin access required" }); return; }
+  const id = (req.body as { id?: unknown } | undefined)?.id;
+  if (id !== null && !(typeof id === "string" && SAINT_QUIZ_OG[id])) {
+    res.status(400).json({ error: "Pick one of the quiz's people, or none." });
+    return;
+  }
+  try {
+    if (id === null) {
+      await pool.query(`DELETE FROM app_settings WHERE key = $1`, [PREVIEW_KEY]);
+    } else {
+      await pool.query(
+        `INSERT INTO app_settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW(), updated_by = EXCLUDED.updated_by`,
+        [PREVIEW_KEY, JSON.stringify(id), me],
+      );
+    }
+    previewCache = null;
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ previewId: await readSaintQuizPreview() });
+  } catch (err) {
+    logger.error({ err }, "saint quiz preview pick not saved");
+    res.status(500).json({ error: "not_saved" });
   }
 });
 

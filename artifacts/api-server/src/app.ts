@@ -8,6 +8,7 @@ import router from "./routes";
 import { bustUserCache } from "./routes/auth";
 import { logger } from "./lib/logger";
 import { SAINT_QUIZ_OG, SAINT_QUIZ_QUESTION_COUNT } from "./lib/saintQuizOg.generated";
+import { readSaintQuizPreview } from "./routes/saint-quiz";
 import { initSentry, captureError } from "./lib/sentry";
 import { buildCsrfMiddleware } from "./lib/csrf";
 import { perUserRateLimit } from "./lib/rate-limit";
@@ -425,7 +426,7 @@ if (fs.existsSync(frontendDist)) {
   app.get("/{*path}", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
 
-    // 0) The saint quiz: no database, a fixed table.
+    // 0) The saint quiz: a fixed table, and one admin pick (held a minute).
     if (req.path === "/saint-quiz" || req.path === "/saint-quiz/") {
       // "Compare with a friend" sends /saint-quiz?with=<their result>: preview it with
       // the friend's own card, so the person it is sent to sees who is asking.
@@ -440,10 +441,17 @@ if (fs.existsSync(frontendDist)) {
         ));
         return;
       }
+      // The plain link: the quiz picture, or the card of the person an admin picked
+      // at /admin/saint-quiz (owner, 2026-12-19: "pick one to be the default when they
+      // send it"). The title stays the question either way.
+      const pickId = await readSaintQuizPreview();
+      const pick = pickId ? SAINT_QUIZ_OG[pickId] : undefined;
       res.type("html").send(renderIndexWithOg(
         "Which Episcopal saint are you?",
         `${SAINT_QUIZ_QUESTION_COUNT} questions, ${Object.keys(SAINT_QUIZ_OG).length} Anglican saints, witnesses and famous Episcopalians. Free, and no sign-up.`,
-        { image: `${SITE}/og/saint/quiz.jpg`, imageAlt: "Which Episcopal saint are you? A quiz from Phoebe Daily Prayer", url: `${SITE}/saint-quiz` },
+        pick
+          ? { image: `${SITE}/og/saint/${pickId}.jpg`, imageAlt: `${pick.name}. Which Episcopal saint are you? A quiz from Phoebe Daily Prayer`, url: `${SITE}/saint-quiz` }
+          : { image: `${SITE}/og/saint/quiz.jpg`, imageAlt: "Which Episcopal saint are you? A quiz from Phoebe Daily Prayer", url: `${SITE}/saint-quiz` },
       ));
       return;
     }

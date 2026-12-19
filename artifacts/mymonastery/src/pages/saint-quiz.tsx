@@ -61,7 +61,7 @@ const N = QUESTIONS.length;
 /** A result kept from when the twelve "go further" questions were offered (2026-12-17/18). */
 const N_FURTHER = ALL_QUESTIONS.length;
 
-type View = "intro" | "quiz" | "checkpoint" | "calc" | "result";
+type View = "intro" | "quiz" | "checkpoint" | "calc" | "reveal" | "result";
 
 /**
  * EVERY FINISHED QUIZ IS RECORDED, anonymously, for the trends (owner, 2026-12-19:
@@ -364,6 +364,25 @@ function SaintLine({ id, you, why }: { id: string; you?: boolean; why?: string }
   );
 }
 
+/**
+ * Share your result: the LINK, never the picture. Messages, WhatsApp and the rest
+ * build their preview card (this person's card, from the server) from a link sent as
+ * a link (owner, 2026-12-18: "we need a social preview and imessage preview when
+ * people share the quiz"). A picture with the link inside its text arrives as a photo
+ * and a line of text, with no preview. The picture itself is Save image.
+ */
+async function shareResultLink(r: QuizResult, flash: (s: string) => void): Promise<void> {
+  const url = resultUrl(r);
+  const text = shareText(r);
+  const detail = { title: "Which Episcopal saint are you?", text, url };
+  if (isNativeShell()) { window.dispatchEvent(new CustomEvent("phoebe:share", { detail })); return; }
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+  try {
+    if (nav.share) { await nav.share(detail); return; }
+  } catch { return; /* cancelled */ }
+  flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed");
+}
+
 function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof useCardImage>; flash: (s: string) => void }) {
   const native = isNativeShell();
   const url = resultUrl(r);
@@ -402,20 +421,7 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
     a.download = name;
     a.click();
   };
-  const share = async () => {
-    const detail = { title: "Which Episcopal saint are you?", text, url };
-    if (native) { window.dispatchEvent(new CustomEvent("phoebe:share", { detail })); return; }
-    // The LINK, never the picture: Messages, WhatsApp and the rest build their preview
-    // card (this person's card, from the server) from a link sent as a link (owner,
-    // 2026-12-18: "we need a social preview and imessage preview when people share the
-    // quiz"). A picture with the link inside its text arrives as a photo and a line of
-    // text, with no preview. The picture itself is Save image.
-    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
-    try {
-      if (nav.share) { await nav.share(detail); return; }
-    } catch { return; /* cancelled */ }
-    flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed");
-  };
+  const share = () => shareResultLink(r, flash);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <button type="button" onClick={() => void share()} style={primaryBtn}>Share your result<CtaArrow /></button>
@@ -580,6 +586,91 @@ function AllSaints({ mine, theirs = null }: { mine: string | null; theirs?: stri
 }
 
 /**
+ * YOUR RESULT, AS THE PICTURE (owner, 2026-12-19: "I've already had 2 people, instead
+ * of sending me the picture or their link, send me this screenshot. What if there's a
+ * preliminary page, it does the loading, and then it kind of rises this, fades this
+ * up, your result, and the background … a lighter green than the current background
+ * … 2 buttons under: share your result or see full details" — and, of a first try
+ * that set the result out as text: "No, I need the picture on that first result
+ * screen. So it's like more clear that it's the picture to share … I just show the
+ * picture, not any of this text. Like, here's your result. Like, it fades up, ta-da").
+ *
+ * After the calculating screen: a lighter-green band under the app's top bar,
+ * "Here's your result", and the card — the same picture Save image keeps — rising
+ * into it once it is drawn, then the two buttons. No other text: the card carries the
+ * name, the traits, the address and the QR code, so a screenshot of this screen is
+ * the picture. Everything else is behind "See full details". Your own result only;
+ * someone else's link opens on the full page, as theirs.
+ *
+ * FULL SCREEN, NO TOP BAR (owner, 2026-12-19: "just don't show the top Phoebe bar or
+ * something, and then make sure this background goes to full screen"): the page uses
+ * Layout's chromeless mode while this shows — the app's bar gives way to one ✕, which
+ * opens the full details — and the green is a layer of LAYOUT'S ROOT, not of this
+ * section: nothing between them is positioned, so `position:absolute; inset:0`
+ * resolves to that root (the whole page, under the status bar too) and `z-index:-1`
+ * paints it inside the root's isolation, over its #091A10 and under everything else.
+ * Don't give .sq-reveal or the page's wrappers a position, transform or isolation,
+ * or the green shrinks back to a band. Never position:fixed (iOS WebView). The
+ * section is the screen less the ✕ row and the page's paddings, so it doesn't scroll.
+ */
+const REVEAL_CSS = [
+  "@keyframes sq-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
+  "@keyframes sq-wash{from{opacity:0}to{opacity:1}}",
+  "@keyframes sq-tada{0%{opacity:0;transform:translateY(28px) scale(.9)}65%{opacity:1;transform:translateY(-4px) scale(1.02)}100%{opacity:1;transform:none}}",
+  ".sq-reveal{padding:0 18px;min-height:calc(var(--app-dvh, 100dvh) - var(--top-chrome, 0px) - 128px);display:flex;flex-direction:column;justify-content:center;gap:22px}",
+  ".sq-reveal-wash{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#35784C 0%,#2B6440 50%,#22523A 100%);animation:sq-wash 700ms ease-out both}",
+  ".sq-up{animation:sq-rise 600ms cubic-bezier(.2,.7,.2,1) both}",
+  ".sq-tada{animation:sq-tada 900ms cubic-bezier(.2,.75,.25,1) both}",
+  "@media (prefers-reduced-motion: reduce){.sq-up,.sq-tada,.sq-reveal-wash{animation:none!important}}",
+].join("");
+const riseAt = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
+
+function Reveal({ r, onDetails }: { r: QuizResult; onDetails: () => void }) {
+  const img = useCardImage(r);
+  const [msg, flash] = useFlash();
+  // The picture rises once it has been drawn and decoded, not before (an empty frame
+  // rising would be the ta-da with nothing in it). The buttons follow it.
+  const [ready, setReady] = useState(false);
+  const s = saintById(r.top[0])!;
+  const shown = ready || img === "failed";
+  return (
+    <section className="sq-reveal" aria-label={`Your result: ${s.name}`}>
+      <style>{REVEAL_CSS}</style>
+      <div className="sq-reveal-wash" aria-hidden />
+      <h1 className="sq-up" style={{ ...riseAt(150), margin: 0, textAlign: "center", fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em" }}>
+        Here&rsquo;s your result
+      </h1>
+      <div style={{ position: "relative", aspectRatio: "5 / 3" }}>
+        {!shown && (
+          <p className="sq-up" style={{ ...riseAt(400), position: "absolute", inset: 0, margin: 0, display: "grid", placeItems: "center", fontSize: 15, color: "rgba(240,237,230,0.75)" }}>
+            Drawing your card&hellip;
+          </p>
+        )}
+        {img && img !== "failed" && (
+          <img src={img.url} alt={`I am ${s.name}. ${s.desc}`} onLoad={() => setReady(true)}
+            className={ready ? "sq-tada" : undefined}
+            style={{ display: "block", width: "100%", height: "100%", borderRadius: 14, opacity: ready ? undefined : 0,
+              boxShadow: "0 18px 40px rgba(4,14,8,0.45), 0 2px 6px rgba(4,14,8,0.3)" }} />
+        )}
+        {img === "failed" && (
+          // The card couldn't be drawn here: the same answer, in words, on a card.
+          <div className="sq-tada" style={{ height: "100%", boxSizing: "border-box", padding: 24, borderRadius: 14, background: "#16402A", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <p style={{ margin: 0, fontSize: 15, color: "rgba(240,237,230,0.8)" }}>I am</p>
+            <p style={{ margin: "4px 0 8px", fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>{s.name}</p>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "rgba(240,237,230,0.9)" }}>{s.desc}</p>
+          </div>
+        )}
+      </div>
+      <div className={shown ? "sq-up" : undefined} style={{ ...riseAt(650), opacity: shown ? undefined : 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        <button type="button" disabled={!shown} onClick={() => void shareResultLink(r, flash)} style={primaryBtn}>Share your result<CtaArrow /></button>
+        <button type="button" disabled={!shown} onClick={onDetails} style={{ ...ghostBtn, border: "2px solid rgba(240,237,230,0.4)" }}>See full details</button>
+        <p aria-live="polite" style={{ margin: 0, minHeight: 20, fontSize: 14, fontWeight: 600, textAlign: "center" }}>{msg ?? ""}</p>
+      </div>
+    </section>
+  );
+}
+
+/**
  * A result. SOMEONE ELSE'S, when it came in a link (owner, 2026-12-19: "have the page
  * … not display the result like it was their own result but the result of the other
  * person" · "there should be no share buttons until they take the quiz"): said as
@@ -696,7 +787,8 @@ export default function SaintQuizPage() {
   const ownResult = useMemo(() => ownRescored ?? parseResultCode(own?.code), [own, ownRescored]);
   // The answers behind their own result, for the "answers that led here" lines.
   const ownAnswers = ownRescored ? own!.answers : null;
-  const [view, setView] = useState<View>(() => (params?.code ? "result" : "intro"));
+  // Your own link opens on your result as made to share; someone else's, on the full page.
+  const [view, setView] = useState<View>(() => (params?.code ? (sharedResult ? "result" : "reveal") : "intro"));
   const [answers, setAnswers] = useState<number[]>([]);
   const [draft, setDraft] = useState<number[] | null>(null);
 
@@ -715,7 +807,7 @@ export default function SaintQuizPage() {
 
   useEffect(() => {
     const prev = document.title;
-    const shown = view === "result" ? (sharedResult ?? ownResult) : null;
+    const shown = view === "reveal" ? ownResult : view === "result" ? (sharedResult ?? ownResult) : null;
     document.title = !shown ? "Which Episcopal saint are you? · Phoebe"
       : sharedResult ? `${saintById(shown.top[0])!.name} · Which Episcopal saint are you? · Phoebe`
       : `I'm ${saintById(shown.top[0])!.name} · Phoebe`;
@@ -724,7 +816,9 @@ export default function SaintQuizPage() {
 
   const shown: QuizResult | null = view === "result" ? (sharedResult ?? ownResult) : null;
   // The result route lost its result (back button to /saint-quiz with nothing stored): start over, not blank.
-  useEffect(() => { if (view === "result" && !shown) setView("intro"); }, [view, shown]);
+  useEffect(() => {
+    if ((view === "result" && !shown) || (view === "reveal" && !ownResult)) setView("intro");
+  }, [view, shown, ownResult]);
 
   const [pos, setPos] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -752,7 +846,7 @@ export default function SaintQuizPage() {
   const seeMine = () => {
     if (sharedResult) setFriend(sharedResult);
     setLocation(RESULT_PATH, { replace: true });
-    setView("result");
+    setView("reveal");
     window.scrollTo?.(0, 0);
   };
 
@@ -817,14 +911,16 @@ export default function SaintQuizPage() {
     try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
     setOwn(stored);
     setDraft(null);
-    setView("result");
+    setView("reveal");
     window.scrollTo?.(0, 0);
   }, [answers, friend]);
 
   const wide = view === "result";
   const asking = view === "quiz" || view === "checkpoint";
+  // The result as a picture has the screen to itself (see Reveal): no top bar, a ✕ to the full details.
+  const toDetails = () => { setView("result"); window.scrollTo?.(0, 0); };
   return (
-    <Layout>
+    <Layout chromeless={view === "reveal"} onClose={view === "reveal" ? toDetails : undefined}>
       <style>{FADE_CSS}</style>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", color: WARM, fontFamily: FONT, maxWidth: wide ? 720 : 560, width: "100%", margin: "0 auto" }}>
         {/* Under the app's own header: back, how far along, and the count. */}
@@ -864,7 +960,7 @@ export default function SaintQuizPage() {
                 {draft ? "Start over" : "Take the quiz"}{!draft && <CtaArrow />}
               </button>
               {ownResult && (
-                <button type="button" style={ghostBtn} onClick={() => setView("result")}>
+                <button type="button" style={ghostBtn} onClick={() => { setView("reveal"); window.scrollTo?.(0, 0); }}>
                   Your last result: {saintById(ownResult.top[0])!.short}
                 </button>
               )}
@@ -894,6 +990,10 @@ export default function SaintQuizPage() {
         {view === "checkpoint" && soFar && <Checkpoint answered={pos} r={soFar} onContinue={keepGoing} />}
 
         {view === "calc" && <Calculating onDone={finish} />}
+
+        {view === "reveal" && ownResult && (
+          <Reveal r={ownResult} onDetails={toDetails} />
+        )}
 
         {view === "result" && shown && (
           <Result

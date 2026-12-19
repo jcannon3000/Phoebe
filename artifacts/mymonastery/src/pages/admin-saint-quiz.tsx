@@ -12,7 +12,7 @@
  * Super admin only, on the server. A non-admin gets a line, never a blank page.
  */
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
@@ -37,6 +37,56 @@ interface Stats {
   byTrait: { k: string; n: number }[];
   answers: { q: number; a: number; n: number }[];
   setTakes: number;
+  /** Whose card the plain quiz link previews with; null = the quiz picture. */
+  previewId: string | null;
+}
+
+/**
+ * THE PLAIN LINK'S PREVIEW (owner, 2026-12-19: "for admins allow them to pick one to
+ * be the default when they send it"). withphoebe.app/saint-quiz, sent on its own,
+ * previews with the quiz picture or with the card of whoever is picked here. Saved
+ * the moment it changes; Messages may keep an old preview on a phone that has
+ * already shown the link.
+ */
+function PreviewPick({ previewId }: { previewId: string | null }) {
+  const qc = useQueryClient();
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [shown, setShown] = useState<string | null>(previewId);
+  const people = useMemo(() => [...SAINTS].sort((a, b) => a.name.localeCompare(b.name)), []);
+  const choose = async (id: string | null) => {
+    const before = shown;
+    setShown(id); setSaving(true); setFailed(false); setSaved(false);
+    try {
+      const r = await apiRequest<{ previewId: string | null }>("PUT", "/api/admin/saint-quiz/preview", { id });
+      setShown(r.previewId);
+      setSaved(true);
+      void qc.invalidateQueries({ queryKey: ["/api/admin/saint-quiz"] });
+    } catch {
+      setShown(before); setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section style={section} aria-label="Preview of the quiz link">
+      <p style={eyebrow}>When someone sends the quiz</p>
+      <p style={note}>The picture under withphoebe.app/saint-quiz in Messages and on social media. Pick a person to show their card instead of the quiz picture.</p>
+      <label htmlFor="saint-quiz-preview" style={{ display: "block", fontSize: 13.5, color: SAGE, fontWeight: 600, marginBottom: 6 }}>Preview picture</label>
+      <select id="saint-quiz-preview" value={shown ?? ""} disabled={saving}
+        onChange={(e) => void choose(e.target.value || null)}
+        style={{ width: "100%", maxWidth: 420, fontSize: 16, fontFamily: FONT, color: WARM, background: "rgba(9,26,16,0.9)", border: "1.5px solid rgba(46,107,64,0.6)", borderRadius: 12, padding: "10px 12px" }}>
+        <option value="">The quiz picture</option>
+        {people.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
+      <p style={{ ...note, margin: "8px 0 12px", minHeight: 20 }}>
+        {saving ? "Saving…" : failed ? "Couldn’t save that. Try again." : saved ? "Saved. Links sent from now on show this picture." : ""}
+      </p>
+      <img src={`/og/saint/${shown ?? "quiz"}.jpg`} alt={shown ? `${people.find((s) => s.id === shown)?.name ?? ""}’s card` : "The quiz picture"}
+        style={{ display: "block", width: "100%", maxWidth: 420, aspectRatio: "1200 / 630", borderRadius: 12, border: "1.5px solid rgba(46,107,64,0.45)" }} />
+    </section>
+  );
 }
 
 const pct = (n: number, of: number) => (of > 0 ? (n / of) * 100 : 0);
@@ -157,9 +207,13 @@ export default function AdminSaintQuizPage() {
         ) : error || !data ? (
           <p style={note}>Couldn&rsquo;t load the quiz numbers. Try again in a moment.</p>
         ) : takes === 0 ? (
-          <p style={note}>No one has finished the quiz since recording began.</p>
+          <>
+            <PreviewPick previewId={data.previewId ?? null} />
+            <p style={note}>No one has finished the quiz since recording began.</p>
+          </>
         ) : (
           <>
+            <PreviewPick previewId={data.previewId ?? null} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 10 }}>
               <Tile label="Finished quizzes" value={String(takes)} sub={`${t!.last7} in 7 days · ${t!.last30} in 30`} />
               <Tile label="Different phones and browsers" value={String(t!.takers)} sub={takes - t!.no_taker > t!.takers ? `${takes - t!.no_taker - t!.takers} were retakes` : undefined} />
