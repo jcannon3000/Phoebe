@@ -437,4 +437,79 @@ export async function drawQuizPromo(canvas: HTMLCanvasElement, opts: { ground?: 
   }
 }
 
+
+/**
+ * THE GROUP INVITE'S LINK PREVIEW — /g/<token> in iMessage, Slack, anywhere.
+ * 1200x630, saved as public/og/group.jpg (scripts/og-cards.mjs).
+ *
+ * Owner, 2026-12-19: "Make a custom social and imessage thumbnail for this,
+ * maybe make it look more like the hero cards for learning." So the picture
+ * IS a hero card, drawn to the same recipe as the one on the home
+ * (PhoebeLessonCard's PhoebeCard in its hero seat): the faint white tint, the
+ * sage hairline, the 22px corner scaled up, Phoebe standing on the card's
+ * bottom edge at the left, then eyebrow · title · line · green pill.
+ *
+ * It says nothing about WHICH group: the link's title and description carry
+ * that, written per group from the database (app.ts), and a picture that
+ * named a group would have to be drawn per group and cached per token.
+ */
+export async function drawGroupInvite(canvas: HTMLCanvasElement, opts: { ground?: Ground } = {}): Promise<void> {
+  await ensureCardFont();
+  await useGround(opts.ground);
+  const phoebe = await loadImage("/brand/phoebe-character-420.png");
+  canvas.width = OG_W; canvas.height = OG_H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  paintGround(ctx, OG_W, OG_H);
+
+  // The app's own voice above the card, as on the quiz promo.
+  text(ctx, "Phoebe Daily Prayer", 76, 56, { size: 27, weight: 700, color: WARM });
+  text(ctx, "A prayer app for Episcopalians", 76, 90, { size: 20, color: P.accent });
+
+  // ── the hero card ──────────────────────────────────────────────────────
+  const x = 76, y = 150, w = OG_W - 152, h = 356, r = 42;
+  ctx.save();
+  rr(ctx, x, y, w, h, r);
+  ctx.fillStyle = "rgba(255,255,255,0.055)";
+  ctx.fill();
+  ctx.clip();
+  // Phoebe stands ON the bottom edge: drawn inside the clip so the card's
+  // corner cuts her off exactly as the home's does.
+  if (phoebe) {
+    const ph = 300;
+    const pw = (phoebe.naturalWidth / phoebe.naturalHeight) * ph;
+    ctx.drawImage(phoebe, x + 30, y + h - ph, pw, ph);
+  }
+  ctx.restore();
+  // The ring last and un-clipped, so no corner of it is shaved — the same
+  // lesson HeroCardShell learned on the home.
+  rr(ctx, x + 0.75, y + 0.75, w - 1.5, h - 1.5, r);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(143,175,150,0.30)";
+  ctx.stroke();
+
+  const tx = x + 330;
+  const tw = w - 330 - 56;
+  text(ctx, "DAILY QUIZZES", tx, y + 56, { size: 22, weight: 700, color: P.accent2, track: 0.14 });
+  const title = wrap(ctx, "Learn together", tw, 58, 700);
+  title.forEach((ln, i) => text(ctx, ln, tx, y + 96 + i * 66, { size: 58, weight: 700, color: WARM }));
+  const by = y + 96 + title.length * 66 + 10;
+  wrap(ctx, "A short read, then four questions \u2014 on the Sunday readings and the saints.", tw, 26, 400)
+    .forEach((ln, i) => text(ctx, ln, tx, by + i * 38, { size: 26, color: "rgba(240,237,230,0.78)" }));
+
+  // The green pill, the card's own call to action.
+  const label = "Join the group";
+  const pw2 = measure(ctx, label, 27, 700) + 56;
+  const py = y + h - 92;
+  rr(ctx, tx, py, pw2, 60, 30);
+  ctx.fillStyle = "rgba(46,107,64,0.86)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(110,180,130,0.6)";
+  ctx.stroke();
+  text(ctx, label, tx + 28, py + 16, { size: 27, weight: 700, color: WARM });
+
+  text(ctx, "withphoebe.app", 76, OG_H - 64, { size: 24, weight: 700, color: P.soft });
+}
+
 export const monthLong = (m: number) => MONTHS_LONG[m - 1] ?? "";

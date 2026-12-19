@@ -621,7 +621,21 @@ if (fs.existsSync(frontendDist)) {
             ? `Do the daily Scripture and church history quizzes with ${who}`
             : `Do the daily Scripture and church history quizzes with ${row.name}`;
           const description = `Join ${row.name} on Phoebe: a few questions a day on the readings and the saints, and a weekly leaderboard.`;
-          res.type("html").send(renderIndexWithOg(title, description));
+          /**
+           * ITS OWN PICTURE (owner, 2026-12-19: "Make a custom social and
+           * imessage thumbnail for this, maybe make it look more like the
+           * hero cards for learning"). public/og/group.jpg is a Learn hero
+           * card drawn by the app itself — mymonastery/src/lib/saintQuiz/card
+           * drawGroupInvite, photographed by scripts/og-cards.mjs. One
+           * picture for every group: the title and description above already
+           * name this one, and a picture per group would have to be drawn
+           * and cached per token.
+           */
+          res.type("html").send(renderIndexWithOg(title, description, {
+            image: `${SITE}/og/group.jpg`,
+            imageAlt: "Daily Quizzes on Phoebe — learn together: a short read, then four questions",
+            url: `${SITE}/g/${token}`,
+          }));
           return;
         }
       } catch (err) {

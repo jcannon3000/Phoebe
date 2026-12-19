@@ -493,6 +493,7 @@ const StudyReadPage = lazy(() => import("./pages/study-read"));
 const StudyQuizPage = lazy(() => import("./pages/study-quiz"));
 const SaintQuizPage = lazy(() => import("./pages/saint-quiz"));
 const SaintQuizCardPage = lazy(() => import("./pages/saint-quiz-card"));
+const OgCardPage = lazy(() => import("./pages/og-card"));
 const SaintsCoursePage = lazy(() => import("./pages/saints-course"));
 const AdminArtLibraryPage = lazy(() => import("./pages/admin-art-library"));
 const AdminVisioCalendarPage = lazy(() => import("./pages/admin-visio-calendar"));
@@ -1131,6 +1132,11 @@ const GUEST_ALLOWED_PREFIX = [
    */
   "/saint-quiz",
   /**
+   * The link-preview pictures (pages/og-card): a headless browser opens these
+   * with no session at all, and a guest bounce would screenshot the home.
+   */
+  "/og-card",
+  /**
    * CAC'S COURSE PAGES (ship audit, 2026-09-14: "CAC grant holders outside
    * pilot groups get bounced").
    *
@@ -1438,6 +1444,8 @@ function Router() {
       <Route path="/saint-quiz" component={SaintQuizPage} />
       <Route path="/saint-quiz/r/:code" component={SaintQuizPage} />
       <Route path="/saint-quiz/card/:code" component={SaintQuizCardPage} />
+      {/* Link-preview pictures, drawn by the app itself — see pages/og-card. */}
+      <Route path="/og-card/:kind" component={OgCardPage} />
       <Route path="/saints-course" component={SaintsCoursePage} />
       <Route path="/admin/art-library" component={AdminArtLibraryPage} />
       <Route path="/admin/audio-library" component={AdminAudioLibraryPage} />
@@ -1902,7 +1910,15 @@ function App() {
                 screen" card pinned under a cathedral service is both wrong and
                 impossible to act on. Seen in the reader on the emulator,
                 2026-09-18. One guard at the mount site covers all three. */}
-            {!isInReaderWatch() && (
+            {/* NOTHING OVER A CARD BEING PHOTOGRAPHED (/og-card, the link
+                previews): a headless browser opens that route and screenshots
+                the window, so a nudge pinned to the bottom would be baked
+                into the picture a shared link shows. One guard here rather
+                than a quiet-prefix in each prompt. Read off window, not the
+                router: this sits outside the Switch, nothing in the app
+                navigates TO this route, and the browser that photographs it
+                opens the address directly. */}
+            {!isInReaderWatch() && !window.location.pathname.startsWith("/og-card") && (
               <>
                 <BottomPromptStack />
                 <CreateAccountNudge />

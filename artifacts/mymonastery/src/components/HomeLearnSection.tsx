@@ -462,9 +462,15 @@ export function HomeLearnSection() {
   // already on the section with today's quiz, one Phoebe card at a time.
   // ALWAYS, until they begin it (owner, 2026-12-17: "under Learn, there should be a
   // hero for the Saint courses" · "still seeing learn without the hero for the daily
-  // saints course"): no longer waits on the course list loading, and no longer
-  // stands aside for today's quiz card.
-  const saintsInvite = !guestQuiz && !saintsStarted;
+  // saints course"): it no longer waits on the course list loading.
+  //
+  // ONE HERO AT A TIME, THOUGH (owner, 2026-12-19: "only one hero at a time",
+  // of a home carrying today's quiz hero AND this one, two Phoebe figures
+  // stacked). So it stands aside whenever another Phoebe card is already on
+  // the home: the saint quiz offered to a guest, or today's lesson —
+  // `lesson`, not `lesson && !quizLeads`, because when the quiz LEADS the
+  // home that card is still there, above this section.
+  const saintsInvite = !guestQuiz && !saintsStarted && !lesson;
   // TODAY'S QUIZ DONE, THE COURSE UNDER WAY: Phoebe asks them on to the next
   // lesson instead of the plain progress card (owner, 2026-12-13: "if they've
   // done the daily quiz and the card under Learn for daily quiz is gone, and
@@ -483,7 +489,13 @@ export function HomeLearnSection() {
    */
   const saintsOffer = saintsTotal > 0 && !saintsStarted && !saintsInvite && !!saintsNext;
   const courses = saintsTotal > 0 || saintsInvite ? show.filter((c) => c.started) : show;
-  if (courses.length === 0 && !lesson && !saintsStarted && !saintsInvite && !saintsOffer && !guestQuiz) return null;
+  // `lesson && !quizLeads`, not `lesson`: when today's quiz LEADS the home
+  // its card is above this section, not in it, and a lesson that isn't drawn
+  // here cannot be what keeps the heading from standing over nothing. That
+  // mattered the moment the saints hero began standing aside for it
+  // (2026-12-19, below) — before the course list arrives there is briefly
+  // nothing else to show.
+  if (courses.length === 0 && !(lesson && !quizLeads) && !saintsStarted && !saintsInvite && !saintsOffer && !guestQuiz) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
   // card a beat behind. Held hidden until the SECTION scrolls into view (it sits
