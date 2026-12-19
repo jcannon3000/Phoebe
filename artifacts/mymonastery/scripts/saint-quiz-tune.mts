@@ -6,8 +6,10 @@
  *   npx tsx scripts/saint-quiz-tune.mts           report only
  *   npx tsx scripts/saint-quiz-tune.mts --write   and write the offsets into data.ts
  *
- * The simulated takers are half random (every answer equally likely) and half like the
- * people who have actually taken it (owner, 2026-12-19: the first 28 leaned hard toward
+ * The simulated takers are 30% random (every answer equally likely) and 70% like the
+ * people who have actually taken it (70% since 2026-12-19, when the owner saw "a
+ * disproportionate amount going to SSJE": the real ones lean to prayer, and an even
+ * split with random takers left SSJE first for them far too often) (owner, 2026-12-19: the first 28 leaned hard toward
  * prayer, and 27 of the 44 people never came up). The second half picks each answer as
  * often as real takers did (scripts/saint-quiz-observed.json, matched by wording, plus one
  * so nothing is impossible); an answer with no record yet gets its question's average.
@@ -26,7 +28,7 @@ const WRITE = process.argv.includes("--write");
 
 const BONUS_W = 0.6;          // engine.ts
 const N_TAKERS = 20000;       // per half
-const REAL_SHARE = 0.5;
+const REAL_SHARE = 0.7;
 
 let seed = 1219;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
