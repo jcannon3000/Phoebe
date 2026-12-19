@@ -515,7 +515,7 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${canSave ? 3 : 2}, minmax(0, 1fr))`, gap: 8 }}>
         <button type="button" style={cell} onClick={async () => flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed")}>Copy to post</button>
         <button type="button" style={cell} onClick={async () => flash((await copyText(url)) ? "Link copied" : "Copy failed")}>Copy link</button>
-        {canSave && img && img !== "failed" && <button type="button" style={cell} onClick={() => void saveCardImage(r, img)}>Save image</button>}
+        {img && img !== "failed" && <button type="button" style={cell} onClick={() => void saveCardImage(r, img)}>Save image</button>}
       </div>
       {!native && (
         <div>

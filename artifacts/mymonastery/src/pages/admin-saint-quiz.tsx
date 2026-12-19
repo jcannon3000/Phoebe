@@ -240,6 +240,13 @@ export default function AdminSaintQuizPage() {
           <p style={{ ...eyebrow, marginBottom: 6 }}>Admin</p>
           <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: "-0.02em" }}>Saint quiz</h1>
           <p style={{ ...note, margin: "8px 0 0" }}>Every finished quiz, kept without a name or account. Who people get, and how each question is answered.</p>
+          {/* When counting began (c6387363 went live 13:13 UTC), so a result someone shared
+              earlier isn't read as a missing take (owner, 2026-12-19: "i have seen two cicely
+              sanders and it only is showing one"). */}
+          <p style={{ ...note, margin: "8px 0 0" }}>
+            Counting began December 19, 2026 at 8:13 AM Eastern. Quizzes finished before then aren&rsquo;t here,
+            and neither are quizzes taken in an iPhone or Android app version built before then.
+          </p>
         </div>
 
         {!isAdmin ? (
