@@ -484,7 +484,7 @@ function TraitBars({ r, title = "Your traits" }: { r: QuizResult; title?: string
   );
 }
 
-function Compare({ r, friend, flash }: { r: QuizResult; friend: QuizResult | null; flash: (s: string) => void }) {
+function Compare({ r, friend, flash, invite: withInvite = true }: { r: QuizResult; friend: QuizResult | null; flash: (s: string) => void; invite?: boolean }) {
   const invite = `${SITE}${RESULT_PATH}?with=${resultCode(r)}`;
   const me = saintById(r.top[0])!;
   let side: React.ReactNode = null;
@@ -509,10 +509,14 @@ function Compare({ r, friend, flash }: { r: QuizResult; friend: QuizResult | nul
     <section aria-label="Compare" style={panel}>
       <p style={eyebrow}>Compare</p>
       {side}
-      <p style={{ margin: "0 0 12px", fontSize: 16, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>
-        Invite someone from your parish. When they finish, they&rsquo;ll see how close your saints are.
-      </p>
-      <button type="button" style={ghostBtn} onClick={async () => flash((await copyText(invite)) ? "Invite link copied" : "Copy failed")}>Copy my invite link</button>
+      {withInvite && (
+        <>
+          <p style={{ margin: "0 0 12px", fontSize: 16, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>
+            Invite someone from your parish. When they finish, they&rsquo;ll see how close your saints are.
+          </p>
+          <button type="button" style={ghostBtn} onClick={async () => flash((await copyText(invite)) ? "Invite link copied" : "Copy failed")}>Copy my invite link</button>
+        </>
+      )}
     </section>
   );
 }
@@ -526,7 +530,7 @@ const SAINT_GROUPS: { title: string; test: (s: (typeof SAINTS)[number]) => boole
   { title: "Famous Episcopalians and Anglicans", test: (s) => s.leaf.kind === "famous" },
 ];
 
-function AllSaints({ mine }: { mine: string | null }) {
+function AllSaints({ mine, theirs = null }: { mine: string | null; theirs?: string | null }) {
   return (
     <section aria-label={`All ${SAINTS.length} people in the quiz`}>
       <p style={eyebrow}>Everyone in this quiz</p>
@@ -539,11 +543,12 @@ function AllSaints({ mine }: { mine: string | null }) {
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
               {people.map((s) => (
                 <li key={s.id} style={{
-                  padding: "12px 14px", borderRadius: 14, background: s.id === mine ? "rgba(46,107,64,0.6)" : "rgba(46,107,64,0.12)",
-                  border: `1.5px solid ${s.id === mine ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.45)"}`,
+                  padding: "12px 14px", borderRadius: 14,
+                  background: s.id === mine ? "rgba(46,107,64,0.6)" : s.id === theirs ? "rgba(46,107,64,0.36)" : "rgba(46,107,64,0.12)",
+                  border: `1.5px solid ${s.id === mine || s.id === theirs ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.45)"}`,
                 }}>
                   <p style={{ margin: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>{s.short}</p>
-                  <p style={{ margin: "3px 0 0", fontSize: 12.5, color: SAGE }}>{s.id === mine ? "You · " : ""}{s.leaf.kind === "famous" ? s.leaf.who : s.when}</p>
+                  <p style={{ margin: "3px 0 0", fontSize: 12.5, color: SAGE }}>{s.id === mine ? "You · " : s.id === theirs ? "Them · " : ""}{s.leaf.kind === "famous" ? s.leaf.who : s.when}</p>
                 </li>
               ))}
             </ul>
@@ -557,7 +562,14 @@ function AllSaints({ mine }: { mine: string | null }) {
   );
 }
 
-function Result({ r, answers, friend, shared, onRetake }: { r: QuizResult; answers: number[] | null; friend: QuizResult | null; shared: boolean; onRetake: () => void }) {
+/**
+ * A result. SOMEONE ELSE'S, when it came in a link (owner, 2026-12-19: "have the page
+ * … not display the result like it was their own result but the result of the other
+ * person" · "there should be no share buttons until they take the quiz"): said as
+ * theirs, with no share, Save image or invite, and the way in is to take the quiz.
+ * Someone who has a result of their own sees the two compared and a way back to theirs.
+ */
+function Result({ r, answers, friend, shared, mine = null, onRetake, onSeeMine }: { r: QuizResult; answers: number[] | null; friend: QuizResult | null; shared: boolean; mine?: QuizResult | null; onRetake: () => void; onSeeMine?: () => void }) {
   const img = useCardImage(r);
   const [msg, flash] = useFlash();
   const s = saintById(r.top[0])!;
@@ -567,8 +579,10 @@ function Result({ r, answers, friend, shared, onRetake }: { r: QuizResult; answe
       <div>
         {shared && (
           <div style={{ marginBottom: 18 }}>
-            <p style={{ ...eyebrow, marginBottom: 6 }}>Someone shared their saint</p>
-            <button type="button" onClick={onRetake} style={primaryBtn}>Which saint are you? Take the quiz<CtaArrow /></button>
+            <p style={{ ...eyebrow, marginBottom: 6 }}>Someone shared their saint with you</p>
+            {mine && onSeeMine
+              ? <button type="button" onClick={onSeeMine} style={primaryBtn}>See your own result<CtaArrow /></button>
+              : <button type="button" onClick={onRetake} style={primaryBtn}>Which saint are you? Take the quiz<CtaArrow /></button>}
           </div>
         )}
         {/* The card is a picture made to post; on a phone its words are small, so the same
@@ -590,14 +604,22 @@ function Result({ r, answers, friend, shared, onRetake }: { r: QuizResult; answe
               <p style={{ margin: 0, fontSize: 16, color: "#CFE0CB" }}>{s.desc}</p>
             </div>
           ) : (
-            <div style={{ height: "100%", display: "grid", placeItems: "center", color: SAGE, fontSize: 15 }}>Drawing your card&hellip;</div>
+            <div style={{ height: "100%", display: "grid", placeItems: "center", color: SAGE, fontSize: 15 }}>{shared ? "Drawing their card" : "Drawing your card"}&hellip;</div>
           )}
         </div>
-        <div style={{ marginTop: 18 }}><ShareBar r={r} img={img} flash={flash} /></div>
-        <p aria-live="polite" style={{ margin: "10px 0 0", minHeight: 20, fontSize: 14, color: GOOD, fontWeight: 600 }}>{msg ?? ""}</p>
+        {/* Sharing is for your own result only. */}
+        {!shared && (
+          <>
+            <div style={{ marginTop: 18 }}><ShareBar r={r} img={img} flash={flash} /></div>
+            <p aria-live="polite" style={{ margin: "10px 0 0", minHeight: 20, fontSize: 14, color: GOOD, fontWeight: 600 }}>{msg ?? ""}</p>
+          </>
+        )}
       </div>
 
-      <TraitBars r={r} />
+      {/* Theirs beside yours, when you have one. */}
+      {shared && mine && <Compare r={mine} friend={r} flash={flash} invite={false} />}
+
+      <TraitBars r={r} title={shared ? "Their traits" : "Your traits"} />
 
       <section aria-label="Also close to">
         <p style={eyebrow}>Also close to</p>
@@ -608,16 +630,20 @@ function Result({ r, answers, friend, shared, onRetake }: { r: QuizResult; answe
 
       <JoinPhoebe />
 
-      <Compare r={r} friend={friend} flash={flash} />
+      {!shared && <Compare r={r} friend={friend} flash={flash} />}
 
-      <AllSaints mine={r.top[0]} />
+      <AllSaints mine={shared ? (mine?.top[0] ?? null) : r.top[0]} theirs={shared ? r.top[0] : null} />
       {/* THE SAINTS COURSE, as Learn offers it on the home (owner, 2026-12-17: "on the
           Saint quiz page, there should be at the bottom or somewhere a hero like it
           shows up on the home screen of Learn About the Saints"). */}
       <SaintsCourseInviteCard />
 
-      {!shared && (
+      {!shared ? (
         <button type="button" onClick={onRetake} style={ghostBtn}>Take the quiz again</button>
+      ) : mine && onSeeMine ? (
+        <button type="button" onClick={onSeeMine} style={ghostBtn}>See your own result</button>
+      ) : (
+        <button type="button" onClick={onRetake} style={primaryBtn}>Which saint are you? Take the quiz<CtaArrow /></button>
       )}
     </div>
   );
@@ -628,9 +654,14 @@ export default function SaintQuizPage() {
   const [, setLocation] = useLocation();
   const [, params] = useRoute<{ code: string }>(`${RESULT_PATH}/r/:code`);
   const search = useSearch();
-  const sharedResult = useMemo(() => parseResultCode(params?.code), [params?.code]);
+  // Your own link, opened on your own phone, is your result — not someone else's.
+  const ownCodeAtOpen = useMemo(() => loadStored()?.code ?? null, []);
+  const sharedResult = useMemo(
+    () => (params?.code && params.code !== ownCodeAtOpen ? parseResultCode(params.code) : null),
+    [params?.code, ownCodeAtOpen],
+  );
   const friendCode = useMemo(() => new URLSearchParams(search).get("with"), [search]);
-  const [friend] = useState<QuizResult | null>(() => parseResultCode(friendCode));
+  const [friend, setFriend] = useState<QuizResult | null>(() => parseResultCode(friendCode));
 
   const [own, setOwn] = useState<Stored | null>(() => loadStored());
   // Their kept answers, scored again: used only while they still lead to the people
@@ -646,7 +677,7 @@ export default function SaintQuizPage() {
   const ownResult = useMemo(() => ownRescored ?? parseResultCode(own?.code), [own, ownRescored]);
   // The answers behind their own result, for the "answers that led here" lines.
   const ownAnswers = ownRescored ? own!.answers : null;
-  const [view, setView] = useState<View>(() => (sharedResult ? "result" : "intro"));
+  const [view, setView] = useState<View>(() => (params?.code ? "result" : "intro"));
   const [answers, setAnswers] = useState<number[]>([]);
   const [draft, setDraft] = useState<number[] | null>(null);
 
@@ -666,7 +697,9 @@ export default function SaintQuizPage() {
   useEffect(() => {
     const prev = document.title;
     const shown = view === "result" ? (sharedResult ?? ownResult) : null;
-    document.title = shown ? `I'm ${saintById(shown.top[0])!.name} · Phoebe` : "Which Episcopal saint are you? · Phoebe";
+    document.title = !shown ? "Which Episcopal saint are you? · Phoebe"
+      : sharedResult ? `${saintById(shown.top[0])!.name} · Which Episcopal saint are you? · Phoebe`
+      : `I'm ${saintById(shown.top[0])!.name} · Phoebe`;
     return () => { document.title = prev; };
   }, [view, sharedResult, ownResult]);
 
@@ -688,7 +721,19 @@ export default function SaintQuizPage() {
     setPos(Math.min(from?.length ?? 0, N - 1));
     setSelected(null);
     setView("quiz");
-    if (params?.code) setLocation(RESULT_PATH, { replace: true });
+    // Taking it from someone's shared result: theirs is compared with yours at the end.
+    if (params?.code) {
+      if (sharedResult) setFriend(sharedResult);
+      setLocation(sharedResult ? `${RESULT_PATH}?with=${resultCode(sharedResult)}` : RESULT_PATH, { replace: true });
+    }
+    window.scrollTo?.(0, 0);
+  };
+
+  /** From someone's shared result to your own. */
+  const seeMine = () => {
+    if (sharedResult) setFriend(sharedResult);
+    setLocation(RESULT_PATH, { replace: true });
+    setView("result");
     window.scrollTo?.(0, 0);
   };
 
@@ -836,6 +881,8 @@ export default function SaintQuizPage() {
             answers={sharedResult ? null : ownAnswers}
             friend={friend}
             shared={!!sharedResult}
+            mine={sharedResult ? ownResult : null}
+            onSeeMine={seeMine}
             onRetake={() => start()}
           />
         )}
