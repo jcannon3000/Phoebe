@@ -92,6 +92,7 @@ export default function StudyReadPage() {
   const takenThisWeek = !!weekDay && thisWeekDone.has(weekDay.key);
   const skipLesson = () => {
     studyHaptic("light");
+    forgetPlace();
     if (lessonSlug) markLessonDone(lessonSlug);
     setLocation(COURSE_PATH);
   };
@@ -153,6 +154,40 @@ export default function StudyReadPage() {
    * opening the page again moves to a quiet second line.
    */
   const [openedSlides, setOpenedSlides] = useState<Record<number, boolean>>({});
+
+  /**
+   * THE DECK KEEPS ITS PLACE THROUGH A RELOAD (audit, 2026-12-19, owner: "on
+   * the lectionary lessons for the quizzes, it's not opening things"). On the
+   * web each reading is a new tab, and a phone's browser often reloads the tab
+   * left behind; this deck held its slide in memory only, so coming back from
+   * the scripture put you on slide 1 again, and Next opened the scripture a
+   * second time. The slide and what has been opened are kept for the tab
+   * (sessionStorage, keyed by this deck's own query) and put back, but only
+   * onto a deck with the same number of slides, so an index never lands
+   * past the end. Finishing, closing or skipping forgets it, so the lesson
+   * opened again later starts at its beginning. Not for a Brother Lawrence
+   * lesson: its parts are pages of their own, and their Back before part 1
+   * is meant to land on this deck's first slide.
+   */
+  const memoKey = presence ? null : `phoebe:study-read:${search}`;
+  const memoRestored = useRef(false);
+  useEffect(() => {
+    if (!memoKey || memoRestored.current) return;
+    let saved: { i?: number; total?: number; opened?: Record<number, boolean> } | null = null;
+    try { saved = JSON.parse(sessionStorage.getItem(memoKey) || "null"); } catch { saved = null; }
+    if (!saved) { memoRestored.current = true; return; }
+    // Wait for the deck to have the slides it had (the scripture slide comes
+    // with the week's study).
+    if (saved.total !== total) return;
+    memoRestored.current = true;
+    if (typeof saved.i === "number" && saved.i > 0 && saved.i < total) setI(saved.i);
+    if (saved.opened && typeof saved.opened === "object") setOpenedSlides(saved.opened);
+  }, [memoKey, total]);
+  useEffect(() => {
+    if (!memoKey || !memoRestored.current) return;
+    try { sessionStorage.setItem(memoKey, JSON.stringify({ i, total, opened: openedSlides })); } catch { /* private mode */ }
+  }, [memoKey, i, total, openedSlides]);
+  const forgetPlace = () => { if (memoKey) { try { sessionStorage.removeItem(memoKey); } catch { /* private mode */ } } };
   const openFor = (n: number) => {
     const s = slides[n];
     if (!s) return;
@@ -298,6 +333,7 @@ export default function StudyReadPage() {
     ? `/study-quiz?date=${sundayDate}&saint=${saintMd}`
     : `/study-quiz?date=${sundayDate}&part=${part}`;
   const finish = () => {
+    forgetPlace();
     // The reading is marked as read; the day itself is kept by its quiz.
     if (!isLife && !presence) markStudyStepDone(sundayDate, `${part}-read`);
     if (thenQuiz && !quizLocked) {
@@ -442,7 +478,7 @@ export default function StudyReadPage() {
         <button
           type="button"
           aria-label="Close"
-          onClick={() => { studyHaptic("light"); setLocation(home); }}
+          onClick={() => { studyHaptic("light"); forgetPlace(); setLocation(home); }}
           style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid rgba(46,107,64,0.5)", background: "rgba(9,26,16,0.3)", color: WARM, fontSize: 18, cursor: "pointer" }}
         >
           ✕

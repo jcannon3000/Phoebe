@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { isNativeShell } from "@/lib/isNativeShell";
 import { ensureWebPushSubscription } from "@/lib/webPush";
+import { isImmersivePracticeRoute } from "@/lib/immersiveRoutes";
 
 /**
  * Daily-bell push permission for Android web users.
@@ -38,6 +40,7 @@ export function WebPushPermissionPrompt() {
   const { t } = useTranslation();
   const [show, setShow] = useState(false);
   const [working, setWorking] = useState(false);
+  const [location] = useLocation();
 
   useEffect(() => {
     if (!user) return;
@@ -116,6 +119,10 @@ export function WebPushPermissionPrompt() {
   }
 
   if (!show) return null;
+  // Never over a full-screen deck: its Back / Next pill sits where this card
+  // does (lib/immersiveRoutes, the one list every bottom banner reads). It
+  // waits, and shows on the next page that isn't one.
+  if (isImmersivePracticeRoute(location)) return null;
 
   return (
     <div

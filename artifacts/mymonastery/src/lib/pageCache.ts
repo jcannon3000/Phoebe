@@ -38,11 +38,33 @@ const SAVE_VERSION = 2;
 
 const MAX_AGE_MS = 45 * 24 * 60 * 60 * 1000;
 
+/**
+ * AN ERROR PAGE IS NOT A SAVED READING (2026-12-19). oremus lost its database
+ * one evening and answered every passage with a few hundred bytes saying
+ * "failed to connect to database", under a 200. The proxy now refuses those
+ * (api-server routes/reader-page.ts, the same test), but a phone that saved
+ * one before that would have kept it for 45 days, and offline it would be the
+ * scripture. So a stored page has to look like a reading to count: anything
+ * a few hundred bytes long doesn't, nor an oremus passage with no passage in
+ * it. One that fails reads as UNSAVED: the reader opens the live page and
+ * the daily walk replaces the copy.
+ */
+function looksLikeReading(url: string, html: string): boolean {
+  if (html.length < 2048) return false;
+  try {
+    const u = new URL(url);
+    if (/(^|\.)oremus\.org$/i.test(u.hostname) && u.searchParams.has("passage")) {
+      return /class\s*=\s*["'][^"']*\bbibletext\b/i.test(html);
+    }
+  } catch { /* not a URL: judge by size alone */ }
+  return true;
+}
+
 /** The exact shape the native reader asks for. Null when nothing is saved. */
 export async function getSavedPage(url: string | null | undefined): Promise<SavedPage | null> {
   if (!url) return null;
   const page = await storeGet<SavedPage>(PAGES, url);
-  return page && typeof page.html === "string" && page.html.length > 0 ? page : null;
+  return page && typeof page.html === "string" && looksLikeReading(url, page.html) ? page : null;
 }
 
 /** Is a CURRENT page here? One from an older saver answers false, so the walk
@@ -107,6 +129,7 @@ export async function cachePage(url: string): Promise<boolean> {
      * must never show. Not saved means the walk tries again on its next pass.
      */
     if (data.partial) return false;
+    if (!looksLikeReading(url, data.html)) return false;
     return storePut<SavedPage>(PAGES, url, { url: data.url || url, html: data.html, savedAt: Date.now(), sv: SAVE_VERSION });
   } catch { return false; }
 }

@@ -212,6 +212,28 @@ async function inlineAssets(html: string, pageUrl: string, signal: AbortSignal):
   return { html, missed };
 }
 
+/**
+ * AN ERROR PAGE IS NOT A READING (2026-12-19).
+ *
+ * oremus lost its database for a while that evening and answered every
+ * passage with a 228-byte page reading "failed to connect to database" —
+ * under a 200. `upstream.ok` let it through, it had no stylesheets to miss,
+ * so it would have been cached here for a day, sent with a day's
+ * Cache-Control, and kept on any phone that saved that reading: the
+ * scripture slide showing a database error long after oremus came back.
+ *
+ * So a page has to look like what it claims to be before it is passed on:
+ * an oremus passage must carry its passage (`bibletext`, the block the
+ * reader styles), and no reading from any host is a few hundred bytes.
+ */
+function looksLikeReading(url: URL, html: string): boolean {
+  if (html.length < 2048) return false;
+  if (/(^|\.)oremus\.org$/i.test(url.hostname) && url.searchParams.has("passage")) {
+    return /class\s*=\s*["'][^"']*\bbibletext\b/i.test(html);
+  }
+  return true;
+}
+
 router.get("/reader/page", async (req: Request, res: Response): Promise<void> => {
   const raw = String(req.query["url"] ?? "").trim();
   let target: URL;
@@ -233,7 +255,14 @@ router.get("/reader/page", async (req: Request, res: Response): Promise<void> =>
   try {
     const upstream = await fetchAllowed(key, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: controller.signal });
     if (!upstream?.ok) { res.status(502).json({ error: "That page could not be read right now." }); return; }
-    const { html, missed } = await inlineAssets(await upstream.text(), key, controller.signal);
+    const page = await upstream.text();
+    // An error page under a 200: not cached, not sent, so nothing keeps it.
+    if (!looksLikeReading(target, page)) {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(502).json({ error: "That page could not be read right now." });
+      return;
+    }
+    const { html, missed } = await inlineAssets(page, key, controller.signal);
     // A page, not a download: anything this large is not a reading.
     if (!html || html.length > MAX_BYTES) { res.status(502).json({ error: "That page could not be read right now." }); return; }
     /**

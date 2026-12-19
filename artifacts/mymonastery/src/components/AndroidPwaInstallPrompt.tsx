@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
 import { isNativeShell } from "@/lib/isNativeShell";
+import { isImmersivePracticeRoute } from "@/lib/immersiveRoutes";
 import { isFirstOpen } from "@/lib/firstOpen";
 
 // Android web, first-time visitor only: invite them to install the PWA to
@@ -48,6 +49,13 @@ function isAndroidWeb(): boolean {
 
 // Prayer surfaces the banner must never cover — mirrors DesktopAppPrompt.
 const QUIET_PREFIXES = ["/bcp", "/prayer-mode", "/rule-of-life", "/cobreathe", "/contemplation", "/psalms", "/overview-deck", "/church-deck"];
+// …and every full-screen deck in lib/immersiveRoutes, the ONE list every
+// bottom banner reads (2026-12-19). This banner kept only its own list, which
+// never had the Daily Quizzes' /study-read or /study-quiz: on the web it slid
+// up four seconds in, right over the deck's Back / Next / Quiz pill, and a tap
+// on Next landed on the banner, so the scripture and reflection never opened
+// (owner: "on the lectionary lessons for the quizzes, it's not opening
+// things"). The local list stays only for what isn't a deck.
 
 export function AndroidPwaInstallPrompt() {
   const { t } = useTranslation();
@@ -84,7 +92,7 @@ export function AndroidPwaInstallPrompt() {
   }, [user, isLoading]);
 
   if (!show) return null;
-  if (QUIET_PREFIXES.some((p) => location.startsWith(p))) return null;
+  if (QUIET_PREFIXES.some((p) => location.startsWith(p)) || isImmersivePracticeRoute(location)) return null;
 
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
