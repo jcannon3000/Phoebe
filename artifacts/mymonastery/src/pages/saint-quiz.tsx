@@ -32,6 +32,7 @@
  * preview from the same code — api-server app.ts).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeviceLocalGuest } from "@/lib/guestFlag";
@@ -197,6 +198,90 @@ function useCardImage(r: QuizResult | null): { url: string; blob: Blob } | "fail
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return img;
+}
+
+/** The card's file name: "I am Cicely Saunders.png", never a code or an id. */
+const cardFileName = (r: QuizResult): string => `I am ${saintById(r.top[0])!.name.replace(/[\\/:*?"<>|]/g, "")}.png`;
+
+const MENU_CSS = ".sq-menu-item{display:block;width:100%;text-align:left;font:inherit;font-size:15px;font-weight:600;color:#F0EDE6;background:transparent;border:0;border-radius:8px;padding:9px 12px;cursor:pointer}.sq-menu-item:hover,.sq-menu-item:focus-visible{background:rgba(46,107,64,0.55);outline:none}";
+
+/**
+ * THE CARD, with its own right-click menu on a computer (owner, 2026-12-19: "When I
+ * try to right-click on web and save to downloads on the picture, it downloads as an
+ * unknown"). The card is drawn on the page, so its address is a blob: with no name,
+ * and Safari's own Save Image to Downloads saves that as "Unknown" with no .png.
+ * Right-click on the card here offers Save image to Downloads (named, through
+ * a[download]) and Copy image instead. Phones keep their long-press (it saves to
+ * Photos, where a name doesn't matter), and so does the app.
+ */
+function CardImg({ img, name, ...rest }: { img: { url: string; blob: Blob }; name: string } & Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "onContextMenu">) {
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const first = useRef<HTMLButtonElement>(null);
+  const canCopy = typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function";
+  useEffect(() => {
+    if (!menu) return;
+    first.current?.focus();
+    const close = () => setMenu(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("blur", close);
+    };
+  }, [menu]);
+  const onContextMenu = (e: React.MouseEvent<HTMLImageElement>) => {
+    if (isNativeShell() || !window.matchMedia?.("(pointer: fine)").matches) return;
+    e.preventDefault();
+    setDone(null);
+    setMenu({ x: Math.max(8, Math.min(e.clientX, window.innerWidth - 248)), y: Math.max(8, Math.min(e.clientY, window.innerHeight - 112)) });
+  };
+  const finish = (s: string) => { setDone(s); window.setTimeout(() => setMenu(null), 1400); };
+  const save = () => {
+    const a = document.createElement("a");
+    a.href = img.url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    finish("Saved to Downloads");
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": img.blob })]);
+      finish("Copied");
+    } catch {
+      finish("Couldn’t copy it. Try Save image.");
+    }
+  };
+  return (
+    <>
+      <img src={img.url} {...rest} onContextMenu={onContextMenu} />
+      {menu && createPortal(
+        <div role="menu" aria-label="The card" onPointerDown={(e) => e.stopPropagation()}
+          style={{ position: "fixed", left: menu.x, top: menu.y, zIndex: 80, minWidth: 232, boxSizing: "border-box", padding: 6, borderRadius: 12,
+            background: "rgba(9,26,16,0.97)", border: "1.5px solid rgba(46,107,64,0.6)", boxShadow: "0 12px 30px rgba(0,0,0,0.45)" }}>
+          <style>{MENU_CSS}</style>
+          {done ? (
+            <p role="status" style={{ margin: 0, padding: "9px 12px", fontSize: 15, fontWeight: 600, color: "#A8C5A0" }}>{done}</p>
+          ) : (
+            <>
+              <button type="button" role="menuitem" ref={first} className="sq-menu-item" onClick={save}>Save image to Downloads</button>
+              {canCopy && <button type="button" role="menuitem" className="sq-menu-item" onClick={() => void copy()}>Copy image</button>}
+            </>
+          )}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
 }
 
 function useFlash(): [string | null, (s: string) => void] {
@@ -399,7 +484,7 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
    */
   const saveImage = async () => {
     if (!blob || !img || img === "failed") return;
-    const name = `which-saint-${r.top[0]}.png`;
+    const name = cardFileName(r);
     if (native) {
       const data = await new Promise<string>((resolve) => {
         const fr = new FileReader();
@@ -647,7 +732,7 @@ function Reveal({ r, onDetails }: { r: QuizResult; onDetails: () => void }) {
           </p>
         )}
         {img && img !== "failed" && (
-          <img src={img.url} alt={`I am ${s.name}. ${s.desc}`} onLoad={() => setReady(true)}
+          <CardImg img={img} name={cardFileName(r)} alt={`I am ${s.name}. ${s.desc}`} onLoad={() => setReady(true)}
             className={ready ? "sq-tada" : undefined}
             style={{ display: "block", width: "100%", height: "100%", borderRadius: 14, opacity: ready ? undefined : 0,
               boxShadow: "0 18px 40px rgba(4,14,8,0.45), 0 2px 6px rgba(4,14,8,0.3)" }} />
@@ -706,7 +791,7 @@ function Result({ r, answers, friend, shared, mine = null, onRetake, onSeeMine }
         </div>
         <div style={{ aspectRatio: "5 / 3", borderRadius: 14, overflow: "hidden", background: "#1B4A31", border: "1px solid rgba(168,197,160,0.25)" }}>
           {img && img !== "failed" ? (
-            <img src={img.url} alt={`I am ${s.name}. ${s.desc}`} style={{ display: "block", width: "100%", height: "100%" }} />
+            <CardImg img={img} name={cardFileName(r)} alt={`I am ${s.name}. ${s.desc}`} style={{ display: "block", width: "100%", height: "100%" }} />
           ) : img === "failed" ? (
             <div style={{ padding: 24 }}>
               <p style={{ margin: 0, fontSize: 14, color: SAGE }}>I am</p>

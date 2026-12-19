@@ -184,15 +184,16 @@ export const resultPath = (r: QuizResult) => `${RESULT_PATH}/r/${resultCode(r)}`
 export const resultUrl = (r: QuizResult) => `${SITE}${resultPath(r)}`;
 
 /**
- * What goes in a post: who they are, one line about them, three runners-up, and the
- * question back (owner, 2026-12-18: "have it say .I am.....Which Episcopal Saint are
- * you? Take the quiz"). The link's preview (api-server app.ts) says the same.
+ * The words that go with the link in Messages and a post: a person telling a friend
+ * what they just did, and asking them to do it too (owner, 2026-12-19: "I just took
+ * the what Episcopal Saint quiz are you, and this is the result I get. You can take
+ * the quiz too to find out who you are"). The name is in it, so the message still
+ * says who they got where no preview shows. The link's own preview (api-server
+ * app.ts) keeps its "I am X. Which Episcopal saint are you? Take the quiz."
  */
 export function shareText(r: QuizResult): string {
   const s = saintById(r.top[0])!;
-  const names = r.top.slice(1, 4).map((id) => saintById(id)!.short);  // three is plenty in a post
-  const also = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
-  return `I am ${s.name}.\n${s.desc}\nAlso close to ${also}.\nWhich Episcopal saint are you? Take the quiz.`;
+  return `I just took the “Which Episcopal saint are you?” quiz, and this is who I got: ${s.name}. You can take the quiz too to find out who you are.`;
 }
 
 // ── Storage: the last result stays on the device, so reopening shows it ──────
