@@ -49,7 +49,7 @@ import {
   ALL_QUESTIONS, QUIZ_SIG, answersPointingTo, loadStored, parseResultCode, resultCode, resultUrl, saintById, saveStored, scoreAnswers,
   scoreSoFar, shareText, type QuizResult, type Stored, RESULT_PATH, SITE,
 } from "@/lib/saintQuiz/engine";
-import { drawSaintCard, TRAIT_GLYPH } from "@/lib/saintQuiz/card";
+import { CARD_H, CARD_W, drawSaintCard, TRAIT_GLYPH } from "@/lib/saintQuiz/card";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -699,6 +699,9 @@ function AllSaints({ mine, theirs = null }: { mine: string | null; theirs?: stri
  * or the green shrinks back to a band. Never position:fixed (iOS WebView). The
  * section is the screen less the ✕ row and the page's paddings, so it doesn't scroll.
  */
+/** A box the card's shape, as padding on its own width (60%: 900 over 1500). */
+const CARD_BOX_PAD = `${(CARD_H / CARD_W) * 100}%`;
+
 const REVEAL_CSS = [
   "@keyframes sq-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
   "@keyframes sq-wash{from{opacity:0}to{opacity:1}}",
@@ -726,7 +729,11 @@ function Reveal({ r, onDetails }: { r: QuizResult; onDetails: () => void }) {
       <h1 className="sq-up" style={{ ...riseAt(150), margin: 0, textAlign: "center", fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em" }}>
         Here&rsquo;s your result
       </h1>
-      <div style={{ position: "relative", aspectRatio: "5 / 3" }}>
+      {/* The card's 5:3 box takes its height from its WIDTH (padding-top 60%), and every
+          child is pinned inside it. Not aspect-ratio: Safari sized that box from its height
+          in this flex column and ran the card wider than the buttons, off to the right
+          (owner, 2026-12-19, desktop Safari: "Something happened where its off kilter"). */}
+      <div style={{ position: "relative", width: "100%", height: 0, paddingTop: CARD_BOX_PAD, flexShrink: 0 }}>
         {!shown && (
           <p className="sq-up" style={{ ...riseAt(400), position: "absolute", inset: 0, margin: 0, display: "grid", placeItems: "center", fontSize: 15, color: "rgba(240,237,230,0.75)" }}>
             Drawing your card&hellip;
@@ -735,12 +742,12 @@ function Reveal({ r, onDetails }: { r: QuizResult; onDetails: () => void }) {
         {img && img !== "failed" && (
           <CardImg img={img} name={cardFileName(r)} alt={`I am ${s.name}. ${s.desc}`} onLoad={() => setReady(true)}
             className={ready ? "sq-tada" : undefined}
-            style={{ display: "block", width: "100%", height: "100%", borderRadius: 14, opacity: ready ? undefined : 0,
+            style={{ position: "absolute", inset: 0, display: "block", width: "100%", height: "100%", borderRadius: 14, opacity: ready ? undefined : 0,
               boxShadow: "0 18px 40px rgba(4,14,8,0.45), 0 2px 6px rgba(4,14,8,0.3)" }} />
         )}
         {img === "failed" && (
           // The card couldn't be drawn here: the same answer, in words, on a card.
-          <div className="sq-tada" style={{ height: "100%", boxSizing: "border-box", padding: 24, borderRadius: 14, background: "#16402A", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <div className="sq-tada" style={{ position: "absolute", inset: 0, boxSizing: "border-box", padding: 24, borderRadius: 14, background: "#16402A", display: "flex", flexDirection: "column", justifyContent: "center" }}>
             <p style={{ margin: 0, fontSize: 15, color: "rgba(240,237,230,0.8)" }}>I am</p>
             <p style={{ margin: "4px 0 8px", fontSize: 30, fontWeight: 700, lineHeight: 1.1 }}>{s.name}</p>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "rgba(240,237,230,0.9)" }}>{s.desc}</p>
@@ -799,17 +806,18 @@ function Result({ r, answers, friend, shared, mine = null, onRetake, onSeeMine }
           <WhyLine text={why[s.id]} size={16} />
           <ReadLife id={s.id} />
         </div>
-        <div style={{ aspectRatio: "5 / 3", borderRadius: 14, overflow: "hidden", background: "#1B4A31", border: "1px solid rgba(168,197,160,0.25)" }}>
+        {/* Height from width, children pinned: see Reveal's card box for why not aspect-ratio. */}
+        <div style={{ position: "relative", width: "100%", height: 0, paddingTop: CARD_BOX_PAD, flexShrink: 0, borderRadius: 14, overflow: "hidden", background: "#1B4A31", border: "1px solid rgba(168,197,160,0.25)", boxSizing: "border-box" }}>
           {img && img !== "failed" ? (
-            <CardImg img={img} name={cardFileName(r)} alt={`I am ${s.name}. ${s.desc}`} style={{ display: "block", width: "100%", height: "100%" }} />
+            <CardImg img={img} name={cardFileName(r)} alt={`I am ${s.name}. ${s.desc}`} style={{ position: "absolute", inset: 0, display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
           ) : img === "failed" ? (
-            <div style={{ padding: 24 }}>
+            <div style={{ position: "absolute", inset: 0, padding: 24 }}>
               <p style={{ margin: 0, fontSize: 14, color: SAGE }}>I am</p>
               <p style={{ margin: "4px 0 8px", fontSize: 30, fontWeight: 700 }}>{s.name}</p>
               <p style={{ margin: 0, fontSize: 16, color: "#CFE0CB" }}>{s.desc}</p>
             </div>
           ) : (
-            <div style={{ height: "100%", display: "grid", placeItems: "center", color: SAGE, fontSize: 15 }}>{shared ? "Drawing their card" : "Drawing your card"}&hellip;</div>
+            <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: SAGE, fontSize: 15 }}>{shared ? "Drawing their card" : "Drawing your card"}&hellip;</div>
           )}
         </div>
         {/* Sharing is for your own result only. */}
