@@ -22,7 +22,7 @@ type PhoebeNative = {
       slideLabel?: string;
       sectionLabel?: string;
       previous?: { title: string; url: string }[];
-      next?: { url: string; slideLabel?: string; sectionLabel?: string };
+      next?: { url: string; slideLabel?: string; sectionLabel?: string; then?: { url: string; slideLabel?: string; sectionLabel?: string }[] };
       bottomAction?: string;
     },
   ) => Promise<void>;
@@ -335,8 +335,11 @@ export function openOfficeReading(
   ctx: {
     officeTitle: string; slideLabel: string; sectionLabel: string; savedHtml?: string;
     /** The deck's next slide when it is another page: the reader's Next loads
-     *  it in place and fires `phoebe:office-next-in-place` (iOS only). */
-    next?: { url: string; slideLabel?: string; sectionLabel?: string };
+     *  it in place and fires `phoebe:office-next-in-place` (iOS only). `then`,
+     *  the pages after it, makes a run: Next walks all of them in place, and
+     *  Back walks back, firing `phoebe:office-prev-in-place` (iOS builds from
+     *  2026-12-19 on; an older build reads only the first). */
+    next?: { url: string; slideLabel?: string; sectionLabel?: string; then?: { url: string; slideLabel?: string; sectionLabel?: string }[] };
   },
 ): boolean {
   if (!url) return false;

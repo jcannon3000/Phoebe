@@ -104,8 +104,12 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     var officeChrome = false
     /** The office's own title pill text — "Morning Prayer" — for the top bar. */
     var officeTitleText: String?
-    /// A Daily Quiz or Saints course reading: painted on the quiz's own ground.
-    private var isQuizReading: Bool { officeTitleText == "Daily Quiz" || officeTitleText == "Saints of the Church" }
+    /// A Daily Quiz, Saints course or Brother Lawrence course reading: painted
+    /// on the quiz's own ground. The titles are the web's (study-read: the
+    /// Saints course's COURSE_NAME, lib/presenceCourse's PRESENCE_READER_TITLE).
+    private var isQuizReading: Bool {
+        officeTitleText == "Daily Quiz" || officeTitleText == "Saints of the Church" || officeTitleText == "Brother Lawrence"
+    }
     /** "N of M" — mirrors the office's own bottom-pill progress label. */
     var officeSlideLabel: String?
     /** The office's own section label ("LESSON", "CANTICLE", …). */
@@ -131,6 +135,22 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      */
     var officeNextReading: (url: URL, slideLabel: String?, sectionLabel: String?)?
     var onOfficeAdvancedInPlace: (() -> Void)?
+    /**
+     * …AND THE READINGS AFTER IT, FOR A DECK THAT IS A RUN OF PAGES (the
+     * Brother Lawrence course reads a section a part at a time: owner,
+     * 2026-12-19, "short bites that they read one at a time"). Next walks
+     * the whole run in this one web view, and Back walks it back the same
+     * way, telling the deck through onOfficeRetreatedInPlace; Back on the
+     * first reading of the run still dismisses, to the deck's slide before
+     * it. Only a deck that sends a run (`next.then` from the web, even an
+     * empty one) gets the in-place Back: every other deck's Back dismisses,
+     * as before, because its deck listens only for office-prev-slide.
+     */
+    var officeLaterReadings: [(url: URL, slideLabel: String?, sectionLabel: String?)] = []
+    var officeStepsInPlace = false
+    var onOfficeRetreatedInPlace: (() -> Void)?
+    /// The readings this sheet has already stepped past in place, nearest last.
+    private var officeEarlierReadings: [(url: URL, slideLabel: String?, sectionLabel: String?)] = []
     /** The office's own Display-settings (⚙) sheet — text size, backdrop. */
     var onOfficeDisplaySettings: (() -> Void)?
     // The floating bottom pill itself, built only when officeChrome is set —
@@ -3662,6 +3682,14 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     static func isReaderPage(_ url: URL?) -> Bool {
         guard let url = url, let host = url.host?.lowercased() else { return false }
         if isReaderHostName(host) { return true }
+        /* PHOEBE'S OWN TEXTS (/texts/…, the Brother Lawrence course's
+           lessons): pages written for the reader, so they need no readerJS
+           (its host gate passes them by) — each carries the reader's
+           saint-page rules itself, marks itself data-phoebe-reader-applied,
+           and defines __phoebeReaderSet for Standard. Named here so they get
+           the reader's ground, Standard and the aA, and the veil waits for
+           them like any reader page. */
+        if (host == "withphoebe.app" || host == "www.withphoebe.app") && url.path.hasPrefix("/texts/") { return true }
         let isTaize = host == "taize.fr" || host.hasSuffix(".taize.fr")
         if isTaize && url.path.contains("prayer-and-reflection") { return true }
         /* THE EPISCOPAL CHURCH, the same way: a whole denomination's website,
@@ -3854,6 +3882,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     // still fires after these; onOfficePrev/onOfficeNext run once we're
     // actually gone, mirroring the Options actions above).
     @objc private func officeNavBack() {
+        if officeStepBackInPlace() { return }
         handingOff = true
         dismiss(animated: true) { [weak self] in self?.onOfficePrev?() }
     }
@@ -4215,35 +4244,53 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
 
     @objc private func officeNavNext() {
         if let next = officeNextReading {
-            officeNextReading = nil
-            officeSlideLabel = next.slideLabel
-            officeSectionLabel = next.sectionLabel
-            let pillText = [next.slideLabel, next.sectionLabel]
-                .compactMap { $0 }
-                .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-                .joined(separator: " · ")
-                .uppercased()
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            UIView.transition(with: webView, duration: 0.35, options: [.transitionCrossDissolve, .allowUserInteraction]) {
-                self.webView.alpha = 0.0
-            } completion: { _ in
-                Self.loadReaderURL(self.webView, next.url)
-                self.webView.scrollView.setContentOffset(.zero, animated: false)
-                UIView.animate(withDuration: 0.45, delay: 0.25, options: [.allowUserInteraction]) {
-                    self.webView.alpha = 1.0
-                }
+            if officeStepsInPlace {
+                officeEarlierReadings.append((url: webView.url ?? url, slideLabel: officeSlideLabel, sectionLabel: officeSectionLabel))
             }
-            if let label = officeNavLabel {
-                UIView.transition(with: label, duration: 0.3, options: .transitionCrossDissolve) {
-                    label.text = pillText
-                    label.isHidden = pillText.isEmpty
-                }
-            }
+            officeNextReading = officeLaterReadings.isEmpty ? nil : officeLaterReadings.removeFirst()
+            showOfficeReadingInPlace(next)
             onOfficeAdvancedInPlace?()
             return
         }
         handingOff = true
         dismiss(animated: true) { [weak self] in self?.onOfficeNext?() }
+    }
+
+    /// The previous reading of a run, in place (see officeLaterReadings).
+    private func officeStepBackInPlace() -> Bool {
+        guard officeStepsInPlace, let previous = officeEarlierReadings.popLast() else { return false }
+        if let next = officeNextReading { officeLaterReadings.insert(next, at: 0) }
+        officeNextReading = (url: webView.url ?? url, slideLabel: officeSlideLabel, sectionLabel: officeSectionLabel)
+        showOfficeReadingInPlace(previous)
+        onOfficeRetreatedInPlace?()
+        return true
+    }
+
+    /// Crossfades this web view to another reading and relabels the pill.
+    private func showOfficeReadingInPlace(_ next: (url: URL, slideLabel: String?, sectionLabel: String?)) {
+        officeSlideLabel = next.slideLabel
+        officeSectionLabel = next.sectionLabel
+        let pillText = [next.slideLabel, next.sectionLabel]
+            .compactMap { $0 }
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .joined(separator: " · ")
+            .uppercased()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        UIView.transition(with: webView, duration: 0.35, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+            self.webView.alpha = 0.0
+        } completion: { _ in
+            Self.loadReaderURL(self.webView, next.url)
+            self.webView.scrollView.setContentOffset(.zero, animated: false)
+            UIView.animate(withDuration: 0.45, delay: 0.25, options: [.allowUserInteraction]) {
+                self.webView.alpha = 1.0
+            }
+        }
+        if let label = officeNavLabel {
+            UIView.transition(with: label, duration: 0.3, options: .transitionCrossDissolve) {
+                label.text = pillText
+                label.isHidden = pillText.isEmpty
+            }
+        }
     }
     @objc private func reload() { webView.reload() }
     @objc private func goBack() { if webView.canGoBack { webView.goBack() } }
@@ -4618,6 +4665,9 @@ final class BibleBrowser: NSObject {
         previousIssues: [(title: String, url: URL)] = [],
         officeNextReading: (url: URL, slideLabel: String?, sectionLabel: String?)? = nil,
         onOfficeAdvancedInPlace: (() -> Void)? = nil,
+        officeLaterReadings: [(url: URL, slideLabel: String?, sectionLabel: String?)] = [],
+        officeStepsInPlace: Bool = false,
+        onOfficeRetreatedInPlace: (() -> Void)? = nil,
         snapshotVeilImage: UIImage? = nil,
         onOfficePrev: (() -> Void)? = nil,
         onOfficeNext: (() -> Void)? = nil,
@@ -4681,6 +4731,8 @@ final class BibleBrowser: NSObject {
                     officeSlideLabel: officeSlideLabel, officeSectionLabel: officeSectionLabel,
                     previousIssues: previousIssues,
                     officeNextReading: officeNextReading, onOfficeAdvancedInPlace: onOfficeAdvancedInPlace,
+                    officeLaterReadings: officeLaterReadings, officeStepsInPlace: officeStepsInPlace,
+                    onOfficeRetreatedInPlace: onOfficeRetreatedInPlace,
                     snapshotVeilImage: snapshotVeilImage,
                     onOfficePrev: onOfficePrev, onOfficeNext: onOfficeNext,
                     onOfficeDisplaySettings: onOfficeDisplaySettings,
@@ -4734,6 +4786,9 @@ final class BibleBrowser: NSObject {
         vc.onOfficeNext = onOfficeNext
         vc.officeNextReading = officeNextReading
         vc.onOfficeAdvancedInPlace = onOfficeAdvancedInPlace
+        vc.officeLaterReadings = officeLaterReadings
+        vc.officeStepsInPlace = officeStepsInPlace
+        vc.onOfficeRetreatedInPlace = onOfficeRetreatedInPlace
         vc.onOfficeDisplaySettings = onOfficeDisplaySettings
         vc.onOpenReaderView = onOpenReaderView
         vc.bottomActionTitle = bottomAction

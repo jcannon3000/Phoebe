@@ -17,6 +17,7 @@ import { Board } from "@/pages/admin-study-week";
 import { useQuizGroupsVisible } from "@/lib/appSettings";
 import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { wolQuizFor, recordWolQuiz, WOL_COURSE_PATH } from "@/lib/wayOfLoveQuiz";
+import { presenceQuizFor, markPresenceDone, PRESENCE_COURSE_PATH } from "@/lib/presenceCourse";
 
 function phoebeHaptic(ok: boolean): void {
   studyHaptic(ok ? "success" : "error");
@@ -100,8 +101,13 @@ export default function StudyQuizPage() {
   // Written ahead and shipped with the app; graded here, scores nothing.
   const wolKey = lessonSlug ? null : params.get("wol");
   const wol = wolKey ? wolQuizFor(wolKey) : null;
-  // Either course: no points, no streak slide, no boards.
-  const courseLesson = !!lessonSlug || !!wol;
+  // A BROTHER LAWRENCE LESSON (owner, 2026-12-19) — lib/presenceCourse.
+  // Written ahead and shipped with the app, like Way of Love's.
+  const presenceSlug = lessonSlug || wolKey ? null : params.get("presence");
+  const presence = presenceSlug ? presenceQuizFor(presenceSlug) : null;
+  useEffect(() => { if (presenceSlug && !presence) setLocation(PRESENCE_COURSE_PATH); }, [presenceSlug, presence, setLocation]);
+  // Any course: no points, no streak slide, no boards.
+  const courseLesson = !!lessonSlug || !!wol || !!presence;
   // THE SUNDAY REVIEW — lib/studyWeek reviewQuestions.
   const review = !courseLesson && params.get("review") === "1";
   const course = useSaintsCourse();
@@ -110,18 +116,18 @@ export default function StudyQuizPage() {
   const { user, isLoading } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
   const week = useStudyWeek(courseLesson ? null : sundayDate || null);
-  const quizLoading = lessonSlug ? lessonQuiz.isLoading : wol ? false : week.isLoading;
+  const quizLoading = lessonSlug ? lessonQuiz.isLoading : wol || presence ? false : week.isLoading;
   // This day of the week's plan: a saint's, or one part of the study.
   const step = courseLesson ? null : review ? (week.plan ? REVIEW_DAY : null) : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
-  const quizName = wol ? wol.name : found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
+  const quizName = presence ? presence.name : wol ? wol.name : found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins too (2026-12-12).
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
   useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
 
-  const liveQuestions: QuizQuestion[] = wol ? wol.questions : lessonSlug
+  const liveQuestions: QuizQuestion[] = presence ? presence.questions : wol ? wol.questions : lessonSlug
     ? (lessonQuiz.data?.questions ?? []).filter((x) => x.type !== "reflect")
     : review ? reviewQuestions(week) : questionsFor(week, step);
   /**
@@ -185,7 +191,7 @@ export default function StudyQuizPage() {
   const closing: { eyebrow: string; title: string; body: string; cta: string; open: () => void } | null =
     // A Way of Love quiz ends on its result — never on this week's lectionary
     // questions (owner, 2026-12-15).
-    review || wol
+    review || wol || presence
       ? null
     : found
       ? {
@@ -270,10 +276,12 @@ export default function StudyQuizPage() {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
       if (lessonSlug) markLessonDone(lessonSlug);
+      if (presenceSlug && presence) markPresenceDone(presenceSlug);
       // Its own card on the course page; listening is what completes the lesson.
       if (wolKey) recordWolQuiz(wolKey, right, graded);
       // A Way of Love lesson keeps no daily-quiz streak.
-      if (!wol) recordQuizDay(lessonSlug ? null : week.plan);
+      // A Brother Lawrence lesson keeps it, as a Saints lesson does.
+      if (!wol) recordQuizDay(lessonSlug || presence ? null : week.plan);
       setStreak(quizStreak());
       submit(tries);
       studyHaptic("celebration");
@@ -291,7 +299,7 @@ export default function StudyQuizPage() {
    * the page it was opened on. Only an in-app path is followed.
    */
   const backTo = (() => { const b = params.get("back") ?? ""; return b.startsWith("/") && !b.startsWith("//") ? b : null; })();
-  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } if (wol) { setLocation(WOL_COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
+  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } if (presence) { setLocation(PRESENCE_COURSE_PATH); return; } if (wol) { setLocation(WOL_COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
   const pick = (a: Answer) => { studyHaptic("light"); setAnswer(a); };
 
   if (locked) return null;
@@ -461,7 +469,7 @@ export default function StudyQuizPage() {
                 // Every one got in the end, some on the second try: no "worth
                 // another listen" (owner, 2026-12-16).
                 : marks.length > 0 && marks.every((m) => m > 0) ? "You got every one in the end."
-                : wol ? "Worth another listen." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
+                : wol ? "Worth another listen." : presence ? "Worth another read." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
             </p>
           </>
         )}
@@ -635,7 +643,9 @@ export default function StudyQuizPage() {
                 }}
               >
                 {typeof answer === "string" ? answer : " "}
-              </button>{" "}
+              </button>
+              {/* No space before a full stop or comma: "a leafless ___." */}
+              {/^[.,;:!?’”)]/.test(bq.after) ? "" : " "}
               {bq.after}
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>

@@ -495,6 +495,7 @@ const SaintQuizPage = lazy(() => import("./pages/saint-quiz"));
 const SaintQuizCardPage = lazy(() => import("./pages/saint-quiz-card"));
 const OgCardPage = lazy(() => import("./pages/og-card"));
 const SaintsCoursePage = lazy(() => import("./pages/saints-course"));
+const PresenceCoursePage = lazy(() => import("./pages/presence-course"));
 const AdminArtLibraryPage = lazy(() => import("./pages/admin-art-library"));
 const AdminVisioCalendarPage = lazy(() => import("./pages/admin-visio-calendar"));
 const AdminAudioLibraryPage = lazy(() => import("./pages/admin-audio-library"));
@@ -1124,6 +1125,9 @@ const GUEST_ALLOWED_PREFIX = [
    * Its quizzes answer without a session and its progress is on the device.
    */
   "/study-week", "/study-read", "/study-quiz", "/saints-course",
+  // …and the Brother Lawrence course (2026-12-19), the same kind: its
+  // questions ship with the app and its progress is on the device.
+  "/presence-course",
   /**
    * WHICH EPISCOPAL SAINT ARE YOU? (owner, 2026-12-17: "have it be something
    * where people can take without signing up if they just go to that page").
@@ -1447,6 +1451,7 @@ function Router() {
       {/* Link-preview pictures, drawn by the app itself — see pages/og-card. */}
       <Route path="/og-card/:kind" component={OgCardPage} />
       <Route path="/saints-course" component={SaintsCoursePage} />
+      <Route path="/presence-course" component={PresenceCoursePage} />
       <Route path="/admin/art-library" component={AdminArtLibraryPage} />
       <Route path="/admin/audio-library" component={AdminAudioLibraryPage} />
       {/* The Visio year, one row per week — super-admin only, gated in the page. */}

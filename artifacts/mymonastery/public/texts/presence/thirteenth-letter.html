@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" class="phoebe-saint" data-phoebe-reader-applied="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Thirteenth Letter · The Practice of the Presence of God</title>
+<style>
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(/reader/space-grotesk.woff2) format("woff2");}
+html{-webkit-text-size-adjust:100%;}
+html.phoebe-saint,html.phoebe-saint body{background:transparent;margin:0;padding:0;}
+html.phoebe-saint body{padding-top:calc(env(safe-area-inset-top) + 8px);width:auto;max-width:none;color:#F0EDE6;font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;}
+html.phoebe-saint .pray-container,html.phoebe-saint .pray-container *{background-color:transparent;text-align:left;}
+html.phoebe-saint .pray-container{padding:16px 20px 0;}
+html.phoebe-saint .pray-container h1{font-size:29px;line-height:1.18;font-weight:700;letter-spacing:0;text-transform:none;margin:6px 0 16px;color:#F0EDE6;}
+html.phoebe-saint .pray-container p,html.phoebe-saint .pray-container .bio{font-size:20px;line-height:1.72;color:#F0EDE6;margin:0 0 1.15em;}
+html.phoebe-saint .pray-container hr{border:0;border-top:1px solid rgba(200,212,192,0.18);height:1px;margin:18px 0;}
+html.phoebe-saint .pray-container em.copyright{display:block;font-style:normal;font-size:14px;line-height:1.6;color:rgba(200,212,192,0.72);}
+html.phoebe-saint .pray-container .phoebe-saint-credit{font-family:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:#A8C5A0;margin:0 0 7px;padding:0;line-height:1.5;}
+html.phoebe-saint .phoebe-reader-note{max-width:none;margin:0;padding:10px 0 40px;font-size:12px;line-height:1.6;color:rgba(200,212,192,0.45);}
+html.phoebe-saint .phoebe-reader-note a{color:rgba(168,197,160,0.75);text-decoration:underline;}
+/* The edition's notes: a small number in the text, the note under its part. */
+.phoebe-fn{font-size:.62em;line-height:0;vertical-align:super;margin-left:1px;}
+html.phoebe-saint .phoebe-fn{color:#A8C5A0;}
+html.phoebe-saint .phoebe-fn-note{font-size:14px;line-height:1.6;color:rgba(200,212,192,0.72);margin:-6px 0 23px;}
+/* One part at a time: the title on the first, the foot on the last. */
+html[data-bite] .bio{display:none;}
+html[data-bite]:not([data-bite="1"]) .pray-container h1{display:none;}
+html.phoebe-saint[data-bite]:not([data-bite="1"]) .pray-container{padding-top:22px;}
+/* STANDARD: the plain page. */
+html.phoebe-standard,html.phoebe-standard body{background:#fff;color:#1a1a1a;margin:0;}
+html.phoebe-standard .pray-container{padding:20px;font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.6;}
+html.phoebe-standard h1{font-size:26px;font-weight:normal;margin:0 0 16px;}
+html.phoebe-standard p{margin:0 0 1em;}
+html.phoebe-standard hr{border:0;border-top:1px solid #ccc;margin:18px 0;}
+html.phoebe-standard .phoebe-saint-credit{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#555;margin:0 0 6px;}
+html.phoebe-standard em.copyright{display:block;font-style:normal;font-size:14px;color:#555;}
+html.phoebe-standard .phoebe-fn-note,html.phoebe-standard .phoebe-reader-note{font-size:14px;color:#555;}
+html.phoebe-standard .phoebe-reader-note{padding:10px 0 40px;}
+/* ON THE WEB: the reader's own bar and pill (BibleWebViewController.buildOfficeNavPill,
+   applyOfficePillChrome) and the quiz reading's ground, drawn by the page. */
+.phoebe-webbar,.phoebe-webpill{display:none;}
+html.phoebe-web{background:linear-gradient(180deg,#183924 0%,#122D1C 50%,#0D2215 100%) fixed;min-height:100%;}
+html.phoebe-web body{padding-top:calc(env(safe-area-inset-top) + 52px);padding-bottom:96px;}
+html.phoebe-web .phoebe-webbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:5;align-items:center;justify-content:center;height:44px;padding:env(safe-area-inset-top) 12px 0;background:#183924;color:#F0EDE6;font:600 17px/1 -apple-system,system-ui,sans-serif;}
+.phoebe-webbar a{position:absolute;top:calc(env(safe-area-inset-top) + 12px);color:#fff;text-decoration:none;font:400 17px/20px -apple-system,system-ui,sans-serif;}
+.phoebe-webbar .close{left:14px;}
+.phoebe-webbar .next{right:14px;}
+html.phoebe-web .phoebe-webpill{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:5;align-items:center;gap:12px;padding:8px 12px;border-radius:22px;border:1px solid rgba(255,255,255,0.35);background:rgba(24,57,36,0.55);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font-family:-apple-system,system-ui,sans-serif;white-space:nowrap;}
+.phoebe-webpill a{font-size:13px;font-weight:600;text-decoration:none;border-radius:14px;}
+.phoebe-webpill .back{color:#F0EDE6;border:1px solid rgba(255,255,255,0.45);padding:6px 14px;}
+.phoebe-webpill .back[aria-disabled="true"]{opacity:.4;pointer-events:none;}
+.phoebe-webpill .label{font-size:10px;font-weight:600;color:rgba(255,255,255,0.85);letter-spacing:.02em;}
+.phoebe-webpill .next{background:#fff;color:#183924;padding:7px 16px;}
+@media (min-width:700px){html.phoebe-saint .pray-container{max-width:640px;margin:0 auto;}}
+html[data-bite="1"] .bio[data-bite="1"],html[data-bite="2"] .bio[data-bite="2"]{display:block;}
+html[data-bite]:not([data-bite="2"]) .phoebe-foot{display:none;}
+</style>
+<script>(function(){
+var q=new URLSearchParams(location.search),n=2,b=parseInt(q.get("b")||"1",10);if(!(b>=1&&b<=n))b=1;
+var r=document.documentElement;r.setAttribute("data-bite",String(b));
+var web=q.get("web")==="1";if(web)r.classList.add("phoebe-web");
+window.__phoebeReaderSet=function(on){r.classList.toggle("phoebe-saint",!!on);r.classList.toggle("phoebe-standard",!on);};
+window.__presence={slug:"thirteenth-letter",b:b,n:n,web:web};
+document.addEventListener("DOMContentLoaded",function(){
+if(!web)return;
+var at=function(k){return location.pathname+"?b="+k+"&web=1";};
+var next=b<n?at(b+1):"/study-quiz?presence=thirteenth-letter&go=1";
+var back=b>1?at(b-1):"/study-read?presence=thirteenth-letter";
+document.querySelectorAll("[data-next]").forEach(function(a){a.href=next;});
+document.querySelectorAll("[data-back]").forEach(function(a){a.href=back;});
+var l=document.querySelector(".phoebe-webpill .label");if(l)l.textContent=(b+1)+" OF 3 · "+"THIRTEENTH LETTER";
+});
+})();</script>
+</head>
+<body>
+<div class="phoebe-webbar" aria-hidden="false"><a class="close" href="/presence-course" aria-label="Close">✕</a>Brother Lawrence<a class="next" data-next href="#">Next →</a></div>
+<div class="pray-container">
+<h1>THIRTEENTH LETTER</h1>
+<div class="bio" data-bite="1">
+<p><em>To the Same</em>.</p>
+<p>I am in pain to see you suffer so long. What gives me some ease and sweetens the feelings I have for your griefs is, that they are proofs of God’s love towards you. See them in that view and you will bear them more easily. As your case is, it is my opinion that you should leave off human remedies, and resign yourself entirely to the providence of God: perhaps He stays only for that resignation and a perfect trust in Him to cure you. Since, notwithstanding all your cares, physic has hitherto proved unsuccessful, and your malady still increases, it will not be tempting God to abandon yourself in His hands, and expect all from Him.</p>
+</div>
+<div class="bio" data-bite="2">
+<p>I told you in my last that He sometimes permits bodily diseases to cure the distempers of the soul. Have courage then: make a virtue of necessity. Ask of God, not deliverance from your pains, but strength to bear resolutely, for the love of Him, all that He should please, and as long as He shall please.</p>
+<p>Such prayers, indeed, are a little hard to nature, but most acceptable to God, and sweet to those that love Him. Love sweetens pains; and when one loves God, one suffers for His sake with joy and courage. Do you so, I beseech you: comfort yourself with Him, who is the only Physician of all our maladies. He is the Father of the afflicted, always ready to help us. He loves us infinitely more than we imagine. Love Him, then, and seek no consolation elsewhere. I hope you will soon receive it. Adieu. I will help you with my prayers, poor as they are, and shall always be, in our Lord Yours, &amp;c.</p>
+</div>
+<div class="phoebe-foot">
+<hr>
+<p class="phoebe-reader-note phoebe-saint-credit">The Practice of the Presence of God</p>
+<em class="copyright">Brother Lawrence (Nicholas Herman), a lay brother of the Discalced Carmelites in Paris, who died in 1691. From <i>The Practice of the Presence of God</i>, translated from the French (New York: Fleming H. Revell Company). This translation is in the public domain.</em>
+<div class="phoebe-reader-note phoebe-saint-shown">Shown in Phoebe’s reader view, a part at a time. The words are the Revell translation’s; Phoebe only divides them and sets them for this screen.</div>
+</div>
+</div>
+<div class="phoebe-webpill"><a class="back" data-back href="#">Back</a><span class="label"></span><a class="next" data-next href="#">Next →</a></div>
+</body>
+</html>

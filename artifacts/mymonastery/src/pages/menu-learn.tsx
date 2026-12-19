@@ -9,6 +9,7 @@ import { seasonCardLines } from "@/components/HomeLearnSection";
 import { SaintsCourseInviteCard, PhoebeCard } from "@/components/PhoebeLessonCard";
 import { useTodaysStudyStep } from "@/lib/studyWeek";
 import { useSaintsCourse, useLessonsDone, nextLesson, lessonHref, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
+import { PRESENCE_UNITS, PRESENCE_COURSE_NAME, PRESENCE_COURSE_PATH, PRESENCE_LESSON_COUNT, usePresenceDone } from "@/lib/presenceCourse";
 
 // Courses — the guided courses, as their own menu category (the drawer's
 // Courses row and /menu's Courses group both land here). Open to everyone,
@@ -93,6 +94,9 @@ export default function MenuLearnPage() {
   // the next lesson (owner, 2026-12-15: "have the Saints course be
   // represented with a feature card with the Phoebe icon on it, just like it
   // would be on the Learn section of the home screen").
+  // THE BROTHER LAWRENCE COURSE (owner, 2026-12-19) — lib/presenceCourse.
+  const presenceDone = usePresenceDone();
+  const presenceCount = PRESENCE_UNITS.reduce((n, u) => n + u.lessons.filter((l) => presenceDone.has(l.slug)).length, 0);
   const saintsUnits = saintsCourse.data?.units;
   const saintsNext = nextLesson(saintsUnits, saintsLessonsDone);
   const saintsUnitIdx = (saintsUnits ?? []).findIndex((u) => u.lessons.some((l) => l.slug === saintsNext?.slug));
@@ -116,17 +120,29 @@ export default function MenuLearnPage() {
       groups={[
         // Today's lesson, once there is one. (The psalms game that sat
         // beside it was withdrawn 2026-12-17: "get rid of the Psalm quiz
-        // entirely".) An empty Play band would be a header over nothing.
-        ...(todayStep ? [{
+        // entirely".) Then the Brother Lawrence course, the Saints course's
+        // kind: read a little, then four questions.
+        {
           header: "Play",
-          items: [{
-            emoji: todayStep.step.emoji,
-            label: "Today's Lesson",
-            sub: todayStep.step.title,
-            badge: todayStep.done ? "✓ Done" : undefined,
-            onClick: () => go(todayStep.href),
-          }],
-        }] : []),
+          items: [
+            ...(todayStep ? [{
+              emoji: todayStep.step.emoji,
+              label: "Today's Lesson",
+              sub: todayStep.step.title,
+              badge: todayStep.done ? "✓ Done" : undefined,
+              onClick: () => go(todayStep.href),
+            }] : []),
+            {
+              emoji: "🌳",
+              label: PRESENCE_COURSE_NAME,
+              sub: presenceCount > 0
+                ? `Brother Lawrence · ${presenceCount} of ${PRESENCE_LESSON_COUNT} lessons`
+                : `Brother Lawrence · ${PRESENCE_LESSON_COUNT} short lessons`,
+              badge: presenceCount === PRESENCE_LESSON_COUNT ? "✓ Done" : undefined,
+              onClick: () => go(PRESENCE_COURSE_PATH),
+            },
+          ],
+        },
         {
           /**
            * OFFLINE NOTHING HERE PLAYS (owner, 2026-09-06: "same thing with

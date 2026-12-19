@@ -158,6 +158,15 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
             guard let n = call.getObject("next"), let u = n["url"] as? String, let nu = URL(string: u) else { return nil }
             return (url: nu, slideLabel: n["slideLabel"] as? String, sectionLabel: n["sectionLabel"] as? String)
         }()
+        // …and, for a deck that is a run of pages, the readings after it
+        // (`next.then`). Sending `then` at all, even empty, is what turns on
+        // the reader's in-place Back (BibleWebViewController.officeLaterReadings).
+        let nextThen = call.getObject("next")?["then"] as? JSArray
+        let officeStepsInPlace = nextThen != nil
+        let officeLaterReadings: [(url: URL, slideLabel: String?, sectionLabel: String?)] = (nextThen ?? []).compactMap { raw in
+            guard let d = raw as? JSObject, let u = d["url"] as? String, let nu = URL(string: u) else { return nil }
+            return (url: nu, slideLabel: d["slideLabel"] as? String, sectionLabel: d["sectionLabel"] as? String)
+        }
         // A snapshot of the office slide already on screen — becomes the
         // loading veil in place of the generic Splash leaf, so the browser
         // opens as a continuation of what the reader was just looking at
@@ -227,6 +236,9 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
             let onOfficeAdvancedInPlace: () -> Void = { [weak self] in
                 self?.bridge?.triggerWindowJSEvent(eventName: "phoebe:office-next-in-place")
             }
+            let onOfficeRetreatedInPlace: () -> Void = { [weak self] in
+                self?.bridge?.triggerWindowJSEvent(eventName: "phoebe:office-prev-in-place")
+            }
             let onOfficeDisplaySettings: () -> Void = { [weak self] in
                 self?.bridge?.triggerWindowJSEvent(eventName: "phoebe:office-display-settings")
             }
@@ -268,6 +280,9 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
                         previousIssues: previousIssues,
                         officeNextReading: officeNextReading,
                         onOfficeAdvancedInPlace: onOfficeAdvancedInPlace,
+                        officeLaterReadings: officeLaterReadings,
+                        officeStepsInPlace: officeStepsInPlace,
+                        onOfficeRetreatedInPlace: onOfficeRetreatedInPlace,
                         snapshotVeilImage: snapshotVeilImage,
                         onOfficePrev: onOfficePrev,
                         onOfficeNext: onOfficeNext,
@@ -299,6 +314,9 @@ public class BibleBrowserPlugin: CAPPlugin, CAPBridgedPlugin, SFSafariViewContro
                 previousIssues: previousIssues,
                         officeNextReading: officeNextReading,
                         onOfficeAdvancedInPlace: onOfficeAdvancedInPlace,
+                officeLaterReadings: officeLaterReadings,
+                officeStepsInPlace: officeStepsInPlace,
+                onOfficeRetreatedInPlace: onOfficeRetreatedInPlace,
                 snapshotVeilImage: snapshotVeilImage,
                 onOfficePrev: onOfficePrev,
                 onOfficeNext: onOfficeNext,

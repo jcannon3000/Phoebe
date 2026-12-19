@@ -17,7 +17,9 @@
  * is simpler and adequate for the "network degraded" scenario.
  */
 
-const CACHE_VERSION = "v4";
+// v5 (2026-12-19): static pages stopped being cached as the shell (below);
+// the bump drops any shell an older worker saved from one.
+const CACHE_VERSION = "v5";
 const SHELL_CACHE = `phoebe-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `phoebe-assets-${CACHE_VERSION}`;
 const SHELL_URLS = ["/", "/index.html", "/favicon.svg"];
@@ -71,6 +73,17 @@ self.addEventListener("fetch", (event) => {
   // Never intercept API traffic — we never want a stale cached
   // /api/prayer-requests response served to a logged-in user.
   if (url.origin === self.location.origin && url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  /* A STATIC PAGE IS NOT THE APP. Some pages are plain files outside the
+     app (the Brother Lawrence course's lessons, /texts/…; landing.html), and
+     the branch below stores whatever a navigation returns as "/", the shell
+     every offline launch is served. A lesson page stored there would BE the
+     app offline. Left to the browser: online they load as any page does;
+     offline they fail as any page does, rather than turning into the app. */
+  if (req.mode === "navigate" && url.origin === self.location.origin
+    && (url.pathname.startsWith("/texts/") || /\.html?$/i.test(url.pathname))) {
     return;
   }
 

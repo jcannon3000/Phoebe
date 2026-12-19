@@ -10,13 +10,18 @@ import { PhoebeSays } from "@/components/PhoebeSays";
 import { useAuth } from "@/hooks/useAuth";
 import { useSaintsCourse, findLesson, useLessonQuiz, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { isNativeShell } from "@/lib/isNativeShell";
+import { findPresenceLesson, presenceBites, presencePartUrl, presenceQuizHref, usePresenceDone, PRESENCE_COURSE_PATH, PRESENCE_READER_TITLE } from "@/lib/presenceCourse";
 import { toast } from "@/hooks/use-toast";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
 const FONT = "'Space Grotesk', sans-serif";
 
-type Slide = { kind: "intro" | "word" | "study" | "life" };
+/** How many parts a Brother Lawrence lesson is read in, as Phoebe says it. */
+const COUNT_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve" };
+
+/** `k`: a Brother Lawrence part, 1-based. */
+type Slide = { kind: "intro" | "word" | "study" | "life" | "part"; k?: number };
 
 /**
  * A READING DAY OF THE STUDY WEEK (owner, 2026-12-10: "just like how lectio
@@ -44,9 +49,22 @@ export default function StudyReadPage() {
   const lessonSlug = params.get("lesson");
   const course = useSaintsCourse();
   const found = findLesson(course.data?.units, lessonSlug);
+  /**
+   * A BROTHER LAWRENCE LESSON (owner, 2026-12-19: "short bites that they read
+   * one at a time. And then take a quiz on, like it's a Duolingo module") —
+   * lib/presenceCourse. A section of the book, a part to a slide, each part
+   * a page in the reader; the reader's Next walks them in place (`next.then`)
+   * and its Next on the last is the quiz. On the web the parts open in this
+   * tab, with the reader's bar and pill drawn by the page (?web=1).
+   */
+  const presenceSlug = lessonSlug ? null : params.get("presence");
+  const presence = findPresenceLesson(presenceSlug);
+  const presenceParts = presence ? presenceBites(presence.lesson.slug) : 0;
+  const presenceDone = usePresenceDone();
+  useEffect(() => { if (presenceSlug && !presence) setLocation(PRESENCE_COURSE_PATH); }, [presenceSlug, presence, setLocation]);
   const isLife = !!saintMd || !!lessonSlug;
   const isFeast = found?.unit.key === "feasts";
-  const home = lessonSlug ? COURSE_PATH : "/study-week";
+  const home = presenceSlug ? PRESENCE_COURSE_PATH : lessonSlug ? COURSE_PATH : "/study-week";
   const { user } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
 
@@ -54,7 +72,7 @@ export default function StudyReadPage() {
   const week = useStudyWeek(sundayDate || null);
   const dayDoneSet = useStudyStepsDone(sundayDate || null);
   // This day of the plan: a saint's, or one part of the study.
-  const day: PlanDay | null = lessonSlug ? null : week.plan?.days.find((d) => (saintMd
+  const day: PlanDay | null = lessonSlug || presenceSlug ? null : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : d.kind !== "saint" && d.kind !== "quiz" && d.part === part)) ?? null;
   /**
@@ -81,7 +99,7 @@ export default function StudyReadPage() {
     ? (found ? { name: found.lesson.name, url: found.lesson.url } : null)
     : saintMd ? day?.saint ?? null : null;
   // A "both" day (and a saint's) goes on to its quiz once the reading is done.
-  const thenQuiz = isLife || params.get("then") === "quiz" || day?.kind === "both";
+  const thenQuiz = isLife || !!presence || params.get("then") === "quiz" || day?.kind === "both";
   const quizDay: PlanDay | null = saintMd ? day : (thenQuiz ? day : week.plan?.days.find((d) => d.kind === "quiz" && d.part === part) ?? null);
   const quizLocked = !lessonSlug && !!quizDay && !!sundayDate && isQuizLocked(sundayDate, quizDay, isAdmin);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
@@ -96,17 +114,19 @@ export default function StudyReadPage() {
    * reader's Next on the last one goes straight to the quiz. The reading
    * slides below only show if the reader is closed partway.
    */
-  const slides: Slide[] = useMemo(() => isLife
+  const slides: Slide[] = useMemo(() => presenceParts
+    ? [{ kind: "intro" }, ...Array.from({ length: presenceParts }, (_, n) => ({ kind: "part" as const, k: n + 1 }))]
+    : isLife
     ? [{ kind: "intro" }, { kind: "life" }]
     : [
       { kind: "intro" },
       ...(wordUrl ? [{ kind: "word" as const }] : []),
       { kind: "study" },
-    ], [wordUrl, isLife]);
+    ], [wordUrl, isLife, presenceParts]);
   const [i, setI] = useState(0);
   const total = slides.length;
   const label = (n: number) => `${n + 1} of ${total}`;
-  const officeTitle = lessonSlug ? COURSE_NAME : CARD_NAME;
+  const officeTitle = presence ? PRESENCE_READER_TITLE : lessonSlug ? COURSE_NAME : CARD_NAME;
 
   /**
    * Open a reading beat in the same tick as the tap (web popup rules).
@@ -148,6 +168,18 @@ export default function StudyReadPage() {
     }
   };
   const openSlide = (s: Slide, n: number): boolean | undefined => {
+    if (s.kind === "part" && presence && s.k) {
+      const slug = presence.lesson.slug;
+      // No reader in a browser: the part opens HERE, and its own Back / Next
+      // walk the parts, back to this deck before the first, on to the quiz
+      // after the last (scripts/presence-course-pages.mts).
+      if (!isNativeShell()) { window.location.assign(presencePartUrl(slug, s.k, true)); return undefined; }
+      const reading = (k: number) => ({ url: presencePartUrl(slug, k), slideLabel: label(k), sectionLabel: presence.lesson.name });
+      const after = Array.from({ length: presenceParts - s.k }, (_, j) => reading(s.k! + 1 + j));
+      // `then`, even empty, is what makes the reader's Back step back in place.
+      const next = after.length ? { ...after[0]!, then: after.slice(1) } : undefined;
+      return openOfficeReading(presencePartUrl(slug, s.k), { officeTitle, slideLabel: label(n), sectionLabel: presence.lesson.name, next });
+    }
     if (s.kind === "word" && wordUrl) {
       // The study rides along, so the reader's Next crossfades straight to it
       // instead of closing and opening again (owner, 2026-12-10: "it kinda
@@ -224,10 +256,11 @@ export default function StudyReadPage() {
   useLessonQuiz(lessonSlug);
   useEffect(() => { void import("./study-quiz"); }, []);
   useEffect(() => {
+    if (presence) { preloadExternal(presencePartUrl(presence.lesson.slug, 1)); return; }
     if (isLife) { if (saint?.url) preloadExternal(`${saint.url}#phoebe-life=1`); return; }
     if (wordUrl) preloadExternal(wordUrl);
     if (study && studyPart) preloadExternal(studyPartUrl(study, studyPart, "noq"));
-  }, [isLife, saint?.url, wordUrl, study, studyPart]);
+  }, [isLife, saint?.url, wordUrl, study, studyPart, presence?.lesson.slug]);
 
   // The reader's own Back / Next pill.
   const iRef = useRef(i);
@@ -236,26 +269,37 @@ export default function StudyReadPage() {
     const prev = () => goTo(iRef.current - 1);
     const next = () => goTo(iRef.current + 1);
     // The reader already loaded the next page itself: just keep count.
-    const movedOn = () => setI((n) => Math.min(slides.length - 1, n + 1));
+    const movedOn = () => {
+      setI((n) => Math.min(slides.length - 1, n + 1));
+      // A part read in place has been opened: if the reader is closed on it,
+      // its slide says "tap Next", not "read part 3".
+      if (presence) { const t = Math.min(slides.length - 1, iRef.current + 1); setOpenedSlides((m) => ({ ...m, [t]: true })); }
+    };
+    // …and stepped back in place (a run of parts only: see openSlide).
+    const movedBack = () => setI((n) => Math.max(0, n - 1));
     window.addEventListener("phoebe:office-prev-slide", prev);
     window.addEventListener("phoebe:office-next-slide", next);
     window.addEventListener("phoebe:office-next-in-place", movedOn);
+    window.addEventListener("phoebe:office-prev-in-place", movedBack);
     return () => {
       window.removeEventListener("phoebe:office-prev-slide", prev);
       window.removeEventListener("phoebe:office-next-slide", next);
       window.removeEventListener("phoebe:office-next-in-place", movedOn);
+      window.removeEventListener("phoebe:office-prev-in-place", movedBack);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slides, study, studyPart, saint]);
+  }, [slides, study, studyPart, saint, presence?.lesson.slug]);
 
-  const quizHref = lessonSlug
+  const quizHref = presence
+    ? presenceQuizHref(presence.lesson.slug)
+    : lessonSlug
     ? `/study-quiz?lesson=${encodeURIComponent(lessonSlug)}`
     : saintMd
     ? `/study-quiz?date=${sundayDate}&saint=${saintMd}`
     : `/study-quiz?date=${sundayDate}&part=${part}`;
   const finish = () => {
     // The reading is marked as read; the day itself is kept by its quiz.
-    if (!isLife) markStudyStepDone(sundayDate, `${part}-read`);
+    if (!isLife && !presence) markStudyStepDone(sundayDate, `${part}-read`);
     if (thenQuiz && !quizLocked) {
       studyHaptic("light");
       setLocation(quizHref);
@@ -270,10 +314,12 @@ export default function StudyReadPage() {
   const dayName = day ? dayInfo(sundayDate, day).day : "";
 
   const quizLater = !thenQuiz || quizLocked;
-  let eyebrow = lessonSlug
+  let eyebrow = presence
+    ? `${presence.unit.title} · ${presence.index + 1} of ${presence.unit.lessons.length}`
+    : lessonSlug
     ? (found ? `${found.unit.title} · ${found.index + 1} of ${found.unit.lessons.length}` : COURSE_NAME)
     : dayName ? `${dayName} · ${CARD_NAME}` : CARD_NAME;
-  let title = lessonSlug ? (saint?.name ?? "") : saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
+  let title = presence ? presence.lesson.name : lessonSlug ? (saint?.name ?? "") : saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
   /**
    * PHOEBE SAYS WHAT IS COMING (owner, 2026-12-12: "show Phoebe on the first
    * slide … after you read this passage of scripture, you will be invited to
@@ -296,10 +342,13 @@ export default function StudyReadPage() {
    * looked like the quiz had simply ended.
    */
   const onWeb = !isNativeShell();
-  const webNote = !onWeb ? "" : quizLater
+  // A Brother Lawrence part opens in this tab, so there is no tab to come back to.
+  const webNote = !onWeb || presence ? "" : quizLater
     ? " Each reading opens in a new tab — come back to this one when you've finished."
     : " Each reading opens in a new tab — come back to this one when you've finished it, and the questions will be waiting here.";
-  const say = (lessonSlug
+  const say = (presence
+    ? `${presence.unitIndex === 0 && presence.index === 0 ? "This course reads The Practice of the Presence of God, the conversations and letters of Brother Lawrence, a section at a time. " : ""}This lesson is the ${presence.lesson.name}. ${presence.lesson.about} You'll read it in ${presenceParts === 1 ? "one part" : `${COUNT_WORDS[presenceParts] ?? presenceParts} short parts`}, one at a time. Then four questions to help you remember it.`
+    : lessonSlug
     ? (isFeast
       ? `This lesson is ${saint?.name ?? "a feast of the Church"}. First you'll read what the Church remembers on this day. Then four questions to help you remember it. We'll close by praying its collect.`
       : `This lesson is ${saint?.name ?? "a saint of the Church"}. First you'll read about their life. Then four questions to help you remember it. We'll close by praying their collect.`)
@@ -310,7 +359,9 @@ export default function StudyReadPage() {
   // somehow indicate that they've done it"). Going through again is fine;
   // the points stand from the first time.
   const dayDone = !!day && dayDoneSet.has(day.key);
-  const sayNow = lessonSlug && takenThisWeek
+  const sayNow = presence && presenceDone.has(presence.lesson.slug)
+    ? `✓ You've finished this lesson before. You're welcome to read it again. ${say}`
+    : lessonSlug && takenThisWeek
     ? `You already met ${saint?.name ?? "this saint"} in this week's Daily Quiz, and this lesson asks the same four questions. Would you like to take it again, or skip ahead to the next lesson?`
     : dayDone
     ? `✓ You've already done this lesson. You're welcome to go through it again; your points from the first time stand. ${say}`
@@ -321,7 +372,7 @@ export default function StudyReadPage() {
    * Next moves this deck and on the web nothing does.
    */
   const nextWord = i === total - 1 ? (quizLater ? "Done" : "Quiz") : "Next";
-  const tabNote = onWeb ? ` It opens in a new tab — come back to this one when you're done, then tap ${nextWord} below.` : "";
+  const tabNote = onWeb && !presence ? ` It opens in a new tab — come back to this one when you're done, then tap ${nextWord} below.` : "";
   /** Has THIS slide's reading been opened already? See openedSlides. */
   const readOpened = !!openedSlides[i];
   /** What the slide says instead of the how-to, once they are back from it. */
@@ -356,6 +407,16 @@ export default function StudyReadPage() {
       ? { label: nextWord, onClick: goOn }
       : { label: onWeb ? "Open the reflection in a new tab" : "Open the reflection", onClick: () => openFor(i) };
     if (readOpened) second = { label: "Open it again", onClick: () => openFor(i) };
+  } else if (slide.kind === "part" && presence) {
+    // Shown only when the reader is closed partway (or on the web, coming
+    // back to this deck): the parts themselves are read in the reader.
+    eyebrow = `Part ${slide.k} of ${presenceParts}`;
+    title = presence.lesson.name;
+    body = readOpened ? backNote : "Read it slowly, once through.";
+    action = readOpened
+      ? { label: nextWord, onClick: goOn }
+      : { label: `Read part ${slide.k}`, onClick: () => openFor(i) };
+    if (readOpened) second = { label: "Read it again", onClick: () => openFor(i) };
   } else if (slide.kind === "life") {
     eyebrow = isFeast ? "The feast" : "Their life";
     title = saint?.name ?? "";
