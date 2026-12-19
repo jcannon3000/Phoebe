@@ -130,6 +130,7 @@ export function MenuHub({
   headerSlot,
   titleAction,
   cascade,
+  ruledHeaders,
 }: {
   title: string;
   emoji?: string;
@@ -152,6 +153,11 @@ export function MenuHub({
    *  rise — reference_page_rise_end_snap), once, as each first mounts. The
    *  Reflections menu's cascade, for the Practices menu (owner, 2026-12-13). */
   cascade?: boolean;
+  /** Section headers as the home and This Sunday draw them: the name at 18px,
+   *  then a thin rule to the right edge (owner, 2026-12-19, on Learn: "use the
+   *  headers with lines like the others"). Off by default, so every other menu
+   *  keeps its small capitals. */
+  ruledHeaders?: boolean;
 }) {
   const [, setLocation] = useLocation();
   const bgPhoto = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
@@ -187,11 +193,16 @@ export function MenuHub({
         <div style={{ display: "flex", flexDirection: "column", gap: 22, marginTop: subtitle ? 0 : 18 }}>
           {groups.map((g, gi) => (
             <div key={gi}>
-              {g.header && (
+              {g.header && (ruledHeaders ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 10px" }}>
+                  <h2 style={{ fontSize: 18, lineHeight: "25px", fontWeight: 600, color: WARM, margin: 0 }}>{g.header}</h2>
+                  <div aria-hidden style={{ flex: 1, height: 1, background: "rgba(200,212,192,0.15)" }} />
+                </div>
+              ) : (
                 <p style={{ fontSize: 11, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: FAINT, margin: "0 0 10px" }}>
                   {g.header}
                 </p>
-              )}
+              ))}
               <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
                 {g.items.map((it, ii) => (
                   <div key={ii} style={cascade ? { animation: `phoebe-menu-row-in 420ms ease ${Math.min(ii, 12) * 60}ms both` } : undefined}>

@@ -144,20 +144,19 @@ export default function MenuPage() {
   const thisSunday: MenuHubGroup = {
     items: [{ emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings, an image and a word for the coming Sunday" }), onClick: () => go("/this-sunday") }],
   };
-  // Both video courses on every platform (owner, 2026-09-18: "Why am I still
-  // not seeing the centering prayer courses on mobile?") — they play in the app
-  // now (lib/videoEmbed), so the web-only gate that stood here is gone.
+  // NO CENTERING PRAYER, NO SPIRITUAL JOURNEY (owner, 2026-12-19: "let's take
+  // out centering prayer, the spiritual journey. Let's just take them out") —
+  // off this menu, the Learn page, the home and /learn alike. Their routes
+  // still answer, so anyone part-way through keeps their place.
   // NO GOSPEL SIMPLICITY (owner, 2026-12-12: "Let's take out the Gospel
   // Simplicity series from the Learn") — off this menu as well as the Learn
   // page and the home, since the two menus must agree.
-  // The saints course first (owner, 2026-12-12: "have this new Saints course
-  // be under learn") — the Learn page lists it the same way.
+  // The Learn page's Courses, in its order (owner, 2026-12-19: "you have the
+  // saints, you have the way of love with Bishop Buddy, and then you have this
+  // one") — the two menus must agree.
   learn.items.push({ emoji: "😇", label: "Saints of the Church", sub: "A life, then four questions", onClick: () => go("/saints-course") });
-  // Brother Lawrence (2026-12-19), the same kind of course — the Learn page's Play row.
-  learn.items.push({ emoji: "🌳", label: "The Practice of the Presence of God", sub: "Brother Lawrence, a little at a time", onClick: () => go("/presence-course") });
-  learn.items.push({ emoji: "🕯️", label: "Centering Prayer", sub: "Learn the practice with Fr. Keating", onClick: () => go("/centering-prayer") });
-  learn.items.push({ emoji: "🎓", label: "The Spiritual Journey", sub: "Keating's full contemplative series", onClick: () => go("/journey") });
   learn.items.push({ emoji: "❤️", label: "The Way of Love with Bishop Budde", sub: "Bishop Mariann Budde", onClick: () => go("/way-of-love-course") });
+  learn.items.push({ emoji: "🌳", label: "The Practice of the Presence of God", sub: "Brother Lawrence, a little at a time", onClick: () => go("/presence-course") });
   // The Presiding Bishop's own series, as five season-courses (owner,
   // 2026-09-19). No season count here: the show page counts them from the
   // feed, and a number written down would quietly go stale.

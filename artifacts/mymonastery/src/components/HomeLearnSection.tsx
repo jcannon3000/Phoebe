@@ -39,14 +39,7 @@ import {
   courseOfferedSince,
   markCourseOffered,
 } from "@/lib/courseProgress";
-import {
-  CENTERING_PRAYER,
-  CENTERING_INDEX,
-  SPIRITUAL_JOURNEY,
-  JOURNEY_INDEX,
-  videoLabel,
-  type CourseIndex,
-} from "@/lib/spiritualJourney";
+import { videoLabel, type CourseIndex } from "@/lib/spiritualJourney";
 import { WAY_OF_LOVE, WOL_LESSONS, WOL_TOTAL } from "@/lib/wayOfLoveCourse";
 import { useCacCourses, useShowCourses, courseCompletion } from "@/lib/cacCourses";
 import { useCacLibrary } from "@/hooks/useCacLibrary";
@@ -87,7 +80,9 @@ export type LearnCard = {
 };
 
 // The next lesson of a VIDEO course: resume the last-opened video if it isn't
-// finished, else the first uncompleted one in course order.
+// finished, else the first uncompleted one in course order. No video course is
+// offered on the home now (2026-12-19: Centering Prayer and The Spiritual
+// Journey were taken out); kept so one line brings one back.
 function videoCourseCard(
   course: { id: string; title: string },
   emoji: string,
@@ -202,8 +197,6 @@ export function HomeLearnSection() {
   const beforeRoutine = !routineStarted() && !inheritedRoutine();
 
   const [, setLocation] = useLocation();
-  const centering = useCourseProgress(CENTERING_PRAYER.id);
-  const journey = useCourseProgress(SPIRITUAL_JOURNEY.id);
   const wol = useCourseProgress(WAY_OF_LOVE.id);
   /**
    * RE-RENDER ON ANY COURSE'S PROGRESS (owner, 2026-09-14: "when someone is
@@ -242,29 +235,14 @@ export function HomeLearnSection() {
   // No gate: the Way of Love show is the Episcopal Church's, not CAC's, and
   // every course in the app is offered to everyone (see /menu/learn).
   const { data: curryData } = useShowCourses("way-of-love-curry");
-  // The Interior Castle, read aloud — a course like any other here, and a long
-  // one, so a reader part-way through the Sixth Mansions needs the way back in
-  // (owner, 2026-09-23: "Why is the audiobook not showing up in the home
-  // screen when it is being done?"). Same show endpoint, same no-gate reason.
-  const { data: castleData } = useShowCourses("interior-castle");
+  // NO INTERIOR CASTLE, NO CENTERING PRAYER, NO SPIRITUAL JOURNEY (owner,
+  // 2026-12-19: "Let's just take out the interior castle, and let's take out
+  // centering prayer, the spiritual journey"). Off every Learn surface, so no
+  // Continue card here either: a part-heard book or part-watched series must
+  // not bring them back onto the home. Their pages still answer.
 
   const cards: LearnCard[] = [];
-  /*
-   * THE VIDEO COURSES ARE ON THE HOME EVERYWHERE NOW (owner, 2026-09-18).
-   * They were web-only here because their pages refused to play in the app —
-   * a card that opened a "watch this on the web" wall. The pages play on a
-   * phone now (inline where YouTube embeds, through the in-app reader where it
-   * doesn't — lib/videoEmbed), so a course someone is in the middle of belongs
-   * on their home whatever they are holding.
-   */
-  {
-    // NO GOSPEL SIMPLICITY (owner, 2026-12-12: "Let's take out the Gospel
-    // Simplicity series from the Learn") — no card here either, so a
-    // part-watched series can't bring it back onto the home.
-    // 🧘🏽 the sit itself, 🧭 a journey — neither a cross.
-    cards.push({ ...videoCourseCard(CENTERING_PRAYER, "\u{1F9D8}\u{1F3FD}", CENTERING_INDEX, "/centering-prayer", centering), updatedAt: snapshotProgress(CENTERING_PRAYER.id).updatedAt ?? 0 });
-    cards.push({ ...videoCourseCard(SPIRITUAL_JOURNEY, "\u{1F9ED}", JOURNEY_INDEX, "/journey", journey), updatedAt: snapshotProgress(SPIRITUAL_JOURNEY.id).updatedAt ?? 0 });
-  }
+  // No video course cards (see above), and NO GOSPEL SIMPLICITY (2026-12-12).
   {
     const nextLesson = WOL_LESSONS.find((l) => !wol.completed.has(l.key)) ?? WOL_LESSONS[0];
     cards.push({
@@ -314,29 +292,6 @@ export function HomeLearnSection() {
       // above, and these are the same love, taught.
       emoji: "\u{2764}\u{FE0F}\u{200D}\u{1F525}",
       ...seasonCardLines(c.showTitle, c.title),
-      nextLabel: nextTitle ?? "",
-      href: `/cac-course/${c.id}`,
-      done: completedCount,
-      total,
-      started: true,
-      updatedAt,
-    });
-  }
-
-  /**
-   * …and the audiobook, which is one course of 28 chapters rather than a set
-   * of seasons. Its own loop rather than a shared one because each of these
-   * shows picks its own emoji and card lines; the shared filter below still
-   * decides whether it is offered.
-   */
-  for (const c of castleData?.courses ?? []) {
-    const { completedCount, total, nextTitle, isStarted, updatedAt } = courseCompletion(c);
-    if (!isStarted) continue;
-    cards.push({
-      key: `show-${c.id}`,
-      courseId: c.id,
-      emoji: "\u{1F3F0}", // 🏰 — the castle of the title
-      title: c.showTitle,
       nextLabel: nextTitle ?? "",
       href: `/cac-course/${c.id}`,
       done: completedCount,
