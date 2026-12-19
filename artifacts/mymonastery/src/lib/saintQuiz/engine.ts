@@ -17,8 +17,9 @@
 import { SAINTS, QUESTIONS, EXTRA_QUESTIONS, TRAITS, UMEAN, type Saint, type TraitKey } from "./data";
 
 /**
- * The quiz, then the twelve that went further. The twelve are no longer asked (owner,
- * 2026-12-18: "just leave them out and take the 12 more button out"); they stay here
+ * The quiz, then the questions that went further. They are no longer asked (owner,
+ * 2026-12-18: "just leave them out and take the 12 more button out"; one of the twelve,
+ * "When the news is bad", moved into the quiz on 2026-12-19); they stay here
  * only so a result someone kept with them (38 answers) still scores the same.
  * An answer's place in a list of answers is its place here.
  */
