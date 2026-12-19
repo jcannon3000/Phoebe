@@ -27,7 +27,7 @@ import { isSuperAdminUser } from "../lib/superAdmin";
 import {
   INVITE_TOKEN_RE, MAX_LEAGUE_MEMBERS, cleanName, ensureLeagueTables, idsOfPerson, leagueMembers,
   membershipOf, newInviteToken, personOf, standingsFor, type Member, type WeekResult,
-  asLeagueKind, leagueKind,
+  asLeagueKind, leagueKind, addDailyQuizToRoutine,
 } from "../lib/leagues";
 import { currentWeek } from "../lib/leagueWeek";
 
@@ -135,6 +135,10 @@ router.post(
            ON CONFLICT (league_id, user_id) DO NOTHING`,
         [row.id, userId, name],
       );
+      // The group IS the Daily Quizzes — joining one puts the practice in
+      // their routine (owner, 2026-12-19). Only on a fresh membership, so a
+      // later removal stays removed. See addDailyQuizToRoutine.
+      await addDailyQuizToRoutine(userId);
       res.json({ id: row.id });
     } catch (err) {
       console.warn("[leagues] join failed:", err);

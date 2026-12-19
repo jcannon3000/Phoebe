@@ -156,6 +156,51 @@ export async function membershipOf(leagueId: number, userId: number): Promise<Me
   return members.find((m) => ids.includes(m.userId)) ?? null;
 }
 
+/**
+ * JOINING A GROUP PUTS THE DAILY QUIZ IN THEIR ROUTINE.
+ *
+ * Owner, 2026-12-19: "When someone joins a leader board for quizzes,
+ * automatically add it to their the daily quiz to their routine, but then they
+ * can take it out if they want." A group IS the Daily Quizzes kept score of,
+ * so arriving on a board and then having to go find the practice in the
+ * customizer was a step with no decision in it.
+ *
+ * Done on the SERVER, at the join, rather than in the join page: an installed
+ * app runs the bundle it shipped with, so a client-side add reaches nobody
+ * until they update. ([[reference_ios_web_build_drift]].)
+ *
+ * The rule, which is also why it can be taken out again:
+ *  · `study` goes into `order` and comes out of `hidden` — the same two moves
+ *    the customizer's own add makes (mymonastery lib/homeLayoutCache
+ *    addHomeCard). Removing it afterwards is an ordinary edit and nothing
+ *    here runs again: this fires only when a membership row is CREATED, never
+ *    on a re-click of the link or on `alreadyMember`.
+ *  · A person with NO saved layout is left alone. `hidden` is what governs
+ *    visibility and the server backfills every unknown key into `order`
+ *    ([[reference_home_layout_hidden_governs]]), so writing `{order:
+ *    ["study"], hidden: []}` here would turn on every card in the app. They
+ *    get the Daily Quiz from the first-open seed anyway.
+ *
+ * Never throws: a join must not fail over a home card.
+ */
+export async function addDailyQuizToRoutine(userId: number): Promise<void> {
+  try {
+    const r = await pool.query(`SELECT home_layout FROM users WHERE id = $1`, [userId]);
+    const layout = r.rows[0]?.home_layout as { order?: string[]; hidden?: string[]; v?: number } | null | undefined;
+    if (!layout || !Array.isArray(layout.order) || layout.order.length === 0) return;
+    const order = [...layout.order];
+    const hidden = (Array.isArray(layout.hidden) ? layout.hidden : []).filter((k) => k !== "study");
+    if (!order.includes("study")) order.push("study");
+    if (order.length === layout.order.length && hidden.length === (layout.hidden?.length ?? 0)) return; // already on
+    await pool.query(`UPDATE users SET home_layout = $2 WHERE id = $1`, [
+      userId,
+      JSON.stringify({ ...layout, order, hidden }),
+    ]);
+  } catch (err) {
+    logger.warn({ err, userId }, "[leagues] couldn't add the Daily Quiz to the routine");
+  }
+}
+
 // ── Scoring ──────────────────────────────────────────────────────────────────
 
 /**

@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError, apiRequest } from "@/lib/queryClient";
 import { ensureAnonymousUser } from "@/lib/guestProvision";
 import { leagueErrorMessage, leaguesKey, suggestedName, type InviteInfo } from "@/lib/leagues";
-import { addHomeCard, readCachedHomeLayout, saveHomeLayout } from "@/lib/homeLayoutCache";
+import { addHomeCard, cacheHomeLayoutLocalOnly, readCachedHomeLayout } from "@/lib/homeLayoutCache";
 import { CardLayers, FAINT, FONT, GroupPage, SAGE, WARM, card, inputStyle, primaryButton } from "@/components/GroupBits";
 
 /**
@@ -56,19 +56,29 @@ export default function LeagueJoinPage() {
       queryClient.invalidateQueries({ queryKey: leaguesKey });
       /**
        * A QUIZ GROUP PUTS THE DAILY QUIZ IN THEIR ROUTINE (owner, 2026-12-12:
-       * "make sure the quizzes, the daily quizzes, are in their account").
-       * Saved durably to the account (device user or real). A phone with no
-       * saved layout yet gets it from the first-open seed, which already
-       * includes the Daily Quiz — and writing a one-card layout here would
-       * turn every other card on (hidden: [] means all on).
+       * "make sure the quizzes, the daily quizzes, are in their account" ·
+       * 2026-12-19: "When someone joins a leader board for quizzes,
+       * automatically add it to their the daily quiz to their routine, but
+       * then they can take it out if they want").
+       *
+       * THE SERVER DOES IT NOW, at the join (lib/leagues addDailyQuizToRoutine)
+       * — an installed app runs a frozen bundle, so this page's copy of the
+       * rule reached nobody who hadn't updated, and it read the DEVICE cache,
+       * which on a phone that has never saved a layout is empty: the usual
+       * case, and nothing happened.
+       *
+       * What is left here is the device side of the same change. A cached
+       * layout is a guest's own truth and, while dirty, outranks the server
+       * on the next /auth/me — so it has to learn the card too, or it would
+       * put back the home that has no Daily Quiz in it. No PUT: writing the
+       * cache without the dirty flag leaves the server's copy authoritative.
        */
-      if (isQuiz) {
-        const cached = readCachedHomeLayout();
-        if (cached) {
-          const { layout, changed } = addHomeCard(cached, "study");
-          if (changed) await saveHomeLayout(layout).catch(() => { /* the card can be added from the customizer */ });
-        }
+      const cached = readCachedHomeLayout();
+      if (cached) {
+        const { layout, changed } = addHomeCard(cached, "study");
+        if (changed) cacheHomeLayoutLocalOnly(layout);
       }
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       setLocation(`/groups/${r.id}`);
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
