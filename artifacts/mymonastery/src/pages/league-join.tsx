@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError, apiRequest } from "@/lib/queryClient";
 import { ensureAnonymousUser } from "@/lib/guestProvision";
 import { leagueErrorMessage, leaguesKey, suggestedName, type InviteInfo } from "@/lib/leagues";
+import { useTodaysStudyStep } from "@/lib/studyWeek";
 import { addHomeCard, cacheHomeLayoutLocalOnly, readCachedHomeLayout } from "@/lib/homeLayoutCache";
 import { CardLayers, FAINT, FONT, GroupPage, SAGE, WARM, card, inputStyle, primaryButton } from "@/components/GroupBits";
 
@@ -29,6 +30,10 @@ export default function LeagueJoinPage() {
     staleTime: 30_000,
   });
 
+  // Today's Daily Quiz, fetched while the page is open so the join can go
+  // straight there — see the note in join().
+  const todaysStep = useTodaysStudyStep();
+
   const [name, setName] = useState("");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -52,7 +57,7 @@ export default function LeagueJoinPage() {
         await ensureAnonymousUser({ force: true });
         await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
       }
-      const r = await apiRequest("POST", "/api/leagues/join", { token, name: clean }) as { id: number };
+      await apiRequest("POST", "/api/leagues/join", { token, name: clean });
       queryClient.invalidateQueries({ queryKey: leaguesKey });
       /**
        * A QUIZ GROUP PUTS THE DAILY QUIZ IN THEIR ROUTINE (owner, 2026-12-12:
@@ -79,7 +84,24 @@ export default function LeagueJoinPage() {
         if (changed) cacheHomeLayoutLocalOnly(layout);
       }
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-      setLocation(`/groups/${r.id}`);
+      /**
+       * AND STRAIGHT INTO TODAY'S QUIZ (owner, 2026-12-19: "If someone gets a
+       * link to the leaderboard and doesn't have the app, when it goes to the
+       * page, it should add them and then take them to the quiz. It hasn't
+       * been taking people to the quiz.").
+       *
+       * The board is a list of scores and a newcomer has none — the thing to
+       * do is the thing being scored. So the join lands where the home's
+       * Daily Quiz card lands: today's step of the week's plan, loaded by
+       * this page while they were typing their name.
+       *
+       * `/study-week` when there is no step to open — a Sunday with no
+       * review, a rest day, or a plan that hasn't arrived yet. That is the
+       * Daily Quizzes page, so they still land on the practice rather than on
+       * a board of other people's points. The group is a tap away: the menu
+       * lists Groups for anyone in one.
+       */
+      setLocation(todaysStep?.href ?? "/study-week");
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       setError(
