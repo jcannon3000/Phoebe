@@ -1,7 +1,6 @@
 import { useLocation } from "wouter";
 import { PhoebeCard } from "@/components/PhoebeLessonCard";
 import { loadStored, parseResultCode, RESULT_PATH } from "@/lib/saintQuiz/engine";
-import { QUESTIONS, SAINTS } from "@/lib/saintQuiz/data";
 
 /**
  * "WHICH SAINT ARE YOU? TAKE THE QUIZ." — the top card of Learn on the home for
@@ -27,7 +26,10 @@ export function SaintQuizCard({ hero = false, ad = false }: { hero?: boolean; ad
     <PhoebeCard
       eyebrow="Episcopal saints"
       title="Which saint are you?"
-      body={ad ? `${QUESTIONS.length} questions \u00b7 ${SAINTS.length} saints and witnesses` : undefined}
+      // What the quiz does, not its counts (owner, 2026-12-18: "26 questions, 44. That
+      // doesn't mean much to anyone \u2026 answer some questions to find out which
+      // Episcopal saint or living witness you are most like").
+      body={ad ? "Answer some questions to find out which Episcopal saint or living witness you are most like." : undefined}
       cta="Take the quiz"
       onOpen={() => setLocation(RESULT_PATH)}
       hero={hero}
