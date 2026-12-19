@@ -468,44 +468,44 @@ async function shareResultLink(r: QuizResult, flash: (s: string) => void): Promi
   flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed");
 }
 
+/**
+ * SAVE THE PICTURE: the share sheet with the card in it, where Save Image is (owner,
+ * 2026-12-18: "it should bring up the ui that lets you save an image not download").
+ * In the app, native-shell hands it to PhoebeImageShare; on the web, navigator.share
+ * with the file. Only a browser with no share sheet for files (most desktops)
+ * downloads it. Both result screens use this one function: the reveal's Save picture
+ * button and the full result's Save image are the same act on the same picture.
+ */
+async function saveCardImage(r: QuizResult, img: { url: string; blob: Blob }): Promise<void> {
+  const name = cardFileName(r);
+  if (isNativeShell()) {
+    const data = await new Promise<string>((resolve) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).replace(/^data:[^,]*,/, ""));
+      fr.onerror = () => resolve("");
+      fr.readAsDataURL(img.blob);
+    });
+    if (data) window.dispatchEvent(new CustomEvent("phoebe:share-image", { detail: { data } }));
+    return;
+  }
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
+  const file = new File([img.blob], name, { type: "image/png" });
+  if (nav.share && nav.canShare?.({ files: [file] })) {
+    try { await nav.share({ files: [file] }); } catch { /* cancelled */ }
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = img.url;
+  a.download = name;
+  a.click();
+}
+
 function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof useCardImage>; flash: (s: string) => void }) {
   const native = isNativeShell();
   const url = resultUrl(r);
   const text = shareText(r);
   const q = encodeURIComponent;
-  const blob = img && img !== "failed" ? img.blob : null;
   const canSave = !!img && img !== "failed";
-  /**
-   * The share sheet with the card in it, where Save Image is (owner, 2026-12-18:
-   * "it should bring up the ui that lets you save an image not download"). In the
-   * app, native-shell hands it to PhoebeImageShare; on the web, navigator.share
-   * with the file. Only a browser with no share sheet for files (most desktops)
-   * downloads it.
-   */
-  const saveImage = async () => {
-    if (!blob || !img || img === "failed") return;
-    const name = cardFileName(r);
-    if (native) {
-      const data = await new Promise<string>((resolve) => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(String(fr.result).replace(/^data:[^,]*,/, ""));
-        fr.onerror = () => resolve("");
-        fr.readAsDataURL(blob);
-      });
-      if (data) window.dispatchEvent(new CustomEvent("phoebe:share-image", { detail: { data } }));
-      return;
-    }
-    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
-    const file = new File([blob], name, { type: "image/png" });
-    if (nav.share && nav.canShare?.({ files: [file] })) {
-      try { await nav.share({ files: [file] }); } catch { /* cancelled */ }
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = img.url;
-    a.download = name;
-    a.click();
-  };
   const share = () => shareResultLink(r, flash);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -515,7 +515,7 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${canSave ? 3 : 2}, minmax(0, 1fr))`, gap: 8 }}>
         <button type="button" style={cell} onClick={async () => flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed")}>Copy to post</button>
         <button type="button" style={cell} onClick={async () => flash((await copyText(url)) ? "Link copied" : "Copy failed")}>Copy link</button>
-        {canSave && <button type="button" style={cell} onClick={() => void saveImage()}>Save image</button>}
+        {canSave && img && img !== "failed" && <button type="button" style={cell} onClick={() => void saveCardImage(r, img)}>Save image</button>}
       </div>
       {!native && (
         <div>
@@ -682,7 +682,8 @@ function AllSaints({ mine, theirs = null }: { mine: string | null; theirs?: stri
  *
  * After the calculating screen: a lighter-green band under the app's top bar,
  * "Here's your result", and the card — the same picture Save image keeps — rising
- * into it once it is drawn, then the two buttons. No other text: the card carries the
+ * into it once it is drawn, then the buttons: share, save the picture, see the full
+ * details. No other text: the card carries the
  * name, the traits, the address and the QR code, so a screenshot of this screen is
  * the picture. Everything else is behind "See full details". Your own result only;
  * someone else's link opens on the full page, as theirs.
@@ -748,6 +749,15 @@ function Reveal({ r, onDetails }: { r: QuizResult; onDetails: () => void }) {
       </div>
       <div className={shown ? "sq-up" : undefined} style={{ ...riseAt(650), opacity: shown ? undefined : 0, display: "flex", flexDirection: "column", gap: 10 }}>
         <button type="button" disabled={!shown} onClick={() => void shareResultLink(r, flash)} style={primaryBtn}>Share your result<CtaArrow /></button>
+        {/* SAVE PICTURE, in between (owner, 2026-12-19: "Do a third button in between
+            that says save picture, and then it brings up the save picture UI"). It
+            opens the platform's save-an-image sheet on the picture above, the same
+            act as the full result's Save image. It is only here once the card has
+            been drawn: there is nothing to save before that, and the card can fail
+            to draw, in which case the two buttons stand as they did. */}
+        {img && img !== "failed" && (
+          <button type="button" disabled={!shown} onClick={() => void saveCardImage(r, img)} style={{ ...ghostBtn, border: "2px solid rgba(240,237,230,0.4)" }}>Save picture</button>
+        )}
         <button type="button" disabled={!shown} onClick={onDetails} style={{ ...ghostBtn, border: "2px solid rgba(240,237,230,0.4)" }}>See full details</button>
         <p aria-live="polite" style={{ margin: 0, minHeight: 20, fontSize: 14, fontWeight: 600, textAlign: "center" }}>{msg ?? ""}</p>
       </div>
