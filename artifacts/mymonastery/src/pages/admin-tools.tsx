@@ -395,6 +395,12 @@ export default function AdminToolsPage() {
                   onClick={() => setLocation("/admin/audio-library")}
                 />
                 <LinkRow
+                  emoji="😇"
+                  label="Saint Quiz"
+                  description="Every finished quiz: who people get, and how each question is answered"
+                  onClick={() => setLocation("/admin/saint-quiz")}
+                />
+                <LinkRow
                   emoji="📖"
                   label="Plans"
                   description="Write a daily reading plan — days, slides, publish. A plan is a draft until you publish it"

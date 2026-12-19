@@ -4951,6 +4951,29 @@ export async function migrate() {
     await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS feast_prayers_slug_key ON feast_prayers (slug)`);
     await run(client, `CREATE INDEX IF NOT EXISTS feast_prayers_name_idx ON feast_prayers (name)`);
 
+    // ── saint_quiz_takes — every finished "Which Episcopal saint are you?"
+    // (routes/saint-quiz.ts), for the trends (owner, 2026-12-19: "record answers
+    // and results so we can see trends and improve"). ANONYMOUS: no user id, no
+    // email, no IP; `taker` is a random id the page makes per device. `sig` is the
+    // question set the answers index into. Raw SQL only, no pgTable.
+    await run(client, `
+      CREATE TABLE IF NOT EXISTS saint_quiz_takes (
+        id SERIAL PRIMARY KEY,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        taker TEXT,
+        sig TEXT NOT NULL,
+        answers JSONB NOT NULL,
+        code TEXT NOT NULL,
+        top_id TEXT NOT NULL,
+        traits TEXT NOT NULL,
+        platform TEXT NOT NULL DEFAULT 'web',
+        signed_in BOOLEAN NOT NULL DEFAULT FALSE,
+        from_friend BOOLEAN NOT NULL DEFAULT FALSE
+      )
+    `);
+    await run(client, `CREATE INDEX IF NOT EXISTS saint_quiz_takes_created_idx ON saint_quiz_takes (created_at DESC)`);
+    await run(client, `CREATE INDEX IF NOT EXISTS saint_quiz_takes_sig_idx ON saint_quiz_takes (sig)`);
+
     await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS newsletter_issues_slug_message_key ON newsletter_issues (slug, message_id)`);
     await run(client, `CREATE INDEX IF NOT EXISTS newsletter_issues_slug_idx ON newsletter_issues (slug, received_at DESC)`);
 

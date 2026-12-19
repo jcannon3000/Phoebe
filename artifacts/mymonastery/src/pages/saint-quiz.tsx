@@ -35,7 +35,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeviceLocalGuest } from "@/lib/guestFlag";
-import { isNativeShell } from "@/lib/isNativeShell";
+import { isAndroidDevice, isNativeShell } from "@/lib/isNativeShell";
+import { apiRequest } from "@/lib/queryClient";
 import { SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { Layout } from "@/components/layout";
 import { allCommemorations, type Commemoration } from "@/lib/commemorations";
@@ -44,7 +45,7 @@ import { CtaArrow } from "@/components/CtaArrow";
 import { PhoebeSays } from "@/components/PhoebeSays";
 import { QUESTIONS, SAINTS, TRAIT_WORD, type Question, type TraitKey } from "@/lib/saintQuiz/data";
 import {
-  ALL_QUESTIONS, answersPointingTo, loadStored, parseResultCode, resultCode, resultUrl, saintById, saveStored, scoreAnswers,
+  ALL_QUESTIONS, QUIZ_SIG, answersPointingTo, loadStored, parseResultCode, resultCode, resultUrl, saintById, saveStored, scoreAnswers,
   scoreSoFar, shareText, type QuizResult, type Stored, RESULT_PATH, SITE,
 } from "@/lib/saintQuiz/engine";
 import { drawSaintCard, TRAIT_GLYPH } from "@/lib/saintQuiz/card";
@@ -56,21 +57,37 @@ const GOOD = "#7FC48A";
 const APP_STORE_URL = "https://apps.apple.com/us/app/phoebe-prayer-together/id6763552921";
 const DRAFT_KEY = "phoebe:saint-quiz:draft:v1";
 
-/**
- * Which question set a half-finished run was made with. Answers are kept by
- * index, so a run saved before the questions changed would resume onto the
- * wrong answers; it is dropped instead.
- */
-const QUIZ_SIG = (() => {
-  let h = 0;
-  for (const q of QUESTIONS) for (const ch of `${q.q}|${q.a.length}`) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return h.toString(36);
-})();
 const N = QUESTIONS.length;
 /** A result kept from when the twelve "go further" questions were offered (2026-12-17/18). */
 const N_FURTHER = ALL_QUESTIONS.length;
 
 type View = "intro" | "quiz" | "checkpoint" | "calc" | "result";
+
+/**
+ * EVERY FINISHED QUIZ IS RECORDED, anonymously, for the trends (owner, 2026-12-19:
+ * "also record answers and results so we can see trends and improve") — the
+ * answers, the result, and a random id for this device so a retake is not counted
+ * as a new person. No account id. Read at /admin/saint-quiz (api routes/saint-quiz.ts).
+ * Fire and forget: a take that can't be sent is not worth bothering anyone about.
+ */
+const TAKER_KEY = "phoebe:saint-quiz:taker";
+function takerId(): string | null {
+  try {
+    let id = window.localStorage.getItem(TAKER_KEY);
+    if (!id) {
+      id = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+      window.localStorage.setItem(TAKER_KEY, id);
+    }
+    return id;
+  } catch { return null; }
+}
+function recordTake(answers: number[], code: string, fromFriend: boolean): void {
+  const platform = isNativeShell() ? (isAndroidDevice() ? "android" : "ios") : "web";
+  void apiRequest("POST", "/api/saint-quiz/takes", { answers, code, sig: QUIZ_SIG, taker: takerId(), platform, fromFriend })
+    .catch(() => { /* not recorded; the quiz is unaffected */ });
+}
 
 /** The one break, halfway: after question 13 of 26. Scoring is instant, so it is ready the moment they answer. */
 const isCheckpoint = (answered: number) => answered === Math.floor(N / 2);
@@ -582,7 +599,9 @@ function Result({ r, answers, friend, shared, mine = null, onRetake, onSeeMine }
             <p style={{ ...eyebrow, marginBottom: 6 }}>Someone shared their saint with you</p>
             {mine && onSeeMine
               ? <button type="button" onClick={onSeeMine} style={primaryBtn}>See your own result<CtaArrow /></button>
-              : <button type="button" onClick={onRetake} style={primaryBtn}>Which saint are you? Take the quiz<CtaArrow /></button>}
+              // Not taken it yet (owner, 2026-12-19: "it shouldn't be see your own result. It
+              // should be find out who you are").
+              : <button type="button" onClick={onRetake} style={primaryBtn}>Find out who you are<CtaArrow /></button>}
           </div>
         )}
         {/* The card is a picture made to post; on a phone its words are small, so the same
@@ -643,7 +662,7 @@ function Result({ r, answers, friend, shared, mine = null, onRetake, onSeeMine }
       ) : mine && onSeeMine ? (
         <button type="button" onClick={onSeeMine} style={ghostBtn}>See your own result</button>
       ) : (
-        <button type="button" onClick={onRetake} style={primaryBtn}>Which saint are you? Take the quiz<CtaArrow /></button>
+        <button type="button" onClick={onRetake} style={primaryBtn}>Find out who you are<CtaArrow /></button>
       )}
     </div>
   );
@@ -794,12 +813,13 @@ export default function SaintQuizPage() {
     const r = scoreAnswers(full);
     const stored: Stored = { code: resultCode(r), answers: full, at: Date.now() };
     saveStored(stored);
+    recordTake(full, stored.code, !!friend);
     try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
     setOwn(stored);
     setDraft(null);
     setView("result");
     window.scrollTo?.(0, 0);
-  }, [answers]);
+  }, [answers, friend]);
 
   const wide = view === "result";
   const asking = view === "quiz" || view === "checkpoint";

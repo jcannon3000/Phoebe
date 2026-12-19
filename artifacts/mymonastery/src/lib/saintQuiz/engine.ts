@@ -24,6 +24,17 @@ import { SAINTS, QUESTIONS, EXTRA_QUESTIONS, TRAITS, UMEAN, type Saint, type Tra
  */
 export const ALL_QUESTIONS = [...QUESTIONS, ...EXTRA_QUESTIONS];
 
+/**
+ * Which question set some answers were made with. Answers are kept by index, so a
+ * half-finished run saved before the questions changed is dropped, and the recorded
+ * takes (/admin/saint-quiz) are read against the set they answered.
+ */
+export const QUIZ_SIG = (() => {
+  let h = 0;
+  for (const q of QUESTIONS) for (const ch of `${q.q}|${q.a.length}`) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return h.toString(36);
+})();
+
 const BONUS_W = 0.6;
 /** How many people a result keeps: the closest and seven runners-up. */
 const TOP_N = 8;

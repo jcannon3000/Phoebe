@@ -506,6 +506,7 @@ const AdminMinistriesPage = lazy(() => import("./pages/admin-ministries"));
 const AdminBreathPlacesPage = lazy(() => import("./pages/admin-breath-places"));
 const AdminPresetsPage = lazy(() => import("@/pages/admin-presets"));
 const AdminPlansPage = lazy(() => import("@/pages/admin-plans"));
+const AdminSaintQuizPage = lazy(() => import("@/pages/admin-saint-quiz"));
 const AdminLeadersPage = lazy(() => import("@/pages/admin-leaders"));
 const AdminLeaderIntakePage = lazy(() => import("@/pages/admin-leader-intake"));
 const LeaderPage = lazy(() => import("@/pages/leader-page"));
@@ -1453,6 +1454,7 @@ function Router() {
           is visible, the same way /admin/visio-calendar works ahead of the
           schedule it fills. Super-admin gated on the SERVER. */}
       <Route path="/admin/plans" component={AdminPlansPage} />
+      <Route path="/admin/saint-quiz" component={AdminSaintQuizPage} />
       {/* Leader pages are hidden for now - see lib/leaderFlag. */}
       <Route path="/admin/leaders/:id" component={LEADER_PAGES_ENABLED ? AdminLeaderIntakePage : LeaderPagesHidden} />
       <Route path="/admin/leaders" component={LEADER_PAGES_ENABLED ? AdminLeadersPage : LeaderPagesHidden} />
