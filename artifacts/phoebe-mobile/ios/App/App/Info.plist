@@ -63,6 +63,10 @@
 	<string>Phoebe uses your camera so you can take a profile photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Phoebe uses your photos so you can choose a profile picture.</string>
+	<!-- Save Image from the share sheet (the saint quiz's card) adds to Photos;
+	     iOS asks for this key for add-only access and crashes without it. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Phoebe saves images you choose to keep, like your saint quiz card, to your photos.</string>
 	<!-- Breath places (The Flamingo &c.): WHEN-IN-USE only, and only at the
 	     moment you tap a place to pray there. Without this key iOS never even
 	     shows the prompt — getCurrentPosition fails immediately and every

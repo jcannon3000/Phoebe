@@ -17,9 +17,10 @@
  * guest allow-lists in App.tsx. The results page is where Phoebe asks them to
  * sign up and to get the app. No AI: static tables and arithmetic — lib/saintQuiz.
  *
- * IN THE APP'S OWN CLOTHES (owner, 2026-12-17: "why are we not having leaves on the
- * quizzes … leaves and frosted, and then the top bar is not the same"): every view
- * sits in Layout, with its header and a leaf photo behind, and the tiles are frosted.
+ * IN THE APP'S OWN TOP BAR (owner, 2026-12-17: "the top bar is not the same"): every
+ * view sits in Layout. NO LEAVES (owner, 2026-12-18: "lets go back to the non leaf ui
+ * for the quiz"): the plain dark green, like the Daily Quizzes, and no frost — a blur
+ * over a flat colour shows nothing and costs the phone.
  *
  * Going further: after a result, twelve more questions (owner, 2026-12-17: "a button
  * once you get your result on that page, that says answer 12 more for further
@@ -36,8 +37,6 @@ import { isDeviceLocalGuest } from "@/lib/guestFlag";
 import { isNativeShell } from "@/lib/isNativeShell";
 import { SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { Layout } from "@/components/layout";
-import { FROST_BLUR } from "@/lib/frost";
-import { LEAF_PHOTOS } from "@/lib/earthPhotos";
 import { allCommemorations, type Commemoration } from "@/lib/commemorations";
 import { openLife } from "@/lib/openLife";
 import { CtaArrow } from "@/components/CtaArrow";
@@ -108,25 +107,22 @@ const primaryBtn: React.CSSProperties = {
   fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A", textAlign: "center", textDecoration: "none", display: "block",
 };
 const ghostBtn: React.CSSProperties = {
-  ...FROST_BLUR,
-  width: "100%", padding: "14px", borderRadius: 16, background: "rgba(9,26,16,0.3)", border: "2px solid rgba(240,237,230,0.18)", color: WARM,
+  width: "100%", padding: "14px", borderRadius: 16, background: "transparent", border: "2px solid rgba(240,237,230,0.18)", color: WARM,
   fontFamily: FONT, fontSize: 16, fontWeight: 600, cursor: "pointer", textAlign: "center", textDecoration: "none", display: "block",
 };
 const chip: React.CSSProperties = {
-  ...FROST_BLUR,
-  padding: "10px 16px", borderRadius: 999, background: "rgba(9,26,16,0.5)", border: "1.5px solid rgba(46,107,64,0.6)", color: WARM,
+  padding: "10px 16px", borderRadius: 999, background: "rgba(46,107,64,0.18)", border: "1.5px solid rgba(46,107,64,0.6)", color: WARM,
   fontFamily: FONT, fontSize: 14.5, fontWeight: 600, cursor: "pointer", textDecoration: "none", display: "inline-block",
 };
 /** One share button: equal-width, equal-height, centred — it sits in a grid. */
 const cell: React.CSSProperties = {
-  ...FROST_BLUR,
   display: "flex", alignItems: "center", justifyContent: "center", minHeight: 46, padding: "0 6px", borderRadius: 14,
-  background: "rgba(9,26,16,0.5)", border: "1.5px solid rgba(46,107,64,0.6)", color: WARM, fontFamily: FONT,
+  background: "rgba(46,107,64,0.18)", border: "1.5px solid rgba(46,107,64,0.6)", color: WARM, fontFamily: FONT,
   fontSize: 14.5, fontWeight: 600, cursor: "pointer", textDecoration: "none", whiteSpace: "nowrap", textAlign: "center",
 };
-/** A frosted panel over the leaves (lib/frost; index.css draws its blur inside the border). */
+/** A panel on the plain dark green. */
 const panel: React.CSSProperties = {
-  ...FROST_BLUR, background: "rgba(9,26,16,0.36)", border: "1.5px solid rgba(46,107,64,0.5)", borderRadius: 18, padding: "16px",
+  background: "rgba(46,107,64,0.12)", border: "1.5px solid rgba(46,107,64,0.5)", borderRadius: 18, padding: "16px",
 };
 const eyebrow: React.CSSProperties = {
   margin: "0 0 10px", fontSize: 12, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 700,
@@ -141,13 +137,10 @@ function Tile({ children, selected, onClick, keyHint }: { children: React.ReactN
       style={{
         width: "100%", textAlign: "left", padding: "14px 16px", borderRadius: 16, fontFamily: FONT, fontSize: 17, lineHeight: 1.35,
         color: WARM, cursor: "pointer", display: "flex", gap: 14, alignItems: "flex-start",
-        ...FROST_BLUR,
-        background: selected ? "rgba(46,107,64,0.55)" : "rgba(9,26,16,0.4)",
+        background: selected ? "rgba(46,107,64,0.55)" : "rgba(46,107,64,0.12)",
         // Longhands only: a `border` shorthand beside borderBottomWidth makes React warn on every pick.
         borderStyle: "solid", borderWidth: "2px 2px 4px",
         borderColor: selected ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.5)",
-        // No background fade: a frosted tint doesn't repaint while it transitions,
-        // so two answers would look chosen (reference_frost_background_no_transition).
       }}
     >
       <span aria-hidden style={{ flexShrink: 0, width: 24, height: 24, borderRadius: 8, border: "1.5px solid rgba(168,197,160,0.5)", color: SAGE, fontSize: 13, fontWeight: 700, display: "grid", placeItems: "center", marginTop: 1 }}>{keyHint}</span>
@@ -256,9 +249,8 @@ function Checkpoint({ answered, r, onContinue }: { answered: number; r: QuizResu
             const s = saintById(id)!;
             return (
               <li key={id} style={{
-                ...FROST_BLUR,
                 display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, padding: "12px 14px", borderRadius: 14,
-                background: i === 0 ? "rgba(46,107,64,0.5)" : "rgba(9,26,16,0.4)",
+                background: i === 0 ? "rgba(46,107,64,0.5)" : "rgba(46,107,64,0.12)",
                 border: `1.5px solid ${i === 0 ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.45)"}`,
               }}>
                 <span style={{ fontSize: i === 0 ? 19 : 17, fontWeight: 700, minWidth: 0 }}>{s.name}</span>
@@ -360,7 +352,38 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
   const text = shareText(r);
   const q = encodeURIComponent;
   const blob = img && img !== "failed" ? img.blob : null;
-  const canSave = !native && !!img && img !== "failed";
+  const canSave = !!img && img !== "failed";
+  /**
+   * The share sheet with the card in it, where Save Image is (owner, 2026-12-18:
+   * "it should bring up the ui that lets you save an image not download"). In the
+   * app, native-shell hands it to PhoebeImageShare; on the web, navigator.share
+   * with the file. Only a browser with no share sheet for files (most desktops)
+   * downloads it.
+   */
+  const saveImage = async () => {
+    if (!blob || !img || img === "failed") return;
+    const name = `which-saint-${r.top[0]}.png`;
+    if (native) {
+      const data = await new Promise<string>((resolve) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result).replace(/^data:[^,]*,/, ""));
+        fr.onerror = () => resolve("");
+        fr.readAsDataURL(blob);
+      });
+      if (data) window.dispatchEvent(new CustomEvent("phoebe:share-image", { detail: { data } }));
+      return;
+    }
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
+    const file = new File([blob], name, { type: "image/png" });
+    if (nav.share && nav.canShare?.({ files: [file] })) {
+      try { await nav.share({ files: [file] }); } catch { /* cancelled */ }
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = img.url;
+    a.download = name;
+    a.click();
+  };
   const share = async () => {
     const detail = { title: "Which Episcopal saint are you?", text, url };
     if (native) { window.dispatchEvent(new CustomEvent("phoebe:share", { detail })); return; }
@@ -382,7 +405,7 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${canSave ? 3 : 2}, minmax(0, 1fr))`, gap: 8 }}>
         <button type="button" style={cell} onClick={async () => flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed")}>Copy to post</button>
         <button type="button" style={cell} onClick={async () => flash((await copyText(url)) ? "Link copied" : "Copy failed")}>Copy link</button>
-        {canSave && <a style={cell} href={img.url} download={`which-saint-${r.top[0]}.png`}>Save image</a>}
+        {canSave && <button type="button" style={cell} onClick={() => void saveImage()}>Save image</button>}
       </div>
       {!native && (
         <div>
@@ -397,22 +420,21 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
           </div>
         </div>
       )}
-      {native && <p style={{ margin: 0, fontSize: 13.5, color: SAGE }}>Press and hold the card to save it to Photos.</p>}
     </div>
   );
 }
 
-/** Where Phoebe asks for the sign-up and the app: the end of the quiz. */
+/**
+ * Where Phoebe asks for the sign-up and the app: the end of the quiz. Shown to
+ * everyone, signed in or not (owner, 2026-12-18: "If I am signed in I should see
+ * the message on the saint quiz inviting people to use Phoebe"); someone signed
+ * in gets "Back to Phoebe" where a guest gets the sign-up.
+ */
 function JoinPhoebe() {
   const { user, isLoading } = useAuth();
   const native = isNativeShell();
   const guest = isDeviceLocalGuest(user);
   if (isLoading) return <div style={{ minHeight: 8 }} />;
-  if (!guest) {
-    return (
-      <Link href="/dashboard" style={ghostBtn}>Back to Phoebe<CtaArrow /></Link>
-    );
-  }
   return (
     <section aria-labelledby="sq-join" style={{ ...panel, borderRadius: 22, padding: "22px 20px", background: "rgba(12,36,23,0.55)", border: "1.5px solid rgba(110,180,130,0.4)" }}>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 14 }}>
@@ -423,10 +445,12 @@ function JoinPhoebe() {
         </div>
       </div>
       <p style={{ margin: "14px 0 18px", fontSize: 16, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>
-        Phoebe is a daily prayer app for Episcopalians: Morning and Evening Prayer, Compline, the day&rsquo;s readings, and a short quiz each day. Sign up to keep your place on every device.
+        Phoebe is a daily prayer app for Episcopalians: Morning and Evening Prayer, Compline, the day&rsquo;s readings, and a short quiz each day.{guest && " Sign up to keep your place on every device."}
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <Link href="/signin" style={primaryBtn}>Sign up to use Phoebe<CtaArrow /></Link>
+        {guest
+          ? <Link href="/signin" style={primaryBtn}>Sign up to use Phoebe<CtaArrow /></Link>
+          : <Link href="/dashboard" style={primaryBtn}>Back to Phoebe<CtaArrow /></Link>}
         {!native && (
           <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" style={ghostBtn}>Get the Phoebe app<CtaArrow /></a>
         )}
@@ -513,8 +537,7 @@ function AllSaints({ mine }: { mine: string | null }) {
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
               {people.map((s) => (
                 <li key={s.id} style={{
-                  // A firmer tint and no blur: 44 blurred tiles is a lot for a phone to scroll.
-                  padding: "12px 14px", borderRadius: 14, background: s.id === mine ? "rgba(46,107,64,0.6)" : "rgba(9,26,16,0.62)",
+                  padding: "12px 14px", borderRadius: 14, background: s.id === mine ? "rgba(46,107,64,0.6)" : "rgba(46,107,64,0.12)",
                   border: `1.5px solid ${s.id === mine ? "rgba(168,197,160,0.9)" : "rgba(46,107,64,0.45)"}`,
                 }}>
                   <p style={{ margin: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>{s.short}</p>
@@ -663,8 +686,6 @@ export default function SaintQuizPage() {
   const [extra, setExtra] = useState(false);
   const qs = extra ? EXTRA_QUESTIONS : QUESTIONS;
   const total = qs.length;
-  // One leaf photo for the whole visit, as the app's other pages take theirs.
-  const leaf = useMemo(() => (LEAF_PHOTOS.length ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
   const posRef = useRef(0);
   posRef.current = pos;
 
@@ -775,7 +796,7 @@ export default function SaintQuizPage() {
   const wide = view === "result";
   const asking = view === "quiz" || view === "checkpoint";
   return (
-    <Layout bgPhoto={leaf}>
+    <Layout>
       <style>{FADE_CSS}</style>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", color: WARM, fontFamily: FONT, maxWidth: wide ? 720 : 560, width: "100%", margin: "0 auto" }}>
         {/* Under the app's own header: back, how far along, and the count. */}
@@ -783,7 +804,7 @@ export default function SaintQuizPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 12, paddingTop: 6 }}>
             <button type="button" aria-label={pos > 0 || view === "checkpoint" ? "Back to the previous question" : extra ? "Back to your result" : "Back"}
               onClick={back}
-              style={{ ...FROST_BLUR, width: 38, height: 38, flexShrink: 0, borderRadius: 999, background: "rgba(9,26,16,0.4)", border: "1px solid rgba(200,212,192,0.2)", color: WARM, fontSize: 18, cursor: "pointer", lineHeight: 1 }}>&#8592;</button>
+              style={{ width: 38, height: 38, flexShrink: 0, borderRadius: 999, background: "rgba(46,107,64,0.18)", border: "1px solid rgba(200,212,192,0.2)", color: WARM, fontSize: 18, cursor: "pointer", lineHeight: 1 }}>&#8592;</button>
             <div style={{ flex: 1, height: 12, borderRadius: 999, background: "rgba(240,237,230,0.16)", overflow: "hidden" }}>
               <div style={{ height: "100%", borderRadius: 999, background: GOOD, width: `${(pos / total) * 100}%`, transition: "width 300ms ease" }} />
             </div>

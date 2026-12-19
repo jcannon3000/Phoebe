@@ -588,6 +588,24 @@ function wireNativeShare() {
   });
 }
 
+// ─── Share an image (native) ───────────────────────────────────────────────
+// The saint quiz's "Save image" dispatches `phoebe:share-image` with
+// `{ data }` (base64 PNG, no data: prefix). PhoebeImageShare (MainViewController.swift)
+// opens the share sheet with it as an image, which is where Save Image lives
+// (owner, 2026-12-18: "bring up the ui that lets you save an image not download").
+const PhoebeImageShare = registerPlugin<{ share(options: { data: string }): Promise<{ completed?: boolean }> }>("PhoebeImageShare");
+function wireNativeImageShare() {
+  window.addEventListener("phoebe:share-image", async e => {
+    const detail = (e as CustomEvent).detail as { data?: string } | undefined;
+    if (!detail?.data) return;
+    try {
+      await PhoebeImageShare.share({ data: detail.data });
+    } catch (err) {
+      console.warn("[PhoebeNative] image share failed:", err);
+    }
+  });
+}
+
 // ─── Print (native) ────────────────────────────────────────────────────────
 // WKWebView doesn't implement window.print(), so the web app dispatches
 // `phoebe:print` (with an optional { jobName }) and we route it to the native
@@ -1828,6 +1846,7 @@ function exposePublicApi() {
   wireStepsNotificationExpiry();
   wirePrayerBellExpiry();
   wireNativeShare();
+  wireNativeImageShare();
   wireNativePrint();
   wireNativeOpenUrl();
   wireHaptics();

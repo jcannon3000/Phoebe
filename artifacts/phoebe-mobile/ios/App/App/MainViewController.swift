@@ -45,6 +45,9 @@ class MainViewController: CAPBridgeViewController {
         // sheet for the web view (Save to Files as PDF / AirPrint / share).
         // Referenced only in its own file, so register it explicitly like the rest.
         bridge?.registerPluginInstance(PhoebePrintPlugin())
+        // PhoebeImageShare — the saint quiz's "Save image" opens the share sheet
+        // with the card itself, so Save Image is there (owner, 2026-12-18).
+        bridge?.registerPluginInstance(PhoebeImageSharePlugin())
         // PhoebeBadge — THE reason the app-icon badge looked "hardcoded to 1".
         // Nothing in Swift referenced PhoebeBadgePlugin (the one mention was a
         // COMMENT in AppDelegate), so it was dead-stripped and
@@ -170,6 +173,47 @@ public class PhoebePrintPlugin: CAPPlugin, CAPBridgedPlugin {
             } else {
                 controller.present(animated: true, completionHandler: done)
             }
+        }
+    }
+}
+
+// PhoebeImageShare — the saint quiz's "Save image" (owner, 2026-12-18: "When you
+// hit save image button it should bring up the ui that lets you save an image not
+// download"). The web app sends the card as base64 PNG through native-shell's
+// `phoebe:share-image`; this presents the share sheet with it as an image, which
+// is where Save Image lives. Kept in this file, like PhoebePrint, so it needs no
+// new target membership.
+@objc(PhoebeImageSharePlugin)
+public class PhoebeImageSharePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PhoebeImageSharePlugin"
+    public let jsName = "PhoebeImageShare"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func share(_ call: CAPPluginCall) {
+        guard let b64 = call.getString("data"),
+              let data = Data(base64Encoded: b64),
+              let image = UIImage(data: data) else {
+            call.reject("No image")
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let host = self?.bridge?.viewController else {
+                call.reject("No view controller")
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: [image], applicationActivities: nil)
+            // The iPad shows the sheet as a popover, which must have an anchor or it crashes.
+            if let pop = sheet.popoverPresentationController {
+                pop.sourceView = host.view
+                pop.sourceRect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.midY, width: 1, height: 1)
+                pop.permittedArrowDirections = []
+            }
+            sheet.completionWithItemsHandler = { _, completed, _, _ in
+                call.resolve(["completed": completed])
+            }
+            host.present(sheet, animated: true)
         }
     }
 }
