@@ -434,8 +434,8 @@ if (fs.existsSync(frontendDist)) {
       const friendSaint = friendMatch ? SAINT_QUIZ_OG[friendMatch[1]!] : undefined;
       if (friendMatch && friendSaint) {
         res.type("html").send(renderIndexWithOg(
-          `I got ${friendSaint.name}. Who will you get?`,
-          `Which Episcopal saint are you? Take the quiz and see how close we are. ${SAINT_QUIZ_QUESTION_COUNT} questions, free, and no sign-up.`,
+          `I am ${friendSaint.name}. Which Episcopal saint are you? Take the quiz.`,
+          `${friendSaint.desc} Take the quiz and see how close we are. ${SAINT_QUIZ_QUESTION_COUNT} questions, free, and no sign-up.`,
           { image: `${SITE}/og/saint/${friendMatch[1]}.jpg`, imageAlt: `I am ${friendSaint.name}`, url: `${SITE}/saint-quiz?with=${withCode}` },
         ));
         return;
@@ -451,9 +451,9 @@ if (fs.existsSync(frontendDist)) {
     const quizSaint = quizMatch ? SAINT_QUIZ_OG[quizMatch[1]!] : undefined;
     if (quizMatch && quizSaint) {
       res.type("html").send(renderIndexWithOg(
-        // Owner, 2026-12-18: "maybe in the text of I got Evelyn Underhill, who will you get?"
-        `I got ${quizSaint.name}. Who will you get?`,
-        `${quizSaint.desc} Which Episcopal saint are you? Take the quiz to find yours.`,
+        // Owner, 2026-12-18: "have it say .I am.....Which Episcopal Saint are you? Take the quiz"
+        `I am ${quizSaint.name}. Which Episcopal saint are you? Take the quiz.`,
+        `${quizSaint.desc} ${SAINT_QUIZ_QUESTION_COUNT} questions, free, and no sign-up.`,
         { image: `${SITE}/og/saint/${quizMatch[1]}.jpg`, imageAlt: `I am ${quizSaint.name}`, url: `${SITE}${req.path}` },
       ));
       return;
