@@ -21,7 +21,8 @@ import { logger } from "../lib/logger";
  *
  *   POST /api/saint-quiz/takes  — anyone, no sign-in; rate-limited per address
  *   GET  /api/admin/saint-quiz  — super admin: the trends, for one question set
- *   PUT  /api/admin/saint-quiz/preview  — super admin: whose card the plain link shows
+ *   PUT  /api/admin/saint-quiz/preview  — super admin: who the plain link's preview names
+ *   GET  /api/saint-quiz/preview/<v>.jpg — that preview's picture (public)
  */
 
 const router: IRouter = Router();
@@ -30,26 +31,58 @@ const router: IRouter = Router();
  * THE PLAIN QUIZ LINK'S PREVIEW (owner, 2026-12-19: "for admins allow them to pick
  * one to be the default when they send it"). withphoebe.app/saint-quiz, sent with no
  * result in it, previews with the quiz picture (og/saint/quiz.jpg) — or, when an
- * admin has picked someone, with that person's card (og/saint/<id>.jpg). Kept in
- * app_settings under its own key (routes/app-settings.ts reads only its own keys);
- * a value that is no longer one of the 44 reads as no pick. app.ts reads it for
- * every /saint-quiz page, so it is held a minute, and dropped on every change.
+ * admin has picked one or two people, with an INVITATION naming them: "Which
+ * Episcopal saint are you? Take the quiz to find out. You might be …". Never a
+ * person's own card: that says "I am X", and the sender isn't (owner, the same day:
+ * "don't have it say I was that … You may be Catherine, you might be X saint").
+ *
+ * The picture is drawn by the admin's browser with the app's card code
+ * (lib/saintQuiz/card.ts drawQuizMightBe) when they pick, and kept here — one row of
+ * saint_quiz_preview (lib/migrate.ts) — served at /api/saint-quiz/preview/<v>.jpg,
+ * where v changes with every pick so no cache keeps an old one. app.ts reads the
+ * pick for every /saint-quiz page, so it is held a minute, and dropped on a change.
+ * A name that is no longer one of the quiz's people is left out; none left = no pick.
  */
-const PREVIEW_KEY = "saintQuizPreview";
-let previewCache: { at: number; id: string | null } | null = null;
-export async function readSaintQuizPreview(): Promise<string | null> {
-  if (previewCache && Date.now() - previewCache.at < 60_000) return previewCache.id;
-  let id: string | null = null;
+export interface SaintQuizPreview { ids: string[]; v: string }
+let previewCache: { at: number; value: SaintQuizPreview | null } | null = null;
+let imageCache: { v: string; jpeg: Buffer } | null = null;
+/** Where the pick lived first (app_settings, d68d49ea); cleared on every save. */
+const OLD_PREVIEW_KEY = "saintQuizPreview";
+const PREVIEW_ROW = `SELECT ids, jpeg, (EXTRACT(EPOCH FROM updated_at) * 1000)::bigint::text AS v FROM saint_quiz_preview WHERE id = 1`;
+
+export async function readSaintQuizPreview(): Promise<SaintQuizPreview | null> {
+  if (previewCache && Date.now() - previewCache.at < 60_000) return previewCache.value;
+  let value: SaintQuizPreview | null = null;
   try {
-    const r = await pool.query(`SELECT value FROM app_settings WHERE key = $1`, [PREVIEW_KEY]);
-    const v = r.rows[0]?.value as unknown;
-    if (typeof v === "string" && SAINT_QUIZ_OG[v]) id = v;
+    const row = (await pool.query(PREVIEW_ROW)).rows[0] as { ids?: unknown; jpeg?: Buffer; v?: string } | undefined;
+    const ids = Array.isArray(row?.ids) ? (row!.ids as unknown[]).filter((id): id is string => typeof id === "string" && !!SAINT_QUIZ_OG[id]) : [];
+    if (row && ids.length) value = { ids, v: String(row.v) };
+    if (row?.jpeg) imageCache = { v: String(row.v), jpeg: row.jpeg };
   } catch (err) {
     logger.warn({ err }, "saint quiz preview pick not read; using the quiz picture");
   }
-  previewCache = { at: Date.now(), id };
-  return id;
+  previewCache = { at: Date.now(), value };
+  return value;
 }
+
+// GET /api/saint-quiz/preview/<v>.jpg — the picked preview's picture. Public: Messages,
+// Slack and the rest fetch it with no session.
+const PREVIEW_FILE_RE = /^(\d{1,16})\.jpg$/;
+router.get("/saint-quiz/preview/:file", async (req: Request, res: Response): Promise<void> => {
+  const m = PREVIEW_FILE_RE.exec(String(req.params.file ?? ""));
+  if (!m) { res.status(404).end(); return; }
+  try {
+    if (!imageCache) { previewCache = null; await readSaintQuizPreview(); }
+    if (!imageCache) { res.status(404).end(); return; }
+    res.type("image/jpeg");
+    // An address never changes what it shows; an old address gets today's picture, briefly.
+    res.setHeader("Cache-Control", m[1] === imageCache.v ? "public, max-age=31536000, immutable" : "public, max-age=300");
+    res.send(imageCache.jpeg);
+  } catch (err) {
+    logger.error({ err }, "saint quiz preview picture not served");
+    res.status(500).end();
+  }
+});
 
 const RESULT_RE = /^([a-z]+)(?:\.[a-z]+){2,7}\.([A-Z]{5})(?:\.\d{1,3}){5}$/;
 const SIG_RE = /^-?[a-z0-9]{1,16}$/;
@@ -146,37 +179,51 @@ router.get("/admin/saint-quiz", async (req: Request, res: Response): Promise<voi
     )).rows : [];
     const setTakes = sets.find((s) => s.sig === sig)?.n ?? 0;
     previewCache = null;
-    const previewId = await readSaintQuizPreview();
-    res.json({ sig, sets, totals, byDay, bySaint, byTrait, answers, setTakes, previewId });
+    const preview = await readSaintQuizPreview();
+    res.json({ sig, sets, totals, byDay, bySaint, byTrait, answers, setTakes, preview });
   } catch (err) {
     logger.error({ err }, "saint quiz stats failed");
     res.status(500).json({ error: "stats_failed" });
   }
 });
 
-// PUT /api/admin/saint-quiz/preview { id: "<person id>" | null } — null = the quiz picture.
+// PUT /api/admin/saint-quiz/preview { ids: ["<person id>", …], image: "<base64 JPEG>" }
+// — one or two people and the invitation drawn for them; { ids: [] } = the quiz picture.
+const JPEG_DATA_PREFIX = /^data:image\/jpeg;base64,/;
 router.put("/admin/saint-quiz/preview", async (req: Request, res: Response): Promise<void> => {
   const me = uid(req);
   if (me === null) { res.status(401).json({ error: "Unauthorized" }); return; }
   if (!(await isSuperAdminUser(me))) { res.status(403).json({ error: "Admin access required" }); return; }
-  const id = (req.body as { id?: unknown } | undefined)?.id;
-  if (id !== null && !(typeof id === "string" && SAINT_QUIZ_OG[id])) {
-    res.status(400).json({ error: "Pick one of the quiz's people, or none." });
+  const b = (req.body ?? {}) as { ids?: unknown; image?: unknown };
+  const ids = b.ids;
+  if (!Array.isArray(ids) || ids.length > 2 || new Set(ids).size !== ids.length
+    || !ids.every((id) => typeof id === "string" && !!SAINT_QUIZ_OG[id])) {
+    res.status(400).json({ error: "Pick one or two of the quiz's people, or none." });
     return;
   }
+  let jpeg: Buffer | null = null;
+  if (ids.length) {
+    jpeg = Buffer.from(typeof b.image === "string" ? b.image.replace(JPEG_DATA_PREFIX, "") : "", "base64");
+    if (jpeg.length < 5_000 || jpeg.length > 3_000_000 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8 || jpeg[2] !== 0xff) {
+      res.status(400).json({ error: "The preview picture didn't come through. Try again." });
+      return;
+    }
+  }
   try {
-    if (id === null) {
-      await pool.query(`DELETE FROM app_settings WHERE key = $1`, [PREVIEW_KEY]);
+    if (!jpeg) {
+      await pool.query(`DELETE FROM saint_quiz_preview WHERE id = 1`);
     } else {
       await pool.query(
-        `INSERT INTO app_settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW(), updated_by = EXCLUDED.updated_by`,
-        [PREVIEW_KEY, JSON.stringify(id), me],
+        `INSERT INTO saint_quiz_preview (id, ids, jpeg, updated_by) VALUES (1, $1::jsonb, $2, $3)
+         ON CONFLICT (id) DO UPDATE SET ids = EXCLUDED.ids, jpeg = EXCLUDED.jpeg, updated_at = NOW(), updated_by = EXCLUDED.updated_by`,
+        [JSON.stringify(ids), jpeg, me],
       );
     }
+    await pool.query(`DELETE FROM app_settings WHERE key = $1`, [OLD_PREVIEW_KEY]);
     previewCache = null;
+    imageCache = null;
     res.setHeader("Cache-Control", "no-store");
-    res.json({ previewId: await readSaintQuizPreview() });
+    res.json({ preview: await readSaintQuizPreview() });
   } catch (err) {
     logger.error({ err }, "saint quiz preview pick not saved");
     res.status(500).json({ error: "not_saved" });

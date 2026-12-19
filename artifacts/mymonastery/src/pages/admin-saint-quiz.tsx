@@ -11,13 +11,14 @@
  *
  * Super admin only, on the server. A non-admin gets a line, never a blank page.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/queryClient";
 import { QUESTIONS, SAINTS, TRAITS, TRAIT_WORD, type TraitKey } from "@/lib/saintQuiz/data";
 import { QUIZ_SIG } from "@/lib/saintQuiz/engine";
+import { drawQuizMightBe } from "@/lib/saintQuiz/card";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -37,53 +38,94 @@ interface Stats {
   byTrait: { k: string; n: number }[];
   answers: { q: number; a: number; n: number }[];
   setTakes: number;
-  /** Whose card the plain quiz link previews with; null = the quiz picture. */
-  previewId: string | null;
+  /** Who the plain quiz link's preview names (one or two); null = the quiz picture. */
+  preview: { ids: string[]; v: string } | null;
 }
+
+const selectStyle: React.CSSProperties = {
+  width: "100%", maxWidth: 420, fontSize: 16, fontFamily: FONT, color: WARM, background: "rgba(9,26,16,0.9)",
+  border: "1.5px solid rgba(46,107,64,0.6)", borderRadius: 12, padding: "10px 12px",
+};
+const fieldLabel: React.CSSProperties = { display: "block", fontSize: 13.5, color: SAGE, fontWeight: 600, margin: "0 0 6px" };
 
 /**
  * THE PLAIN LINK'S PREVIEW (owner, 2026-12-19: "for admins allow them to pick one to
- * be the default when they send it"). withphoebe.app/saint-quiz, sent on its own,
- * previews with the quiz picture or with the card of whoever is picked here. Saved
- * the moment it changes; Messages may keep an old preview on a phone that has
- * already shown the link.
+ * be the default when they send it" · "don't have it say I was that … Just have it
+ * say, which Episcopal saint are you? Take the quiz to find out. You may be
+ * Catherine, you might be X saint"). withphoebe.app/saint-quiz, sent on its own,
+ * previews with the quiz picture, or with an invitation naming one or two people
+ * picked here — never a person's own "I am" card. The picture is drawn here
+ * (drawQuizMightBe) and sent with the pick; saved the moment it changes. Messages
+ * may keep an old preview on a phone that has already shown the link.
  */
-function PreviewPick({ previewId }: { previewId: string | null }) {
+function PreviewPick({ preview }: { preview: Stats["preview"] }) {
   const qc = useQueryClient();
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [shown, setShown] = useState<string | null>(previewId);
+  const [ids, setIds] = useState<string[]>(preview?.ids ?? []);
+  const [pic, setPic] = useState<string | null>(null);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const people = useMemo(() => [...SAINTS].sort((a, b) => a.name.localeCompare(b.name)), []);
-  const choose = async (id: string | null) => {
-    const before = shown;
-    setShown(id); setSaving(true); setFailed(false); setSaved(false);
+  const key = ids.join(",");
+  // The picture for what is picked, drawn the same way the saved one was.
+  useEffect(() => {
+    if (!key) { setPic(null); return; }
+    let dead = false;
+    const c = document.createElement("canvas");
+    drawQuizMightBe(c, key.split(","))
+      .then(() => { if (!dead) setPic(c.toDataURL("image/jpeg", 0.86)); })
+      .catch(() => { if (!dead) setPic(null); });
+    return () => { dead = true; };
+  }, [key]);
+  const save = async (next: string[]) => {
+    const before = ids;
+    setIds(next); setStatus("saving");
     try {
-      const r = await apiRequest<{ previewId: string | null }>("PUT", "/api/admin/saint-quiz/preview", { id });
-      setShown(r.previewId);
-      setSaved(true);
+      let image: string | undefined;
+      if (next.length) {
+        const c = document.createElement("canvas");
+        await drawQuizMightBe(c, next);
+        image = c.toDataURL("image/jpeg", 0.86);
+      }
+      const r = await apiRequest<{ preview: Stats["preview"] }>("PUT", "/api/admin/saint-quiz/preview", { ids: next, image });
+      setIds(r.preview?.ids ?? []);
+      setStatus("saved");
       void qc.invalidateQueries({ queryKey: ["/api/admin/saint-quiz"] });
     } catch {
-      setShown(before); setFailed(true);
-    } finally {
-      setSaving(false);
+      setIds(before); setStatus("failed");
     }
   };
+  const first = ids[0] ?? "";
+  const second = ids[1] ?? "";
+  const saving = status === "saving";
   return (
     <section style={section} aria-label="Preview of the quiz link">
       <p style={eyebrow}>When someone sends the quiz</p>
-      <p style={note}>The picture under withphoebe.app/saint-quiz in Messages and on social media. Pick a person to show their card instead of the quiz picture.</p>
-      <label htmlFor="saint-quiz-preview" style={{ display: "block", fontSize: 13.5, color: SAGE, fontWeight: 600, marginBottom: 6 }}>Preview picture</label>
-      <select id="saint-quiz-preview" value={shown ?? ""} disabled={saving}
-        onChange={(e) => void choose(e.target.value || null)}
-        style={{ width: "100%", maxWidth: 420, fontSize: 16, fontFamily: FONT, color: WARM, background: "rgba(9,26,16,0.9)", border: "1.5px solid rgba(46,107,64,0.6)", borderRadius: 12, padding: "10px 12px" }}>
-        <option value="">The quiz picture</option>
-        {people.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
-      <p style={{ ...note, margin: "8px 0 12px", minHeight: 20 }}>
-        {saving ? "Saving…" : failed ? "Couldn’t save that. Try again." : saved ? "Saved. Links sent from now on show this picture." : ""}
+      <p style={note}>
+        The picture and title under withphoebe.app/saint-quiz in Messages and on social media. Pick someone and it reads:
+        &ldquo;Which Episcopal saint are you? Take the quiz to find out. You might be &hellip;&rdquo;
       </p>
-      <img src={`/og/saint/${shown ?? "quiz"}.jpg`} alt={shown ? `${people.find((s) => s.id === shown)?.name ?? ""}’s card` : "The quiz picture"}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 10 }}>
+        <div>
+          <label htmlFor="saint-quiz-preview-1" style={fieldLabel}>You might be</label>
+          <select id="saint-quiz-preview-1" value={first} disabled={saving} style={selectStyle}
+            onChange={(e) => { const v = e.target.value; void save(v ? [v, ...(second && second !== v ? [second] : [])] : []); }}>
+            <option value="">No one: show the quiz picture</option>
+            {people.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="saint-quiz-preview-2" style={fieldLabel}>And you might be (optional)</label>
+          <select id="saint-quiz-preview-2" value={second} disabled={saving || !first} style={{ ...selectStyle, opacity: first ? 1 : 0.5 }}
+            onChange={(e) => { const v = e.target.value; void save(v ? [first, v] : [first]); }}>
+            <option value="">No one else</option>
+            {people.filter((s) => s.id !== first).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </div>
+      </div>
+      <p style={{ ...note, margin: "0 0 12px", minHeight: 20 }}>
+        {saving ? "Saving…" : status === "failed" ? "Couldn’t save that. Try again." : status === "saved" ? "Saved. Links sent from now on show this." : ""}
+      </p>
+      <img src={pic ?? "/og/saint/quiz.jpg"}
+        alt={ids.length ? `Which Episcopal saint are you? ${ids.map((id) => `You might be ${people.find((s) => s.id === id)?.name ?? ""}.`).join(" ")}` : "The quiz picture"}
         style={{ display: "block", width: "100%", maxWidth: 420, aspectRatio: "1200 / 630", borderRadius: 12, border: "1.5px solid rgba(46,107,64,0.45)" }} />
     </section>
   );
@@ -208,12 +250,12 @@ export default function AdminSaintQuizPage() {
           <p style={note}>Couldn&rsquo;t load the quiz numbers. Try again in a moment.</p>
         ) : takes === 0 ? (
           <>
-            <PreviewPick previewId={data.previewId ?? null} />
+            <PreviewPick preview={data.preview ?? null} />
             <p style={note}>No one has finished the quiz since recording began.</p>
           </>
         ) : (
           <>
-            <PreviewPick previewId={data.previewId ?? null} />
+            <PreviewPick preview={data.preview ?? null} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 10 }}>
               <Tile label="Finished quizzes" value={String(takes)} sub={`${t!.last7} in 7 days · ${t!.last30} in 30`} />
               <Tile label="Different phones and browsers" value={String(t!.takers)} sub={takes - t!.no_taker > t!.takers ? `${takes - t!.no_taker - t!.takers} were retakes` : undefined} />

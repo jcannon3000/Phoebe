@@ -4973,6 +4973,19 @@ export async function migrate() {
     `);
     await run(client, `CREATE INDEX IF NOT EXISTS saint_quiz_takes_created_idx ON saint_quiz_takes (created_at DESC)`);
     await run(client, `CREATE INDEX IF NOT EXISTS saint_quiz_takes_sig_idx ON saint_quiz_takes (sig)`);
+    // ── saint_quiz_preview — ONE row: the people an admin picked for the plain quiz
+    // link's preview and the invitation picture drawn for them (routes/saint-quiz.ts;
+    // owner, 2026-12-19: "pick one to be the default when they send it"). No row =
+    // the quiz picture. Raw SQL only, no pgTable.
+    await run(client, `
+      CREATE TABLE IF NOT EXISTS saint_quiz_preview (
+        id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+        ids JSONB NOT NULL,
+        jpeg BYTEA NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+      )
+    `);
 
     await run(client, `CREATE UNIQUE INDEX IF NOT EXISTS newsletter_issues_slug_message_key ON newsletter_issues (slug, message_id)`);
     await run(client, `CREATE INDEX IF NOT EXISTS newsletter_issues_slug_idx ON newsletter_issues (slug, received_at DESC)`);

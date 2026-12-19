@@ -439,6 +439,57 @@ export async function drawQuizPromo(canvas: HTMLCanvasElement, opts: { ground?: 
 
 
 /**
+ * THE PLAIN QUIZ LINK'S PREVIEW, WHEN AN ADMIN HAS PICKED SOMEONE — an invitation,
+ * never a result (owner, 2026-12-19: "if the admins pick, say, 1 to default, don't
+ * have it say I was that … Just have it say, which Episcopal saint are you? Take the
+ * quiz to find out. You may be Catherine, you might be X saint"). 1200x630: the
+ * question, "Take the quiz to find out.", "You might be …" for each person picked
+ * (one or two), the address, and the first person's leaf on the right. Drawn in the
+ * admin's browser when they pick, and uploaded (pages/admin-saint-quiz.tsx).
+ */
+export async function drawQuizMightBe(canvas: HTMLCanvasElement, ids: string[], opts: { ground?: Ground } = {}): Promise<void> {
+  await ensureCardFont();
+  await useGround(opts.ground);
+  canvas.width = OG_W; canvas.height = OG_H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  paintGround(ctx, OG_W, OG_H);
+  const people = ids.map((id) => saintById(id)).filter((s): s is NonNullable<typeof s> => !!s);
+  const x = 76, colW = 700;
+  text(ctx, "Phoebe Daily Prayer", x, 58, { size: 28, weight: 700, color: WARM });
+  text(ctx, "A prayer app for Episcopalians", x, 92, { size: 20, color: P.accent });
+  // The longest pair of names must still clear the address: step the sizes down until it does.
+  for (const [hs, ns] of [[66, 32], [60, 30], [56, 27]] as const) {
+    const head = wrap(ctx, "Which Episcopal saint are you?", colW, hs, 700);
+    const names = people.map((s) => wrap(ctx, `You might be ${s.name}.`, colW, ns, 700));
+    const nLines = names.reduce((a, l) => a + l.length, 0);
+    const bottom = 150 + head.length * (hs + 4) + 14 + 46 + nLines * (ns + 8) + (names.length - 1) * 6;
+    if (bottom > OG_H - 104 && hs !== 56) continue;
+    let y = 150;
+    head.forEach((ln) => { text(ctx, ln, x, y, { size: hs, weight: 700, color: WARM }); y += hs + 4; });
+    y += 14;
+    text(ctx, "Take the quiz to find out.", x, y, { size: 30, weight: 600, color: P.accent });
+    y += 46;
+    names.forEach((lines) => {
+      lines.forEach((ln) => { text(ctx, ln, x, y, { size: ns, weight: 700, color: P.soft }); y += ns + 8; });
+      y += 6;
+    });
+    break;
+  }
+  text(ctx, "withphoebe.app/saint-quiz", x, OG_H - 84, { size: 26, weight: 700, color: WARM });
+  // The first person's leaf, as on their card, a little larger, centred on the right.
+  if (people[0]) {
+    const k = 1.08;
+    ctx.save();
+    ctx.translate(OG_W - 80 - 244 * k, (OG_H - 392 * k) / 2);
+    ctx.scale(k, k);
+    ctx.translate(-84, -206);
+    drawLeaf(ctx, people[0].id);
+    ctx.restore();
+  }
+}
+
+/**
  * THE GROUP INVITE'S LINK PREVIEW — /g/<token> in iMessage, Slack, anywhere.
  * 1200x630, saved as public/og/group.jpg (scripts/og-cards.mjs).
  *
