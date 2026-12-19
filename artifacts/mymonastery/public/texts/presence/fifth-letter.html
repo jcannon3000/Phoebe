@@ -60,7 +60,9 @@ html[data-bite]:not([data-bite="3"]) .phoebe-foot{display:none;}
 var q=new URLSearchParams(location.search),n=3,b=parseInt(q.get("b")||"1",10);if(!(b>=1&&b<=n))b=1;
 var r=document.documentElement;r.setAttribute("data-bite",String(b));
 var web=q.get("web")==="1";if(web)r.classList.add("phoebe-web");
-window.__phoebeReaderSet=function(on){r.classList.toggle("phoebe-saint",!!on);r.classList.toggle("phoebe-standard",!on);};
+var set=function(on){r.classList.toggle("phoebe-saint",!!on);r.classList.toggle("phoebe-standard",!on);try{sessionStorage.setItem("phoebe-reader-on",on?"1":"0");}catch(e){}};
+try{if(sessionStorage.getItem("phoebe-reader-on")==="0")set(false);}catch(e){}
+window.__phoebeReaderSet=set;
 window.__presence={slug:"fifth-letter",b:b,n:n,web:web};
 document.addEventListener("DOMContentLoaded",function(){
 if(!web)return;

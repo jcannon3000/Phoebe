@@ -25,7 +25,12 @@
  *
  * window.__phoebeReaderSet is the page's own: iOS calls it on every load and from the
  * Standard button, and Android shows Standard and its leaf ground only where it exists.
- * Standard here is the plain page, black on white.
+ * Standard here is the plain page, black on white. The page also REMEMBERS the choice
+ * for its web view (sessionStorage), because iOS pushes it in at commit, which can come
+ * before this page's head script has run (readerJS is a user script, so it is always
+ * there first; this page isn't). Without that, Standard → Next brought the next part up
+ * dressed as the reader under a bar saying "Reader". A new reader is a new web view, a
+ * new session, and starts in the reader, as the native side does.
  *
  * ON THE WEB there is no reader, so ?web=1 (study-read adds it) draws the reader's bar
  * and pill in the page, and its Next walks the parts in this tab, then the quiz.
@@ -165,7 +170,9 @@ function page(slug: string, name: string, bites: string[][], quizPath: string, d
 var q=new URLSearchParams(location.search),n=${n},b=parseInt(q.get("b")||"1",10);if(!(b>=1&&b<=n))b=1;
 var r=document.documentElement;r.setAttribute("data-bite",String(b));
 var web=q.get("web")==="1";if(web)r.classList.add("phoebe-web");
-window.__phoebeReaderSet=function(on){r.classList.toggle("phoebe-saint",!!on);r.classList.toggle("phoebe-standard",!on);};
+var set=function(on){r.classList.toggle("phoebe-saint",!!on);r.classList.toggle("phoebe-standard",!on);try{sessionStorage.setItem("phoebe-reader-on",on?"1":"0");}catch(e){}};
+try{if(sessionStorage.getItem("phoebe-reader-on")==="0")set(false);}catch(e){}
+window.__phoebeReaderSet=set;
 window.__presence={slug:${JSON.stringify(slug)},b:b,n:n,web:web};
 document.addEventListener("DOMContentLoaded",function(){
 if(!web)return;
