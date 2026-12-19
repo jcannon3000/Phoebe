@@ -22,9 +22,10 @@
  * for the quiz"): the plain dark green, like the Daily Quizzes, and no frost — a blur
  * over a flat colour shows nothing and costs the phone.
  *
- * Going further: after a result, twelve more questions (owner, 2026-12-17: "a button
- * once you get your result on that page, that says answer 12 more for further
- * clarity"). They are counted as 1 to 12, never as part of a longer quiz.
+ * 26 QUESTIONS, NOTHING AFTER. The twelve "go further" questions and their button
+ * were taken out (owner, 2026-12-18: "Actually just leave them out and take the 12
+ * more button out"). A result someone kept with the twelve (38 answers) still opens
+ * and still rescores: lib/saintQuiz/engine.ts keeps the twelve for that alone.
  *
  * Two routes, one component: /saint-quiz (take it, or see your last result)
  * and /saint-quiz/r/:code (someone's shared result; the server fills in the link
@@ -41,9 +42,9 @@ import { allCommemorations, type Commemoration } from "@/lib/commemorations";
 import { openLife } from "@/lib/openLife";
 import { CtaArrow } from "@/components/CtaArrow";
 import { PhoebeSays } from "@/components/PhoebeSays";
-import { EXTRA_QUESTIONS, QUESTIONS, SAINTS, TRAIT_WORD, type Question, type TraitKey } from "@/lib/saintQuiz/data";
+import { QUESTIONS, SAINTS, TRAIT_WORD, type Question, type TraitKey } from "@/lib/saintQuiz/data";
 import {
-  answersPointingTo, loadStored, parseResultCode, resultCode, resultUrl, saintById, saveStored, scoreAnswers,
+  ALL_QUESTIONS, answersPointingTo, loadStored, parseResultCode, resultCode, resultUrl, saintById, saveStored, scoreAnswers,
   scoreSoFar, shareText, type QuizResult, type Stored, RESULT_PATH, SITE,
 } from "@/lib/saintQuiz/engine";
 import { drawSaintCard, TRAIT_GLYPH } from "@/lib/saintQuiz/card";
@@ -66,8 +67,8 @@ const QUIZ_SIG = (() => {
   return h.toString(36);
 })();
 const N = QUESTIONS.length;
-/** The twelve that go further. */
-const NX = EXTRA_QUESTIONS.length;
+/** A result kept from when the twelve "go further" questions were offered (2026-12-17/18). */
+const N_FURTHER = ALL_QUESTIONS.length;
 
 type View = "intro" | "quiz" | "checkpoint" | "calc" | "result";
 
@@ -387,12 +388,13 @@ function ShareBar({ r, img, flash }: { r: QuizResult; img: ReturnType<typeof use
   const share = async () => {
     const detail = { title: "Which Episcopal saint are you?", text, url };
     if (native) { window.dispatchEvent(new CustomEvent("phoebe:share", { detail })); return; }
-    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void>; canShare?: (d: ShareData) => boolean };
+    // The LINK, never the picture: Messages, WhatsApp and the rest build their preview
+    // card (this person's card, from the server) from a link sent as a link (owner,
+    // 2026-12-18: "we need a social preview and imessage preview when people share the
+    // quiz"). A picture with the link inside its text arrives as a photo and a line of
+    // text, with no preview. The picture itself is Save image.
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
     try {
-      if (blob) {
-        const file = new File([blob], `which-saint-${r.top[0]}.png`, { type: "image/png" });
-        if (nav.canShare?.({ files: [file] })) { await nav.share?.({ files: [file], text: `${text}\n${url}` }); return; }
-      }
       if (nav.share) { await nav.share(detail); return; }
     } catch { return; /* cancelled */ }
     flash((await copyText(`${text}\n${url}`)) ? "Copied to post" : "Copy failed");
@@ -555,7 +557,7 @@ function AllSaints({ mine }: { mine: string | null }) {
   );
 }
 
-function Result({ r, answers, friend, shared, onRetake, onMore }: { r: QuizResult; answers: number[] | null; friend: QuizResult | null; shared: boolean; onRetake: () => void; onMore?: () => void }) {
+function Result({ r, answers, friend, shared, onRetake }: { r: QuizResult; answers: number[] | null; friend: QuizResult | null; shared: boolean; onRetake: () => void }) {
   const img = useCardImage(r);
   const [msg, flash] = useFlash();
   const s = saintById(r.top[0])!;
@@ -577,13 +579,6 @@ function Result({ r, answers, friend, shared, onRetake, onMore }: { r: QuizResul
           <p style={{ margin: "10px 0 0", fontSize: 17, lineHeight: 1.5, color: "rgba(240,237,230,0.85)" }}>{s.desc}</p>
           <WhyLine text={why[s.id]} size={16} />
           <ReadLife id={s.id} />
-          {/* Going further (owner, 2026-12-17: "answer 12 more for further clarity"). */}
-          {onMore && (
-            <button type="button" onClick={onMore} style={{ ...ghostBtn, marginTop: 16 }}>Answer {NX} more for further clarity<CtaArrow /></button>
-          )}
-          {!shared && answers && answers.length > N && (
-            <p style={{ margin: "12px 0 0", fontSize: 14, color: SAGE }}>With the {NX} further questions.</p>
-          )}
         </div>
         <div style={{ aspectRatio: "5 / 3", borderRadius: 14, overflow: "hidden", background: "#1B4A31", border: "1px solid rgba(168,197,160,0.25)" }}>
           {img && img !== "failed" ? (
@@ -641,9 +636,9 @@ export default function SaintQuizPage() {
   // Their kept answers, scored again: used only while they still lead to the people
   // kept with them (answers kept from before the questions changed no longer fit).
   // A result kept when results held fewer runners-up comes back with all seven.
-  // Kept answers are the quiz's, or the quiz's and the twelve that go further.
+  // Kept answers are the quiz's 26, or 38 from someone who went further while that was offered.
   const ownRescored = useMemo(() => {
-    if (!own || (own.answers.length !== N && own.answers.length !== N + NX)) return null;
+    if (!own || (own.answers.length !== N && own.answers.length !== N_FURTHER)) return null;
     const was = parseResultCode(own.code);
     const now = scoreAnswers(own.answers);
     return was && was.top.every((id, i) => now.top[i] === id) ? now : null;
@@ -682,32 +677,18 @@ export default function SaintQuizPage() {
   const [pos, setPos] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [order, setOrder] = useState<number[][]>(() => shuffledOrders());
-  // Going further: the twelve more, answered on their own count (1 of 12, not 27 of 38).
-  const [extra, setExtra] = useState(false);
-  const qs = extra ? EXTRA_QUESTIONS : QUESTIONS;
-  const total = qs.length;
+  const qs = QUESTIONS;
+  const total = N;
   const posRef = useRef(0);
   posRef.current = pos;
 
   const start = (from?: number[]) => {
-    setExtra(false);
     setOrder(shuffledOrders());
     setAnswers(from ?? []);
     setPos(Math.min(from?.length ?? 0, N - 1));
     setSelected(null);
     setView("quiz");
     if (params?.code) setLocation(RESULT_PATH, { replace: true });
-    window.scrollTo?.(0, 0);
-  };
-
-  /** The twelve more, after their own result. Nothing is kept until all twelve are in. */
-  const startMore = () => {
-    setExtra(true);
-    setOrder(shuffledOrders(EXTRA_QUESTIONS));
-    setAnswers([]);
-    setPos(0);
-    setSelected(null);
-    setView("quiz");
     window.scrollTo?.(0, 0);
   };
 
@@ -718,9 +699,7 @@ export default function SaintQuizPage() {
     setAnswers((prev) => {
       const next = prev.slice();
       next[qi] = ai;
-      if (!extra) {
-        try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ answers: next, at: Date.now(), sig: QUIZ_SIG })); } catch { /* ignore */ }
-      }
+      try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ answers: next, at: Date.now(), sig: QUIZ_SIG })); } catch { /* ignore */ }
       return next;
     });
     window.setTimeout(() => {
@@ -728,19 +707,17 @@ export default function SaintQuizPage() {
       if (posRef.current !== qi) return;  // they went back in the meantime
       if (qi + 1 >= total) { setView("calc"); return; }
       setPos(qi + 1);
-      if (!extra && isCheckpoint(qi + 1)) setView("checkpoint");
+      if (isCheckpoint(qi + 1)) setView("checkpoint");
     }, 220);
-  }, [pos, extra, total]);
+  }, [pos, total]);
 
   const back = useCallback(() => {
     setSelected(null);
     // From a check-in, back is the question just answered.
     if (view === "checkpoint") { setPos(Math.max(0, pos - 1)); setView("quiz"); return; }
     if (pos > 0) { setPos(pos - 1); return; }
-    // Back from the first of the twelve: their result, as it was.
-    if (extra) { setExtra(false); setView("result"); return; }
     setView("intro");
-  }, [pos, view, extra]);
+  }, [pos, view]);
 
   const keepGoing = useCallback(() => { setView("quiz"); window.scrollTo?.(0, 0); }, []);
 
@@ -767,20 +744,6 @@ export default function SaintQuizPage() {
   const soFar = useMemo(() => (view === "checkpoint" ? scoreSoFar(answers.slice(0, pos)) : null), [view, answers, pos]);
 
   const finish = useCallback(() => {
-    if (extra) {
-      // The quiz's answers, then the twelve: scored together for the sharper result.
-      const more = answers.length >= NX && answers.slice(0, NX).every((x) => typeof x === "number") ? answers.slice(0, NX) : null;
-      setExtra(false);
-      if (!more || !ownAnswers || ownAnswers.length !== N) { setView("result"); return; }
-      const fuller = [...ownAnswers, ...more];
-      const r = scoreAnswers(fuller);
-      const stored: Stored = { code: resultCode(r), answers: fuller, at: Date.now() };
-      saveStored(stored);
-      setOwn(stored);
-      setView("result");
-      window.scrollTo?.(0, 0);
-      return;
-    }
     const full = answers.length >= N && answers.slice(0, N).every((x) => typeof x === "number") ? answers.slice(0, N) : null;
     if (!full) { setView("intro"); return; }
     const r = scoreAnswers(full);
@@ -791,7 +754,7 @@ export default function SaintQuizPage() {
     setDraft(null);
     setView("result");
     window.scrollTo?.(0, 0);
-  }, [answers, extra, ownAnswers]);
+  }, [answers]);
 
   const wide = view === "result";
   const asking = view === "quiz" || view === "checkpoint";
@@ -802,7 +765,7 @@ export default function SaintQuizPage() {
         {/* Under the app's own header: back, how far along, and the count. */}
         {asking && (
           <div style={{ display: "flex", alignItems: "center", gap: 12, paddingTop: 6 }}>
-            <button type="button" aria-label={pos > 0 || view === "checkpoint" ? "Back to the previous question" : extra ? "Back to your result" : "Back"}
+            <button type="button" aria-label={pos > 0 || view === "checkpoint" ? "Back to the previous question" : "Back"}
               onClick={back}
               style={{ width: 38, height: 38, flexShrink: 0, borderRadius: 999, background: "rgba(46,107,64,0.18)", border: "1px solid rgba(200,212,192,0.2)", color: WARM, fontSize: 18, cursor: "pointer", lineHeight: 1 }}>&#8592;</button>
             <div style={{ flex: 1, height: 12, borderRadius: 999, background: "rgba(240,237,230,0.16)", overflow: "hidden" }}>
@@ -850,7 +813,7 @@ export default function SaintQuizPage() {
         {view === "quiz" && (
           <div key={pos}>
             <div className="sq-in">
-              <p style={eyebrow}>{extra ? `Going further · ${pos + 1} of ${total}` : `Question ${pos + 1} of ${total}`}</p>
+              <p style={eyebrow}>{`Question ${pos + 1} of ${total}`}</p>
               <PhoebeSays>{qs[pos]!.q}</PhoebeSays>
             </div>
             <div role="group" aria-label="Answers" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -874,7 +837,6 @@ export default function SaintQuizPage() {
             friend={friend}
             shared={!!sharedResult}
             onRetake={() => start()}
-            onMore={!sharedResult && ownAnswers?.length === N ? startMore : undefined}
           />
         )}
       </div>

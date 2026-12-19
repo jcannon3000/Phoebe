@@ -386,7 +386,10 @@ if (fs.existsSync(frontendDist)) {
       .replace(/(<meta property="og:image" content=")[^"]*"/, (m, p1: string) => (img ? `${p1}${img}"` : m))
       .replace(/(<meta name="twitter:image" content=")[^"]*"/, (m, p1: string) => (img ? `${p1}${img}"` : m))
       .replace(/(<meta property="og:image:alt" content=")[^"]*"/, (m, p1: string) => (alt ? `${p1}${alt}"` : m))
-      .replace(/(<meta property="og:url" content=")[^"]*"/, (m, p1: string) => (url ? `${p1}${url}"` : m));
+      .replace(/(<meta property="og:url" content=")[^"]*"/, (m, p1: string) => (url ? `${p1}${url}"` : m))
+      // The page's own address as canonical too: index.html's says the home page,
+      // and a preview that follows canonical would show the home page's card.
+      .replace(/(<link rel="canonical" href=")[^"]*"/, (m, p1: string) => (url ? `${p1}${url}"` : m));
   }
 
   // Community invite links — render "Pray Daily with <community>"
@@ -424,6 +427,19 @@ if (fs.existsSync(frontendDist)) {
 
     // 0) The saint quiz: no database, a fixed table.
     if (req.path === "/saint-quiz" || req.path === "/saint-quiz/") {
+      // "Compare with a friend" sends /saint-quiz?with=<their result>: preview it with
+      // the friend's own card, so the person it is sent to sees who is asking.
+      const withCode = typeof req.query.with === "string" ? req.query.with : "";
+      const friendMatch = saintQuizResultRe.exec(`/saint-quiz/r/${withCode}`);
+      const friendSaint = friendMatch ? SAINT_QUIZ_OG[friendMatch[1]!] : undefined;
+      if (friendMatch && friendSaint) {
+        res.type("html").send(renderIndexWithOg(
+          `I got ${friendSaint.name}. Who will you get?`,
+          `Which Episcopal saint are you? Take the quiz and see how close we are. ${SAINT_QUIZ_QUESTION_COUNT} questions, free, and no sign-up.`,
+          { image: `${SITE}/og/saint/${friendMatch[1]}.jpg`, imageAlt: `I am ${friendSaint.name}`, url: `${SITE}/saint-quiz?with=${withCode}` },
+        ));
+        return;
+      }
       res.type("html").send(renderIndexWithOg(
         "Which Episcopal saint are you?",
         `${SAINT_QUIZ_QUESTION_COUNT} questions, ${Object.keys(SAINT_QUIZ_OG).length} Anglican saints, witnesses and famous Episcopalians. Free, and no sign-up.`,
@@ -435,8 +451,9 @@ if (fs.existsSync(frontendDist)) {
     const quizSaint = quizMatch ? SAINT_QUIZ_OG[quizMatch[1]!] : undefined;
     if (quizMatch && quizSaint) {
       res.type("html").send(renderIndexWithOg(
-        `I\u2019m ${quizSaint.name} \u00b7 Which Episcopal saint are you?`,
-        `${quizSaint.desc} Take the quiz to find yours.`,
+        // Owner, 2026-12-18: "maybe in the text of I got Evelyn Underhill, who will you get?"
+        `I got ${quizSaint.name}. Who will you get?`,
+        `${quizSaint.desc} Which Episcopal saint are you? Take the quiz to find yours.`,
         { image: `${SITE}/og/saint/${quizMatch[1]}.jpg`, imageAlt: `I am ${quizSaint.name}`, url: `${SITE}${req.path}` },
       ));
       return;

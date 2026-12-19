@@ -17,9 +17,10 @@
 import { SAINTS, QUESTIONS, EXTRA_QUESTIONS, TRAITS, UMEAN, type Saint, type TraitKey } from "./data";
 
 /**
- * The quiz, then the twelve that go further (owner, 2026-12-17: "an additional 12
- * questions … that you could answer to get further clarity"). An answer's place in
- * a list of answers is its place here, so a run that went further is simply longer.
+ * The quiz, then the twelve that went further. The twelve are no longer asked (owner,
+ * 2026-12-18: "just leave them out and take the 12 more button out"); they stay here
+ * only so a result someone kept with them (38 answers) still scores the same.
+ * An answer's place in a list of answers is its place here.
  */
 export const ALL_QUESTIONS = [...QUESTIONS, ...EXTRA_QUESTIONS];
 
@@ -66,7 +67,7 @@ export function traitShares(answers: number[], max: Record<TraitKey, number> = M
 }
 
 export function scoreAnswers(answers: number[]): QuizResult {
-  // Gone further: measured against the average over all the questions answered.
+  // A kept result that went further: measured against the average over all the questions answered.
   if (answers.length > QUESTIONS.length) return scoreSoFar(answers);
   return score(answers, TRAITS.map((k) => UMEAN[k] ?? 0), MAX_TRAIT);
 }
@@ -171,12 +172,16 @@ export const SITE = "https://withphoebe.app";
 export const resultPath = (r: QuizResult) => `${RESULT_PATH}/r/${resultCode(r)}`;
 export const resultUrl = (r: QuizResult) => `${SITE}${resultPath(r)}`;
 
-/** What goes in a post: name, one line about them, and the three traits as a bar. */
+/**
+ * What goes in a post: who they got and the question back (owner, 2026-12-18: "I got
+ * Evelyn Underhill, who will you get?"), one line about them, and three runners-up.
+ * The link's preview (api-server app.ts) carries the same first line.
+ */
 export function shareText(r: QuizResult): string {
   const s = saintById(r.top[0])!;
   const names = r.top.slice(1, 4).map((id) => saintById(id)!.short);  // three is plenty in a post
   const also = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
-  return `I'm ${s.name} ✝\n${s.desc}\nAlso close to ${also}.\nWhich Episcopal saint are you?`;
+  return `I got ${s.name}. Who will you get?\n${s.desc}\nAlso close to ${also}.`;
 }
 
 // ── Storage: the last result stays on the device, so reopening shows it ──────
