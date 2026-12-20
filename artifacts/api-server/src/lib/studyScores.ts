@@ -309,3 +309,60 @@ export async function leaderboards(userId: number, sundayDate: string): Promise<
   }
   return { myPoints, groups: out };
 }
+
+// ── Who in my groups has done today's ────────────────────────────────────────
+
+/**
+ * TODAY'S DAILY QUIZ, by the plan's own clock (New York, as the app reads it):
+ * the Sunday Review on a Sunday, else the plan's day for today. Null on a day
+ * the plan sets no quiz (a rest day).
+ */
+export async function todaysQuizStep(now = new Date()): Promise<{ sundayDate: string; stepKey: string } | null> {
+  const today = nyYmd(now);
+  const [y, m, d] = today.split("-").map(Number);
+  if (new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay() === 0) return { sundayDate: today, stepKey: REVIEW_KEY };
+  const sundayDate = comingSundayYmd(now);
+  const { plan } = await planFor(sundayDate);
+  const before = daysToSunday(sundayDate, now);
+  const day = plan.days.find((x) => x.before === before && x.kind !== "read");
+  return day ? { sundayDate, stepKey: day.key } : null;
+}
+
+/**
+ * "JOIN X IN DOING TODAY'S DAILY QUIZ" (owner, 2026-12-20: "If someone is in a
+ * group and they haven't done the daily quiz for today, and someone else in
+ * the group has, for their notification, say join X in doing today's daily
+ * quiz"). The people in any of this person's groups who have finished TODAY'S
+ * quiz — that step, so a catch-up on an earlier day doesn't count — latest
+ * first, each under the name they joined with (the name the group's board
+ * already shows them). Never the person themself, however they're signed in.
+ * A quiz's rows are written when it's finished (POST /api/study-quiz/answers),
+ * so a row is a finished quiz.
+ */
+export async function groupMatesWhoQuizzed(userId: number, step: { sundayDate: string; stepKey: string }): Promise<string[]> {
+  await ensureLeagueTables();
+  await ensureTable();
+  const r = await pool.query(
+    `WITH me AS (SELECT COALESCE(merged_into_user_id, id) AS person FROM users WHERE id = $1),
+     mine AS (
+       SELECT DISTINCT lm.league_id FROM league_members lm JOIN users u ON u.id = lm.user_id
+        WHERE COALESCE(u.merged_into_user_id, u.id) = (SELECT person FROM me)),
+     mates AS (
+       SELECT DISTINCT ON (COALESCE(u.merged_into_user_id, u.id))
+              COALESCE(u.merged_into_user_id, u.id) AS person, lm.display_name
+         FROM league_members lm JOIN users u ON u.id = lm.user_id
+        WHERE lm.league_id IN (SELECT league_id FROM mine)
+          AND COALESCE(u.merged_into_user_id, u.id) <> (SELECT person FROM me)
+        ORDER BY COALESCE(u.merged_into_user_id, u.id), lm.joined_at, lm.league_id),
+     done AS (
+       SELECT COALESCE(u.merged_into_user_id, u.id) AS person, MAX(p.created_at) AS at
+         FROM study_quiz_points p JOIN users u ON u.id = p.user_id
+        WHERE p.sunday_date = $2 AND p.step_key = $3 AND p.q_index >= 0
+          AND COALESCE(u.merged_into_user_id, u.id) IN (SELECT person FROM mates)
+        GROUP BY 1)
+     SELECT m.display_name AS name FROM mates m JOIN done d ON d.person = m.person
+      ORDER BY d.at DESC, m.person`,
+    [userId, step.sundayDate, step.stepKey],
+  );
+  return (r.rows as Array<{ name: string }>).map((x) => x.name);
+}

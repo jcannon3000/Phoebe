@@ -46,6 +46,7 @@ import {
 import { getGardenUserIds } from "./garden";
 import { runRetentionCleanupSender } from "./retention";
 import { runLeagueWeeklySender } from "./leagues";
+import { todaysQuizStep, groupMatesWhoQuizzed } from "./studyScores";
 import { buildRoutineAudit } from "./routineAudit";
 import { logger } from "./logger";
 import { loadFeedDigest } from "./feedDigest";
@@ -1574,6 +1575,8 @@ export async function runDailyQuizSender(opts: { forceNow?: boolean } = {}): Pro
       WHERE b.is_admin = true`);
     const adminRows = ((adminRes as unknown as { rows?: Array<{ userId: number }> }).rows ?? (adminRes as unknown as Array<{ userId: number }>)) as Array<{ userId: number }>;
     const admins = new Set(adminRows.map((a) => a.userId));
+    let step: { sundayDate: string; stepKey: string } | null = null;
+    let stepLoaded = false;
 
     for (const r of rows) {
       try {
@@ -1603,9 +1606,22 @@ export async function runDailyQuizSender(opts: { forceNow?: boolean } = {}): Pro
         } catch { /* no table yet */ }
         if (quizzed) continue;
 
+        // Someone in their group has done today's: "Join X in doing today's
+        // Daily Quiz" (pushSender.dailyQuizCopy). Today's quiz is worked out
+        // once a run, and only once somebody is due — one try, even if it
+        // fails, so a slow plan can't hold up everyone else's noon window;
+        // anything that fails here sends the plain note rather than none.
+        let mates: string[] = [];
+        try {
+          if (!stepLoaded) { stepLoaded = true; step = await todaysQuizStep(); }
+          if (step) mates = await groupMatesWhoQuizzed(r.userId, step);
+        } catch (err) {
+          logger.warn({ err, userId: r.userId }, "[daily-quiz] couldn't read the group - sending the plain note");
+        }
+
         let result;
         try {
-          result = await sendDailyQuizPush(r.userId);
+          result = await sendDailyQuizPush(r.userId, mates);
         } catch (err) {
           logger.warn({ err, userId: r.userId }, "[daily-quiz] dispatch failed - not deduping so we retry");
           continue;

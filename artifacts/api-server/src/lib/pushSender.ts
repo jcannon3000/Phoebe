@@ -1422,11 +1422,48 @@ export function sendContemplationGoalReminderPush(
  * "Today's Daily Quiz" - the midday nudge into the Daily Quiz (owner,
  * 2026-12-16: "make sure that we have the daily quiz notification going").
  * Opens the Daily Quizzes week, where today's step leads.
+ *
+ * SOMEONE IN YOUR GROUP HAS DONE IT (owner, 2026-12-20: "If someone is in a
+ * group and they haven't done the daily quiz for today, and someone else in
+ * the group has, for their notification, say join X in doing today's daily
+ * quiz"). `mates` are the names (as joined, latest finisher first) of the
+ * people in the recipient's groups who have finished today's quiz
+ * (studyScores.groupMatesWhoQuizzed); none → the plain note.
+ *
+ * The title is the owner's words whenever they fit the 40-character cap,
+ * measured in the notification's own face (SF Semibold 15): "Join Jeremy in
+ * doing today's Daily Quiz" is 279.5pt against a ~290pt title column. A longer
+ * name drops "doing" before it loses its surname, then falls to its first word.
+ * Names are typed by people, so they go through clean() (no emoji) and neither
+ * emoji-safe flag is set.
  */
-export function sendDailyQuizPush(userId: number) {
+const DAILY_QUIZ_TAIL = "Points for every answer right the first time.";
+export function dailyQuizCopy(mates: string[] = []): { title: string; body: string } {
+  const names = mates.map((n) => clean(n)).filter((n) => n.length > 0);
+  const plain = `A few minutes with this week's readings. ${DAILY_QUIZ_TAIL}`;
+  const name = names[0];
+  if (!name) return { title: "Today's Daily Quiz", body: plain };
+  const first = name.split(" ")[0]!;
+  const options = [
+    `Join ${name} in doing today's Daily Quiz`,
+    `Join ${name} in today's Daily Quiz`,
+    `Join ${first} in doing today's Daily Quiz`,
+    `Join ${first} in today's Daily Quiz`,
+  ];
+  const title = options.find((t) => t.length <= MAX_TITLE_LEN) ?? options[3]!;
+  const body = names.length === 1
+    ? plain
+    : names.length === 2
+      ? `${names[0]} and ${names[1]} have done it today. ${DAILY_QUIZ_TAIL}`
+      : `${name} and ${names.length - 1} others have done it today. ${DAILY_QUIZ_TAIL}`;
+  return { title, body };
+}
+
+export function sendDailyQuizPush(userId: number, mates: string[] = []) {
+  const { title, body } = dailyQuizCopy(mates);
   return sendPushToUser(userId, {
-    title: "Today's Daily Quiz",
-    body: "A few minutes with this week's readings. Points for every answer right the first time.",
+    title,
+    body,
     path: "/study-week",
     invitation: true,
     threadId: "daily-quiz",
