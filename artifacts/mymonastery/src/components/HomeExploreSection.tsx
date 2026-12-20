@@ -16,6 +16,7 @@ import { HomeReflectionsTicker } from "@/components/HomeReflectionsTicker";
 import { routineStarted, inheritedRoutine } from "@/lib/routineStart";
 import { OPEN_MENU_EVENT } from "@/components/layout";
 import { SaintQuizCard, quizTaken } from "@/components/SaintQuizCard";
+import { useQuizLeadsHome } from "@/components/DailyQuizHero";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeviceLocalGuest } from "@/lib/guestFlag";
 
@@ -40,8 +41,11 @@ export function HomeExploreSection() {
   // Only until they've taken it (owner: "Once they've already taken it, I don't want
   // the result"), and not for someone without an account, who has it as Learn's
   // top card instead (HomeLearnSection).
+  // …except while today's Daily Quiz leads the home: then Learn's copy stands
+  // aside (one Phoebe up top) and someone without an account gets it here.
   const { user } = useAuth();
-  const quizAd = !quizTaken() && !isDeviceLocalGuest(user);
+  const quizLeads = useQuizLeadsHome();
+  const quizAd = !quizTaken() && (!isDeviceLocalGuest(user) || quizLeads);
 
   /**
    * NOT UNTIL THERE IS A ROUTINE (owner, 2026-09-28). Before one is started

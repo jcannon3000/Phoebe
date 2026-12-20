@@ -8,7 +8,7 @@
  * is just the cards + streak.
  */
 
-import { QuizHeroCard } from "@/components/PhoebeLessonCard";
+import { DailyQuizHero, quizLeadsHome } from "@/components/DailyQuizHero";
 import { useState, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { warmedHtml, warmPages } from "@/lib/warmedPages";
 import { BeginHere } from "@/components/BeginHere";
@@ -2692,7 +2692,20 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
      */
     return { kind: "top" as const, card };
   })();
-  const heroSide: "morning" | "evening" | null =
+  /**
+   * THE DAILY QUIZ COMES FIRST (owner, 2026-12-20: "have it actually be the
+   * first thing to show up as a hero … even if they haven't done their morning
+   * thing"). With the quiz in the routine and today's undone it takes the
+   * hero seat ahead of the morning office and any contemplation hero; those
+   * wait in the list as ordinary cards. The evening still takes the seat at
+   * 4:30. The rule is DailyQuizHero's quizLeadsHome, which the home's Learn
+   * section reads too. Only where heroes render, and only while today's quiz
+   * card is actually in the list.
+   */
+  const quizFirst = !!renderOfficeHero
+    && quizLeadsHome({ studyActive, studyDone, eveningActive, eveningDone, minutesNow, online })
+    && coloredCards.some((c) => c.key === "study");
+  const heroSide: "morning" | "evening" | null = quizFirst ? null :
     /**
      * THE NOTIFY TARGET IS NOT AN EXEMPTION FROM 4:30.
      *
@@ -2802,21 +2815,15 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
   // pins to the top of the list instead (see notifyHero).
   // Same test for the contemplation hero: an Audio Divina sit cannot be the
   // hero with no connection (its library is a stream).
-  const cardHero = notifyHero?.kind === "top" ? undefined
+  const cardHero = (quizFirst || notifyHero?.kind === "top") ? undefined
     : (contemplationHero && !online
         && !cardAvailableOffline(contemplationHero.key, sideLevelForKey(contemplationHero.key), sideKindForKey(contemplationHero.key)))
       ? undefined
       : contemplationHero;
-  /**
-   * …AND WITH NOTHING ELSE LEADING, TODAY'S QUIZ DOES (owner, 2026-12-15:
-   * "If someone has done the morning devotion and they have their quiz, have
-   * the quiz show up as a hero"). Shown as the Learn card with the hero ring
-   * — PhoebeLessonCard useQuizLeadsHome, whose test this repeats.
-   */
-  const quizHero = !!renderOfficeHero && !officeHero && !cardHero && notifyHero?.kind !== "top"
-    && studyActive && !studyDone && (!morningActive || morningDone)
-    && !(eveningActive && !eveningDone && minutesNow >= EVENING_HERO_AFTER)
-    && coloredCards.some((c) => c.key === "study");
+  // Today's quiz in the hero seat (see quizFirst above). It used to lead only
+  // once the morning was kept and nothing else did (2026-12-15); now it leads
+  // first, so the office and contemplation heroes above stand down for it.
+  const quizHero = quizFirst;
   // Whether SOME card leads the Next list as a hero (office, target, or contemplation).
   const heroLeads = !!officeHero || !!cardHero || quizHero;
   const unpinnedCards = showOfficeHero
@@ -3083,7 +3090,7 @@ export function DailyProgressBody({ showStreak = true, showDone, renderOfficeHer
     && (cardHero.key === "contemplation-morning" ? sideIsCreation("morning")
       : cardHero.key === "contemplation-evening" ? sideIsCreation("evening")
         : false);
-  const heroNode = officeHero ?? (quizHero ? <QuizHeroCard /> : null) ?? (cardHero ? (
+  const heroNode = officeHero ?? (quizHero ? <DailyQuizHero /> : null) ?? (cardHero ? (
     <PracticeCard
       href={cardHero.href}
       emoji={heroIsCreation ? "" : cardHero.emoji}

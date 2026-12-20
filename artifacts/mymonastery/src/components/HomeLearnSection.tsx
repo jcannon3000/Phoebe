@@ -20,7 +20,8 @@ import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
 import { useSplashCleared } from "@/hooks/useSplashCleared";
-import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, useQuizLeadsHome, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
+import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
+import { useQuizLeadsHome } from "@/components/DailyQuizHero";
 import { SaintQuizCard, quizTaken } from "@/components/SaintQuizCard";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeviceLocalGuest } from "@/lib/guestFlag";
@@ -378,8 +379,14 @@ export function HomeLearnSection() {
   // Phoebe card at a time in this section. ONLY UNTIL THEY'VE TAKEN IT (owner,
   // 2026-12-17: "if they've already taken it, we shouldn't be showing it there");
   // after that their own cards return, and the quiz card shows nowhere on Home.
+  //
+  // WHILE TODAY'S DAILY QUIZ LEADS THE HOME it stands aside (owner, 2026-12-20,
+  // the quiz hero comes first; 2026-12-19, "only one hero at a time" — two
+  // Phoebe figures down one screen). It is offered under Explore instead, where
+  // members already have it (HomeExploreSection), and comes back here once
+  // today's quiz is done.
   const { user: learnUser } = useAuth();
-  const guestQuiz = isDeviceLocalGuest(learnUser) && !quizTaken();
+  const guestQuiz = isDeviceLocalGuest(learnUser) && !quizTaken() && !quizLeads;
   // THE SAINTS COURSE, a standing card under Learn (owner, 2026-12-12: "have
   // this new Saints course be under learn") — lib/saintsCourse.
   const saintsCourse = useSaintsCourse();
