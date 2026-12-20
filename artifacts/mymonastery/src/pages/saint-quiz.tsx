@@ -33,6 +33,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { QRCodeSVG } from "qrcode.react";
 import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeviceLocalGuest } from "@/lib/guestFlag";
@@ -863,6 +864,81 @@ function Result({ r, answers, friend, shared, mine = null, onRetake, onSeeMine }
 }
 
 // ── the page ─────────────────────────────────────────────────────────────────
+/**
+ * "DOWNLOAD PHOEBE FOR IPHONE", once the quiz is done (owner, 2026-12-20: "when
+ * someone's done the saint quiz on the website, do a pop-up at the bottom that says
+ * download Phoebe for iPhone" · "We want that to lead better to downloads of the
+ * app"). ON THE FULL DETAILS PAGE, never the picture (owner, same day: "No put it on
+ * the next page with the details") — the picture keeps its Share / Save picture /
+ * See full details to itself. On the website only: never in the app, an installed
+ * web app, or on Android (there's no iPhone app to give them). It rises from the
+ * bottom a moment after the details open. On an iPhone, "Get" opens the App Store;
+ * on a computer the App Store can't install an iPhone app, so it shows a QR code to
+ * scan with the phone instead.
+ *
+ * "Not now" (or Get) puts it away for THIS result; finishing the quiz again brings it
+ * back. While it can show, the page ends in a spacer as tall as the prompt
+ * (`appPromptRoom`), so the last of the details can always be scrolled clear of it;
+ * the spacer stays after "Not now" so the page doesn't jump. /saint-quiz is in
+ * lib/immersiveRoutes, so none of the app's other bottom banners show here.
+ */
+const APP_PROMPT_KEY = "phoebe:saint-quiz:app-prompt";
+const APP_PROMPT_DELAY_MS = 1500;
+/** The screen the prompt takes, with its margin: the iPhone row, and the computer's taller QR row. */
+const appPromptRoom = (kind: AppPromptKind) => (kind === "computer" ? 146 : 104);
+
+type AppPromptKind = "iphone" | "computer";
+function appPromptKind(): AppPromptKind | null {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return null;
+  if (isNativeShell() || isAndroidDevice()) return null;
+  try {
+    if (window.matchMedia?.("(display-mode: standalone)")?.matches || (navigator as Navigator & { standalone?: boolean }).standalone) return null;
+  } catch { /* not installed */ }
+  const ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+  return ios ? "iphone" : "computer";
+}
+
+function AppPrompt({ kind, onDismiss }: { kind: AppPromptKind; onDismiss: () => void }) {
+  const text: React.CSSProperties = { margin: 0, fontFamily: FONT };
+  return (
+    <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, padding: "0 14px max(14px, env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+      <style>{"@keyframes sq-app-up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion: reduce){.sq-app{animation:none!important}}"}</style>
+      <section className="sq-app" aria-label="Download Phoebe for iPhone"
+        style={{ pointerEvents: "auto", width: "100%", maxWidth: 460, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 11, padding: "11px 10px 11px 12px",
+          borderRadius: 20, background: "#0F2818", border: "1.5px solid rgba(110,180,130,0.45)", boxShadow: "0 14px 36px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.35)",
+          color: WARM, animation: "sq-app-up 380ms cubic-bezier(.2,.7,.2,1) both" }}>
+        {kind === "computer"
+          ? <div style={{ flexShrink: 0, padding: 8, borderRadius: 10, background: "#F0EDE6", lineHeight: 0 }}>
+              {/* Big enough to scan off a monitor, with a quiet edge round it. */}
+              <QRCodeSVG value={APP_STORE_URL} size={92} level="M" bgColor="#F0EDE6" fgColor="#0B2414" title="QR code for Phoebe on the App Store" />
+            </div>
+          : <img src="/favicon.png" alt="" aria-hidden width={46} height={46} style={{ width: 46, height: 46, borderRadius: 11, flexShrink: 0, border: "1px solid rgba(46,107,64,0.35)" }} />}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ ...text, fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>Download Phoebe for iPhone</p>
+          <p style={{ ...text, marginTop: 2, fontSize: 13, lineHeight: 1.35, color: SAGE }}>
+            {kind === "computer"
+              ? "Scan this with your iPhone’s camera to get the app."
+              : "Daily prayer, the readings, and a quiz each day."}
+          </p>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flexShrink: 0 }}>
+          {kind === "iphone" && (
+            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={onDismiss} aria-label="Get Phoebe on the App Store"
+              style={{ ...text, padding: "7px 18px", borderRadius: 999, background: GOOD, color: "#0B2414", fontSize: 15, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+              Get
+            </a>
+          )}
+          <button type="button" onClick={onDismiss}
+            style={{ ...text, padding: "3px 4px", background: "none", border: "none", cursor: "pointer", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(143,175,150,0.7)", whiteSpace: "nowrap" }}>
+            Not now
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function SaintQuizPage() {
   const [, setLocation] = useLocation();
   const [, params] = useRoute<{ code: string }>(`${RESULT_PATH}/r/:code`);
@@ -1019,6 +1095,30 @@ export default function SaintQuizPage() {
     window.scrollTo?.(0, 0);
   }, [answers, friend]);
 
+  // "Download Phoebe for iPhone" once the quiz is done (see AppPrompt).
+  const appKind = useMemo(() => appPromptKind(), []);
+  const [appPutAway, setAppPutAway] = useState<string | null>(() => {
+    try { return window.localStorage.getItem(APP_PROMPT_KEY); } catch { return null; }
+  });
+  const [appPutAwayHere, setAppPutAwayHere] = useState<string | null>(null);
+  const resultKey = own ? String(own.at) : null;
+  const onOwnResult = !!appKind && !!resultKey && !!ownResult && view === "result";
+  const appDue = onOwnResult && appPutAway !== resultKey;
+  // The room stays once given, so putting the prompt away doesn't move the page.
+  const appRoom = appKind && onOwnResult && (appDue || appPutAwayHere === resultKey) ? appPromptRoom(appKind) : 0;
+  const [appShown, setAppShown] = useState(false);
+  useEffect(() => {
+    if (!appDue) { setAppShown(false); return; }
+    const t = window.setTimeout(() => setAppShown(true), APP_PROMPT_DELAY_MS);
+    return () => window.clearTimeout(t);
+  }, [appDue, resultKey]);
+  const putAppAway = () => {
+    if (!resultKey) return;
+    try { window.localStorage.setItem(APP_PROMPT_KEY, resultKey); } catch { /* private mode: this visit only */ }
+    setAppPutAway(resultKey);
+    setAppPutAwayHere(resultKey);
+  };
+
   const wide = view === "result";
   const asking = view === "quiz" || view === "checkpoint";
   // The result as a picture has the screen to itself (see Reveal): no top bar, a ✕ to the full details.
@@ -1110,8 +1210,10 @@ export default function SaintQuizPage() {
             onRetake={() => start()}
           />
         )}
+        {appRoom > 0 && <div aria-hidden style={{ height: appRoom, flexShrink: 0 }} />}
       </div>
       </div>
+      {appShown && appKind && createPortal(<AppPrompt kind={appKind} onDismiss={putAppAway} />, document.body)}
     </Layout>
   );
 }
