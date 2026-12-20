@@ -74,6 +74,9 @@ export interface MenuHubItem {
 export interface MenuHubGroup {
   header?: string;
   items: MenuHubItem[];
+  /** Something other than rows under the header (Learn's leaderboards,
+   *  2026-12-20), drawn after any rows. */
+  content?: ReactNode;
 }
 
 /**
@@ -231,6 +234,7 @@ export function MenuHub({
                   </div>
                 ))}
               </div>
+              {g.content}
             </div>
           ))}
         </div>

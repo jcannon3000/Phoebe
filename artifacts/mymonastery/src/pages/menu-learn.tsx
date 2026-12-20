@@ -4,7 +4,11 @@ import { MenuHub } from "@/components/MenuHub";
 import { useShowCourses, courseCompletion } from "@/lib/cacCourses";
 import { seasonCardLines } from "@/components/HomeLearnSection";
 import { PhoebeCard } from "@/components/PhoebeLessonCard";
-import { useTodaysStudyStep, studyHaptic, CARD_NAME } from "@/lib/studyWeek";
+import { useTodaysStudyStep, studyHaptic, CARD_NAME, useStudyLeaderboard } from "@/lib/studyWeek";
+import { nextSundayYmdNY } from "@/lib/sundayDate";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuizGroupsVisible } from "@/lib/appSettings";
+import { Board } from "@/pages/admin-study-week";
 import { useSaintsCourse, useLessonsDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { PRESENCE_UNITS, PRESENCE_COURSE_NAME, PRESENCE_COURSE_PATH, PRESENCE_LESSON_COUNT, usePresenceDone } from "@/lib/presenceCourse";
 import { WAY_OF_LOVE, WOL_LESSONS, WOL_TOTAL } from "@/lib/wayOfLoveCourse";
@@ -77,6 +81,26 @@ export default function MenuLearnPage() {
   const { data: curryData } = useShowCourses("way-of-love-curry");
   const currySeasons = curryData?.courses ?? [];
 
+  /**
+   * THE LEADERBOARDS, HERE TOO (owner, 2026-12-20: "Lets also let the
+   * leaderboards be seen on learn" · "On the learn page"). This week's board
+   * for each of the reader's quiz groups — the same boards as the quiz week
+   * page and the quiz's closing slide (lib/studyScores leaderboards), each
+   * opening its group. After Courses, so the order the owner set on 2026-12-19
+   * (today's lesson, then Courses) still holds.
+   *
+   * Only for someone signed in, in at least one group (owner, 2026-12-15: "make
+   * sure that group features of leaderboards … are not being shown for people
+   * who are not in groups"), and only where groups are switched on
+   * (useQuizGroupsVisible). Nothing is drawn until the boards arrive: it sits
+   * below Courses, and a heading that then vanished for everyone not in a
+   * group would be worse than a section that appears.
+   */
+  const { user } = useAuth();
+  const groupsVisible = useQuizGroupsVisible();
+  const boards = useStudyLeaderboard(nextSundayYmdNY(), groupsVisible && !!user);
+  const groupBoards = groupsVisible && user ? (boards.data?.groups ?? []) : [];
+
   return (
     <MenuHub
       title="Learn"
@@ -117,6 +141,15 @@ export default function MenuLearnPage() {
             },
           ],
         },
+        ...(groupBoards.length === 0 ? [] : [{
+          header: "Leaderboard",
+          items: [],
+          content: (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {groupBoards.map((g) => <Board key={g.slug} g={g} />)}
+            </div>
+          ),
+        }]),
         // Nothing to head when the feed hasn't answered yet: a lone header
         // over empty space reads as a section that failed.
         ...(currySeasons.length === 0 ? [] : [{
