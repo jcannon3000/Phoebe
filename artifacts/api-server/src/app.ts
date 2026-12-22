@@ -636,7 +636,7 @@ if (fs.existsSync(frontendDist)) {
           const title = who
             ? `Do the daily Scripture and church history quizzes with ${who}`
             : `Do the daily Scripture and church history quizzes with ${row.name}`;
-          const description = `Join ${row.name} on Phoebe: a few questions a day on the readings and the saints, and a weekly leaderboard.`;
+          const description = `Join ${row.name} on Phoebe: a few questions a day on the readings and the saints, and a group score to beat together each week.`;
           /**
            * ITS OWN PICTURE (owner, 2026-12-19: "Make a custom social and
            * imessage thumbnail for this, maybe make it look more like the

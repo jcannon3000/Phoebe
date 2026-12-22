@@ -28,7 +28,7 @@ import { db } from "@workspace/db";
 import { storedStudyQuiz, comingSundayYmd, type QuizQuestion } from "./studyQuiz";
 import { planFor, type StudyPlan } from "./studyWeekPlan";
 import { pool } from "@workspace/db";
-import { ensureLeagueTables, idsOfPerson, personOf, standingsFor } from "./leagues";
+import { ensureLeagueTables, groupScoreFor, idsOfPerson, personOf, standingsFor, type GroupScore } from "./leagues";
 import { addDays } from "./leagueWeek";
 import { storedGospelTrivia, gospelStepKey, nyToday, type GospelQuestion } from "./gospelTrivia";
 
@@ -280,7 +280,8 @@ async function quizStreakDays(userId: number): Promise<number> {
 }
 
 export type BoardRow = { name: string; avatarUrl: string | null; points: number; rank: number; isMe: boolean };
-export type GroupBoard = { slug: string; name: string; emoji: string | null; rows: BoardRow[] };
+/** `score` is everyone's points together (owner, 2026-12-22) — lib/leagues groupScoreFor. */
+export type GroupBoard = { slug: string; name: string; emoji: string | null; score: GroupScore; rows: BoardRow[] };
 
 /**
  * THE QUIZ LEADERBOARD READS QUIZ GROUPS ONLY (owner, 2026-12-12: "when you
@@ -311,6 +312,7 @@ export async function leaderboards(userId: number, sundayDate: string): Promise<
     const standings = await standingsFor(Number(g.id), week);
     out.push({
       slug: String(g.id), name: g.name, emoji: "🏆",
+      score: await groupScoreFor(Number(g.id), week, standings),
       rows: standings.map((s) => ({ name: s.name, avatarUrl: null, points: s.points, rank: s.rank, isMe: s.person === myPerson })),
     });
   }

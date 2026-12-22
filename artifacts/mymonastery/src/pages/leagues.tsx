@@ -47,7 +47,7 @@ export default function GroupsPage() {
     <GroupPage>
       <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>Groups 🏆</h1>
       <p style={{ fontSize: 14, color: SAGE, margin: "0 0 20px", lineHeight: 1.5 }}>
-        Keep score together on the Daily Quizzes. Each quiz earns points, and each week has a winner.
+        Keep score together on the Daily Quizzes. Everyone's points add up to one group score to beat each week.
       </p>
 
       {waiting && <p style={{ fontSize: 14, color: FAINT }}>Loading…</p>}

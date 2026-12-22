@@ -4,7 +4,7 @@ import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { openOfficeReading, preloadExternal } from "@/lib/openExternal";
 import { RouteFallback } from "@/components/RouteFallback";
-import { markStudyStepDone, PART_TITLE, CARD_NAME, studyHaptic, useStudyWeek, useStudyStepsDone, dayInfo, isQuizLocked, type PlanDay } from "@/lib/studyWeek";
+import { markStudyStepDone, PART_TITLE, CARD_NAME, studyHaptic, useStudyWeek, useStudyStepsDone, dayInfo, isQuizLocked, type PlanDay, saintDayTitle } from "@/lib/studyWeek";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { PhoebeSays } from "@/components/PhoebeSays";
 import { useAuth } from "@/hooks/useAuth";
@@ -74,7 +74,6 @@ export default function StudyReadPage() {
   const gt = useGospelTrivia(gospelDay);
   const gospelDone = useStudyStepsDone(gt.data?.sundayDate ?? null);
   const isLife = !!saintMd || !!lessonSlug;
-  const isFeast = found?.unit.key === "feasts";
   const home = presenceSlug ? PRESENCE_COURSE_PATH : lessonSlug ? COURSE_PATH : gospel ? "/menu/learn" : "/study-week";
   const { user } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
@@ -86,6 +85,8 @@ export default function StudyReadPage() {
   const day: PlanDay | null = lessonSlug || presenceSlug ? null : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : d.kind !== "saint" && d.kind !== "quiz" && d.part === part)) ?? null;
+  // A feast of the church year, not a person: Christmas has no "life" to read.
+  const isFeast = found?.unit.key === "feasts" || !!day?.saint?.feast;
   /**
    * ALREADY ASKED THIS WEEK (owner, 2026-12-15: "if it is in the module and
    * they have already done the weekly quiz, do a message about if they would
@@ -375,7 +376,7 @@ export default function StudyReadPage() {
     : dayName ? `${dayName} · ${CARD_NAME}` : CARD_NAME;
   // A Sunday's Gospel is the one read in church that day (api-server lib/gospelTrivia).
   const gospelSunday = !!gospelDay && new Date(`${gospelDay}T12:00:00`).getDay() === 0;
-  let title = gospel ? (gospelSunday ? "This Sunday's Gospel" : "Today's Gospel") : presence ? presence.lesson.name : lessonSlug ? (saint?.name ?? "") : saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
+  let title = gospel ? (gospelSunday ? "This Sunday's Gospel" : "Today's Gospel") : presence ? presence.lesson.name : lessonSlug ? (saint?.name ?? "") : saintMd ? (day?.saint ? saintDayTitle(day.saint) : "Feast day") : PART_TITLE[part];
   /**
    * PHOEBE SAYS WHAT IS COMING (owner, 2026-12-12: "show Phoebe on the first
    * slide … after you read this passage of scripture, you will be invited to
@@ -417,7 +418,9 @@ export default function StudyReadPage() {
       ? `This lesson is ${saint?.name ?? "a feast of the Church"}. First you'll read what the Church remembers on this day. Then four questions to help you remember it. We'll close by praying its collect.`
       : `This lesson is ${saint?.name ?? "a saint of the Church"}. First you'll read about their life. Then four questions to help you remember it. We'll close by praying their collect.`)
     : saintMd
-    ? `Today the Church remembers ${saint?.name ?? "a saint"}. First you'll read about their life. ${quizLine} We'll close by praying their collect.`
+    ? (isFeast
+      ? `${day?.saint?.borrowed ? `Today's quiz is on ${saint?.name}.` : `Today the Church keeps ${saint?.name ?? "a feast"}.`} First you'll read what the Church remembers on this feast. ${quizLine} We'll close by praying its collect.`
+      : `${day?.saint?.borrowed ? `Today's quiz is on ${saint?.name}.` : `Today the Church remembers ${saint?.name ?? "a saint"}.`} First you'll read about their life. ${quizLine} We'll close by praying their collect.`)
     : `First you'll read ${wordRef ? `this Sunday's scripture, ${wordRef}` : "this Sunday's scripture"}. Then a short reflection on it from The Episcopal Church. ${quizLine} At the end, a few questions to sit with in prayer.`) + webNote;
   // ALREADY DONE TODAY (owner, 2026-12-16: "if they've already done it,
   // somehow indicate that they've done it"). Going through again is fine;
@@ -491,11 +494,11 @@ export default function StudyReadPage() {
      */
     body = readOpened
       ? backNote
-      : `Their life here is from Forward Movement's calendar of the saints.${tabNote}`;
+      : `${isFeast ? "What you'll read here" : "Their life here"} is from Forward Movement's calendar of the saints.${tabNote}`;
     sayBody = true;
     action = readOpened
       ? { label: nextWord, onClick: goOn }
-      : { label: onWeb ? "Read their life in a new tab" : "Read their life", onClick: () => openFor(i) };
+      : { label: `${isFeast ? "Read about the feast" : "Read their life"}${onWeb ? " in a new tab" : ""}`, onClick: () => openFor(i) };
     if (readOpened) second = { label: "Read it again", onClick: () => openFor(i) };
   }
 

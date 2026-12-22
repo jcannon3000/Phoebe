@@ -22,7 +22,20 @@ export type Standing = {
   /** Only for a group's admins: the id a removal is sent by. */
   userId?: number;
 };
-export type PastWeek = { weekStart: string; top: number; winners: string[]; myRank: number | null };
+/** A finished week. `total` is everyone's points together; missing from an answer saved before 2026-12-22. */
+export type PastWeek = { weekStart: string; total?: number; top: number; winners: string[]; myRank: number | null };
+/**
+ * Everyone's points together (owner, 2026-12-22) — api-server lib/leagues
+ * groupScoreFor. `best` is the best FINISHED week, so this week passing it
+ * shows as a new best.
+ */
+export type GroupScore = {
+  total: number;
+  lastWeek: number | null;
+  best: { points: number; weekStart: string } | null;
+  /** The weeks before aren't known here (scoreOf): say nothing about them. */
+  totalOnly?: true;
+};
 export type LeagueDetail = {
   league: {
     id: number;
@@ -37,6 +50,7 @@ export type LeagueDetail = {
     full: boolean;
   };
   week: { start: string; end: string };
+  score?: GroupScore;
   standings: Standing[];
   history: PastWeek[];
 };
@@ -94,6 +108,34 @@ export function joinNames(names: string[]): string {
 /** "a point" / "3 points". */
 export const pointsLabel = (n: number): string => `${n} ${n === 1 ? "point" : "points"}`;
 
+/**
+ * The score a board was sent with, or this week's total alone from its rows:
+ * an answer saved on the phone before the group score existed has none.
+ */
+export function scoreOf(score: GroupScore | undefined, rows: Array<{ points: number }>): GroupScore {
+  return score ?? { total: rows.reduce((n, r) => n + r.points, 0), lastWeek: null, best: null, totalOnly: true };
+}
+
+/**
+ * The next thing for the group to beat, in words: last week first, then the
+ * best week. "More to beat" is one past the number, since matching it isn't
+ * beating it.
+ */
+export function scoreLine({ total, lastWeek, best, totalOnly }: GroupScore): string | null {
+  if (totalOnly) return null;
+  const top = best?.points ?? 0;
+  const last = lastWeek ?? 0;
+  const more = (n: number) => `${n} more ${n === 1 ? "point" : "points"}`;
+  if (top <= 0) return total > 0 ? "The first score for your group to beat." : "No points yet. Today's Daily Quiz gets your group started.";
+  if (total > top) return "🎉 Your best week yet!";
+  if (last > 0 && total <= last) return `${more(last - total + 1)} to beat last week${last === top ? ", your best so far" : ""}.`;
+  const toBest = `${more(top - total + 1)} for a new best week.`;
+  return last > 0 ? `You've beaten last week! ${toBest}` : toBest;
+}
+
+/** When the best week was: "Dec 7 – 13". */
+export const bestLabel = (weekStart: string): string => weekLabel(weekStart, weekEndOf(weekStart));
+
 /** "Jeremy Cannon" → "Jeremy C." — the name offered at the join, to be changed. */
 export function suggestedName(full: string | null | undefined): string {
   const bits = String(full ?? "").trim().split(/\s+/).filter(Boolean);
@@ -109,7 +151,7 @@ export function suggestedName(full: string | null | undefined): string {
 export async function shareLeagueInvite(groupName: string, url: string, kind?: LeagueKind): Promise<{ copied: boolean }> {
   // Every group is a quiz group (owner, 2026-12-13).
   void kind;
-  const text = `Join ${groupName} on Phoebe: a Daily Quiz each day, Monday to Saturday, and a leaderboard to see how we're all doing.`;
+  const text = `Join ${groupName} on Phoebe: a Daily Quiz each day, Monday to Saturday, and a group score for us to beat together each week.`;
   const detail = { title: groupName, text, url };
   if (isNativeShell()) {
     window.dispatchEvent(new CustomEvent("phoebe:share", { detail }));

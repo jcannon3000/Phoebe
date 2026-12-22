@@ -322,31 +322,111 @@ export function ordinal(n: number): string {
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 }
 
+// ── The group's points, together ─────────────────────────────────────────────
+
+/**
+ * ONE SCORE FOR THE WHOLE GROUP (owner, 2026-12-20: "instead of having people
+ * compete with each other, let's have them work together to see how much points
+ * they get per week … how many points everyone together gets, and they try to
+ * get a high score. They'll see what their all-time high score is for a week,
+ * and also what they got last week to beat that" · 2026-12-22: "Let's actually
+ * have it both ways. So the first is that it shows how many points your group
+ * has scored together. And then … a leaderboard of who has the most points").
+ *
+ * So every board carries this above its rows: this week's total, last week's,
+ * and the best finished week there has been.
+ *
+ * A finished week is read from its SEALED result (league_weeks), not added up
+ * again: someone who has since left still scored for the group that week, and
+ * the score to beat must not move because of it. Last week is worked out live
+ * only in the hours before Monday morning's seal.
+ */
+export type GroupScore = {
+  /** Everyone's points this week, so far. */
+  total: number;
+  /** Last week's total; null when the group wasn't there yet. */
+  lastWeek: number | null;
+  /** The best finished week before this one; null until a week has scored. */
+  best: { points: number; weekStart: string } | null;
+};
+
+export type WeekTotal = { weekStart: string; total: number };
+
+export const totalOf = (rows: Array<{ points: number }>): number => rows.reduce((n, r) => n + r.points, 0);
+
+/** The best of some finished weeks, the first to reach it when two tie. */
+export function bestOf(weeks: WeekTotal[]): GroupScore["best"] {
+  let best: GroupScore["best"] = null;
+  for (const w of [...weeks].sort((a, b) => a.weekStart.localeCompare(b.weekStart))) {
+    if (w.total > (best?.points ?? 0)) best = { points: w.total, weekStart: w.weekStart };
+  }
+  return best;
+}
+
+/** Every sealed week before a given Monday, with the group's total for it. */
+async function sealedTotals(leagueId: number, beforeStart: string): Promise<WeekTotal[]> {
+  const r = await pool.query(
+    `SELECT week_start,
+            (SELECT COALESCE(SUM((x->>'points')::int), 0) FROM jsonb_array_elements(result->'rows') x)::int AS total
+       FROM league_weeks WHERE league_id = $1 AND week_start < $2`,
+    [leagueId, beforeStart],
+  );
+  return (r.rows as Array<{ week_start: string; total: number }>).map((w) => ({ weekStart: w.week_start, total: Number(w.total) }));
+}
+
+export async function groupScoreFor(leagueId: number, week: GroupWeek, standings: Array<{ points: number }>): Promise<GroupScore> {
+  const last = weekOfDay(addDays(week.start, -1));
+  const finished = await sealedTotals(leagueId, week.start);
+  if (!finished.some((w) => w.weekStart === last.start)) {
+    const r = await pool.query(`SELECT to_char(created_at AT TIME ZONE $2, 'YYYY-MM-DD') AS day FROM leagues WHERE id = $1`, [leagueId, LEAGUE_TZ]);
+    const made = (r.rows[0] as { day: string } | undefined)?.day;
+    if (made && made <= last.end) finished.push({ weekStart: last.start, total: totalOf((await computeWeekResult(leagueId, last)).rows) });
+  }
+  return {
+    total: totalOf(standings),
+    lastWeek: finished.find((w) => w.weekStart === last.start)?.total ?? null,
+    best: bestOf(finished),
+  };
+}
+
 function joinNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? "";
   if (names.length === 2) return `${names[0]} and ${names[1]}`;
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** What each person is told on Monday morning. */
-export function weekPushBody(result: WeekResult, person: number): string {
+/**
+ * What each person is told on Monday morning: the group's points together and
+ * how that compares, then who had the most (owner, 2026-12-22: "both ways").
+ * `before` is the group's finished weeks before the one being told.
+ */
+export function weekPushBody(result: WeekResult, person: number, before: WeekTotal[] = [], weekStart?: string): string {
   const pts = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
+  const total = totalOf(result.rows);
+  const best = bestOf(before)?.points ?? 0;
+  const prior = weekStart ? (before.find((w) => w.weekStart === addDays(weekStart, -7))?.total ?? 0) : 0;
+  const together =
+    best <= 0 ? `Together you scored ${pts(total)} last week. That's the score to beat.`
+    : total > best ? `Together you scored ${pts(total)} last week, your best week yet!`
+    : total === best ? `Together you scored ${pts(total)} last week, as many as your best week.`
+    : prior > 0 && total > prior ? `Together you scored ${pts(total)} last week, up from ${prior}. Your best is ${best}.`
+    : `Together you scored ${pts(total)} last week. Your best is ${best}.`;
+
   const winners = result.winners;
-  const iWon = winners.some((w) => w.person === person);
   const mine = result.rows.find((r) => r.person === person);
-  if (iWon) {
-    if (winners.length === 1) return `You won last week with ${pts(result.top)}.`;
+  if (winners.some((w) => w.person === person)) {
+    if (winners.length === 1) return `${together} You had the most, with ${result.top}.`;
     const others = winners.filter((w) => w.person !== person).map((w) => w.name);
-    return `You and ${joinNames(others)} tied for first last week with ${pts(result.top)} each.`;
+    return `${together} You and ${joinNames(others)} tied for the most, with ${result.top} each.`;
   }
   const lead = winners.length === 1
-    ? `${winners[0]!.name} won last week with ${pts(result.top)}.`
-    : `${joinNames(winners.map((w) => w.name))} tied for first last week with ${pts(result.top)} each.`;
-  return mine && mine.points > 0 ? `${lead} You finished ${ordinal(mine.rank)} with ${pts(mine.points)}.` : lead;
+    ? `${winners[0]!.name} had the most, with ${result.top}.`
+    : `${joinNames(winners.map((w) => w.name))} tied for the most, with ${result.top} each.`;
+  return mine && mine.points > 0 ? `${together} ${lead} You were ${ordinal(mine.rank)}, with ${mine.points}.` : `${together} ${lead}`;
 }
 
 /**
- * SEAL LAST WEEK AND TELL EACH GROUP WHO WON. Run on the scheduler's
+ * SEAL LAST WEEK AND TELL EACH GROUP HOW IT DID. Run on the scheduler's
  * 15-minute tick.
  *
  * From Monday 8:00 Eastern: for each group with no sealed result for the week
@@ -382,11 +462,12 @@ export async function runLeagueWeeklySender(now: Date = new Date()): Promise<voi
         );
         if (!claim.rowCount) continue;
         if (!announce || result.rows.length < 2 || !result.winners.length) continue;
+        const before = await sealedTotals(lg.id, last.start);
         for (const row of result.rows) {
           try {
             await sendPushToUser(row.person, {
               title: lg.name,
-              body: weekPushBody(result, row.person),
+              body: weekPushBody(result, row.person, before, last.start),
               path: `/groups/${lg.id}`,
               threadId: `league-${lg.id}`,
             });

@@ -6,20 +6,22 @@ import { useToast } from "@/hooks/use-toast";
 import { ApiError, apiRequest } from "@/lib/queryClient";
 import {
   copyLink, joinNames, leagueErrorMessage, leagueInviteUrl, leagueKey, leaguesKey, ordinal, pointsLabel, shareLeagueInvite,
-  weekEndOf, weekLabel, type LeagueDetail, type PastWeek, type Standing,
+  scoreOf, weekEndOf, weekLabel, type LeagueDetail, type PastWeek, type Standing,
 } from "@/lib/leagues";
+import { GroupScoreBlock } from "@/components/GroupScore";
 import {
   BackToGroups, CardLayers, FAINT, GroupPage, SAGE, WARM, card, dangerButton, eyebrow, inputStyle, primaryButton, quietButton,
 } from "@/components/GroupBits";
 
 /**
- * /groups/:id — one group's board: the week's standings, Duolingo-style, then
- * the winners of the weeks before. A group's admin also gets the private link
+ * /groups/:id — one group: its points together and what there is to beat, then
+ * the week's standings, Duolingo-style (owner, 2026-12-22: "have it both
+ * ways"), then the weeks before. A group's admin also gets the private link
  * and the people list, with a way to remove someone.
  *
  * Scored on the Daily Quizzes' points — every group is a quiz group (owner,
  * 2026-12-13: "leaderboards are only for quizes"; api-server lib/leagues). The week runs Monday to Sunday, Eastern
- * Time, and Monday morning the winner is announced.
+ * Time, and Monday morning everyone is told how the group did and who had the most.
  */
 
 const MEDALS: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
@@ -53,15 +55,21 @@ function Row({ s, onRemove }: { s: Standing; onRemove?: () => void }) {
   );
 }
 
-function PastRow({ w }: { w: PastWeek }) {
+function PastRow({ w, best }: { w: PastWeek; best: boolean }) {
   const who = w.winners.length ? joinNames(w.winners) : null;
   const when = weekLabel(w.weekStart, weekEndOf(w.weekStart));
   return (
     <li style={{ display: "flex", gap: 12, alignItems: "baseline", padding: "12px 14px", borderTop: "1px solid rgba(46,107,64,0.22)" }}>
       <span style={{ flex: "0 0 auto", width: 96, fontSize: 13, color: FAINT, lineHeight: "20px" }}>{when}</span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 15, lineHeight: "22px" }}>
-        {who ? <>🏆 <strong>{who}</strong> · {pointsLabel(w.top)}</> : <span style={{ color: FAINT }}>No points that week</span>}
-        {w.myRank != null && <span style={{ display: "block", fontSize: 12, color: FAINT, lineHeight: "18px" }}>You were {ordinal(w.myRank)}</span>}
+        {!who ? <span style={{ color: FAINT }}>No points that week</span> : (
+          <>
+            {w.total != null && <span style={{ display: "block" }}><strong>{pointsLabel(w.total)}</strong> together{best ? " · 🏆 best week" : ""}</span>}
+            <span style={{ display: "block", fontSize: 13, color: FAINT, lineHeight: "20px", overflowWrap: "anywhere" }}>
+              {who} had the most, with {w.top}{w.myRank != null && w.myRank > 1 ? ` · you were ${ordinal(w.myRank)}` : ""}
+            </span>
+          </>
+        )}
       </span>
     </li>
   );
@@ -151,6 +159,7 @@ export default function LeagueDetailPage() {
   if (q.isError || !data) return <GroupPage><BackToGroups /><div style={{ ...card, padding: 18, fontSize: 15 }}><CardLayers />Couldn't load this group. Try again in a moment.</div></GroupPage>;
 
   const { league, week, standings, history } = data;
+  const score = scoreOf(data.score, standings);
   const link = league.inviteToken ? leagueInviteUrl(league.inviteToken) : null;
   const anyPoints = standings.some((s) => s.points > 0);
   const lastWinners = history[0] && history[0].winners.length ? history[0] : null;
@@ -171,21 +180,19 @@ export default function LeagueDetailPage() {
         {league.memberCount} {league.memberCount === 1 ? "person" : "people"} · scored on the Daily Quizzes
       </p>
 
-      {lastWinners && (
-        <div style={{ ...card, padding: "14px 16px", marginBottom: 16, background: "rgba(46,107,64,0.22)" }}><CardLayers />
-          <p style={eyebrow}>Last week's winner{lastWinners.winners.length > 1 ? "s" : ""}</p>
-          <p style={{ fontSize: 18, fontWeight: 700, margin: "6px 0 0", lineHeight: "26px", overflowWrap: "anywhere" }}>🏆 {joinNames(lastWinners.winners)}</p>
-          <p style={{ fontSize: 13, color: FAINT, margin: "2px 0 0", lineHeight: "20px" }}>
-            {pointsLabel(lastWinners.top)}{lastWinners.myRank != null && lastWinners.myRank > 1 ? ` · you were ${ordinal(lastWinners.myRank)}` : ""}
-          </p>
-        </div>
-      )}
-
-      <section aria-labelledby="this-week" style={{ marginBottom: 24 }}>
+      {/* THE GROUP'S POINTS FIRST (owner, 2026-12-22), then who has the most. */}
+      <section aria-labelledby="together" style={{ marginBottom: 24 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "0 2px 8px" }}>
-          <h2 id="this-week" style={{ ...eyebrow }}>This week</h2>
+          <h2 id="together" style={{ ...eyebrow }}>This week, together</h2>
           <span style={{ fontSize: 13, color: FAINT }}>{weekLabel(week.start, week.end)}</span>
         </div>
+        <div style={{ ...card, padding: "16px 16px" }}><CardLayers />
+          <GroupScoreBlock score={score} large />
+        </div>
+      </section>
+
+      <section aria-labelledby="this-week" style={{ marginBottom: 24 }}>
+        <h2 id="this-week" style={{ ...eyebrow, margin: "0 2px 8px" }}>Leaderboard · most points</h2>
         <div style={card}><CardLayers />
         <ol style={{ listStyle: "none", margin: 0, padding: 0, overflow: "hidden", borderRadius: 15 }}>
           {standings.map((s, i) => (
@@ -194,9 +201,19 @@ export default function LeagueDetailPage() {
         </ol>
         </div>
         <p style={{ fontSize: 13, color: FAINT, margin: "10px 2px 0", lineHeight: 1.5 }}>
-          {anyPoints ? "The week ends Sunday night." : "Nobody has a point yet. Do today's Daily Quiz and you're first."} The winner is announced Monday morning.
+          {anyPoints ? "The week ends Sunday night." : "Nobody has a point yet. Do today's Daily Quiz and you're first."} Monday morning you'll hear how the group did and who had the most.
         </p>
       </section>
+
+      {lastWinners && (
+        <div style={{ ...card, padding: "14px 16px", marginBottom: 24, background: "rgba(46,107,64,0.22)" }}><CardLayers />
+          <p style={eyebrow}>Most points last week</p>
+          <p style={{ fontSize: 18, fontWeight: 700, margin: "6px 0 0", lineHeight: "26px", overflowWrap: "anywhere" }}>🏆 {joinNames(lastWinners.winners)}</p>
+          <p style={{ fontSize: 13, color: FAINT, margin: "2px 0 0", lineHeight: "20px" }}>
+            {pointsLabel(lastWinners.top)}{lastWinners.myRank != null && lastWinners.myRank > 1 ? ` · you were ${ordinal(lastWinners.myRank)}` : ""}
+          </p>
+        </div>
+      )}
 
       {league.canManage && link && (
         <section aria-labelledby="invite" style={{ ...card, padding: 16, marginBottom: 24 }}><CardLayers />
@@ -227,7 +244,7 @@ export default function LeagueDetailPage() {
           <h2 id="past" style={{ ...eyebrow, margin: "0 2px 8px" }}>Past weeks</h2>
           <div style={card}><CardLayers />
           <ul style={{ listStyle: "none", margin: 0, padding: 0, overflow: "hidden", borderRadius: 15 }}>
-            {history.map((w) => <PastRow key={w.weekStart} w={w} />)}
+            {history.map((w) => <PastRow key={w.weekStart} w={w} best={score.best?.weekStart === w.weekStart} />)}
           </ul>
           </div>
         </section>

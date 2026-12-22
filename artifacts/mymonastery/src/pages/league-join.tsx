@@ -150,7 +150,7 @@ export default function LeagueJoinPage() {
                 {[
                   ["📖", "Monday to Saturday, a Daily Quiz: a short reading (this Sunday's scripture, or a saint on their feast day), then four questions. It goes on your home screen."],
                   ["⭐", "Daily Quiz: 4 points for each answer right the first time, 2 on a second try. 4 more for a perfect quiz, and 1 more a day once you're on a five-day streak."],
-                  ["🏆", "Everyone's week shows on the leaderboard. On Monday the board starts over and the winner is announced."],
+                  ["🏆", "Everyone's points add up to one group score. Each week, try to beat last week's and your best week ever. A leaderboard shows who has the most, and it starts over on Monday."],
                 ].map(([e, t]) => (
                   <div key={e} style={{ display: "flex", gap: 10, margin: "0 0 10px" }}>
                     <span aria-hidden style={{ fontSize: 18, lineHeight: "24px" }}>{e}</span>
@@ -202,7 +202,7 @@ export default function LeagueJoinPage() {
               </div>
             ) : (
               <p style={{ fontSize: 15, color: SAGE, margin: "0 0 18px", lineHeight: 1.55 }}>
-                {info.data.memberCount} {info.data.memberCount === 1 ? "person" : "people"} keeping score together on the Daily Quizzes. Each quiz earns points, and each week has a winner.
+                {info.data.memberCount} {info.data.memberCount === 1 ? "person" : "people"} keeping score together on the Daily Quizzes. Everyone's points add up to one group score to beat each week.
               </p>
             )}
 

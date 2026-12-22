@@ -6,6 +6,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
 import { toast } from "@/hooks/use-toast";
+import { GroupScoreBlock } from "@/components/GroupScore";
+import { scoreOf } from "@/lib/leagues";
 import {
   REVIEW_KEY, REVIEW_TITLE, reviewQuestions,
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isQuizLocked, studyHaptic,
@@ -134,7 +136,8 @@ export default function StudyWeekPage() {
                     {stepDateLabel(sundayDate, before).slice(0, 3)}
                   </span>
                   <span style={{ fontSize: 18, lineHeight: "22px" }}>{isDone ? "✓" : info?.emoji ?? "·"}</span>
-                  <span style={{ fontSize: 11, lineHeight: "14px", color: d ? WARM : SAGE, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {/* A longer name ("Christmas") is set smaller to fit its day whole. */}
+                  <span style={{ fontSize: Math.min(11, Math.max(8.5, 90 / Math.max(1, short.length))), lineHeight: "14px", color: d ? WARM : SAGE, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {short}
                   </span>
                 </button>
@@ -166,7 +169,7 @@ export default function StudyWeekPage() {
               const detail = waiting
                 ? "This Sunday's reflection isn't published yet"
                 : d.kind === "saint"
-                  ? "Their life, then four questions"
+                  ? (d.saint?.feast ? "A reading, then four questions" : "Their life, then four questions")
                   : d.kind === "quiz"
                     ? (nq ? `${nq} questions` : "Not ready yet")
                     : `${study?.wordRef ? `${study.wordRef}, then a reflection` : "The scripture, then a reflection"}${d.kind === "both" ? ", then four questions" : ""}`;
@@ -241,11 +244,11 @@ export default function StudyWeekPage() {
               Monday to Saturday, one short read and four questions to help you learn it.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
-              On <strong>feast days</strong> (up to three a week) you read the life of a saint the Church remembers, answer four questions, then pray their collect.{" "}
+              On <strong>feast days</strong> (three a week) you read about a saint, or a feast like Christmas, answer four questions, then pray the collect.{" "}
               On the <strong>lectionary days</strong> you read this Sunday's scripture, then a reflection on it from The Episcopal Church, one part a day (Big Picture, Deeper Meaning, Invitation). Four questions follow, one of them on the scripture itself, and then a few questions to sit with in prayer.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
-              <strong>Points:</strong> 2 for each answer right the first time, 1 for one you get on a second try. Whoever in your group has the most by Saturday night is at the top.
+              <strong>Points:</strong> 4 for each answer right the first time, 2 for one you get on a second try, and 4 more for a perfect quiz. In a group, everyone's points add up to one score: try to beat last week's, and your best week ever. The leaderboard under it shows who has the most.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
               Fell behind? Past days stay open to catch up. A quiz opens on its own day.
@@ -348,6 +351,11 @@ function Leaderboard({ sundayDate }: { sundayDate: string }) {
   );
 }
 
+/**
+ * ONE GROUP'S CARD: its score together, then who has the most points (owner,
+ * 2026-12-22: "the first is that it shows how many points your group has
+ * scored together. And then … a leaderboard of who has the most points").
+ */
 export function Board({ g }: { g: GroupBoard }) {
   const medal = (rank: number, points: number) => (points > 0 && rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : String(rank));
   // THE BOARD OPENS ITS GROUP (owner, 2026-12-12: "When I click on the group
@@ -366,9 +374,8 @@ export function Board({ g }: { g: GroupBoard }) {
         <span style={{ flex: 1, minWidth: 0 }}>{g.emoji ? `${g.emoji} ` : ""}{g.name}</span>
         <span aria-hidden style={{ color: SAGE, fontSize: 18, fontWeight: 600 }}>›</span>
       </p>
-      {g.rows.length <= 1 && (g.rows[0]?.points ?? 0) === 0 && (
-        <p style={{ fontSize: 13, color: SAGE, margin: "0 0 6px" }}>No one has scored yet this week.</p>
-      )}
+      <GroupScoreBlock score={scoreOf(g.score, g.rows)} />
+      <p style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "16px 0 6px" }}>Most points</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         {g.rows.map((r, n) => (
           <div key={n} style={{

@@ -6,7 +6,7 @@
  *   POST   /api/leagues/join               { token, name } — join by the private link
  *   GET    /api/leagues                    my groups (+ whether I can start one)
  *   POST   /api/leagues                    { name, myName? } — START ONE: super admins only
- *   GET    /api/leagues/:id                the board for this week, past winners, members
+ *   GET    /api/leagues/:id                the group's score and board for this week, past weeks, members
  *   PATCH  /api/leagues/:id                { name }            — group admin
  *   DELETE /api/leagues/:id                                    — group admin
  *   POST   /api/leagues/:id/rotate-invite                      — group admin
@@ -27,7 +27,7 @@ import { isSuperAdminUser } from "../lib/superAdmin";
 import {
   INVITE_TOKEN_RE, MAX_LEAGUE_MEMBERS, cleanName, ensureLeagueTables, idsOfPerson, leagueMembers,
   membershipOf, newInviteToken, personOf, standingsFor, type Member, type WeekResult,
-  asLeagueKind, leagueKind, addDailyQuizToRoutine,
+  asLeagueKind, leagueKind, addDailyQuizToRoutine, groupScoreFor, totalOf,
 } from "../lib/leagues";
 import { currentWeek } from "../lib/leagueWeek";
 
@@ -241,6 +241,9 @@ router.get("/leagues/:id", async (req: Request, res: Response): Promise<void> =>
         full: standings.length >= MAX_LEAGUE_MEMBERS,
       },
       week,
+      // Everyone's points together, last week's and the best week (owner,
+      // 2026-12-22): shown above the board. lib/leagues groupScoreFor.
+      score: await groupScoreFor(a.league.id, week, standings),
       standings: standings.map((s) => ({
         rank: s.rank,
         name: s.name,
@@ -252,6 +255,7 @@ router.get("/leagues/:id", async (req: Request, res: Response): Promise<void> =>
       })),
       history: (history.rows as Array<{ week_start: string; result: WeekResult }>).map((h) => ({
         weekStart: h.week_start,
+        total: totalOf(h.result.rows),
         top: h.result.top,
         winners: h.result.winners.map((w) => w.name),
         myRank: myPerson === null ? null : (h.result.rows.find((r) => r.person === myPerson)?.rank ?? null),

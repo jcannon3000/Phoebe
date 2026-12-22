@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { StudyPartKey } from "@/lib/bibleStudy";
+import type { GroupScore } from "@/lib/leagues";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 
 /**
@@ -42,7 +43,18 @@ export type StudyQuiz = {
   createdAt: string;
 };
 
-export type WeekSaint = { before: number; md: string; name: string; url: string };
+export type WeekSaint = {
+  before: number;
+  md: string;
+  name: string;
+  url: string;
+  /** A feast of the church year (Christmas, the Epiphany), not one person's life. */
+  feast?: true;
+  /** From the week before, on a day that would have had no quiz: not their feast today. */
+  borrowed?: true;
+};
+/** "Feast of Christmas", or "The life of Priscilla" on a day that isn't their feast. */
+export const saintDayTitle = (s: WeekSaint): string => (s.borrowed ? (s.feast ? s.name.replace(/^the /, "The ") : `The life of ${s.name}`) : `Feast of ${s.name}`);
 
 /** One day of the week's plan. `before` = days before the Sunday: Monday 6, Saturday 1. */
 export type PlanDay = {
@@ -86,7 +98,7 @@ export function legacyPlan(sundayDate: string): StudyPlan {
 export function dayInfo(sundayDate: string, d: PlanDay): { day: string; title: string; emoji: string; href: string; hasQuiz: boolean } {
   const day = WEEKDAY[d.before] ?? "";
   if (d.kind === "saint" && d.saint) {
-    return { day, title: `Feast of ${d.saint.name}`, emoji: "🕊️", href: `/study-read?date=${sundayDate}&saint=${d.saint.md}`, hasQuiz: true };
+    return { day, title: saintDayTitle(d.saint), emoji: "🕊️", href: `/study-read?date=${sundayDate}&saint=${d.saint.md}`, hasQuiz: true };
   }
   const part = d.part ?? "big";
   if (d.kind === "quiz") {
@@ -175,7 +187,8 @@ export function useStudyWeek(sundayDate: string | null) {
 }
 
 export type BoardRow = { name: string; avatarUrl: string | null; points: number; rank: number; isMe: boolean };
-export type GroupBoard = { slug: string; name: string; emoji: string | null; rows: BoardRow[] };
+/** `score`: everyone's points together, above the rows (owner, 2026-12-22); missing from an answer saved before it. */
+export type GroupBoard = { slug: string; name: string; emoji: string | null; score?: GroupScore; rows: BoardRow[] };
 
 /**
  * THE GROUP LEADERBOARD (owner, 2026-12-10): my points this week and a board

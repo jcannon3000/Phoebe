@@ -9,7 +9,7 @@ import {
   REVIEW_DAY, REVIEW_TITLE, reviewQuestions, useStudyLeaderboard, streakDays,
   markStudyStepDone, PART_TITLE, CARD_NAME, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
   recordQuizDay, quizStreak,
-  type QuizQuestion,
+  type QuizQuestion, saintDayTitle,
 } from "@/lib/studyWeek";
 import { PhoebeSays } from "@/components/PhoebeSays";
 import { useCollectSections } from "@/lib/prayerLibrary";
@@ -139,7 +139,7 @@ export default function StudyQuizPage() {
   const step = courseLesson || gospel ? null : review ? (week.plan ? REVIEW_DAY : null) : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
-  const quizName = gospel ? GOSPEL_NAME : presence ? presence.name : wol ? wol.name : found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
+  const quizName = gospel ? GOSPEL_NAME : presence ? presence.name : wol ? wol.name : found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? (step.saint ? saintDayTitle(step.saint) : "Feast of the day") : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins too (2026-12-12).
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
@@ -235,7 +235,7 @@ export default function StudyQuizPage() {
           title: `The collect for ${step.saint.name}`,
           body: "The Church's own prayer for this day. Pray it slowly, aloud if you can.",
           cta: "Pray the collect",
-          open: () => openOfficeReading(`${step.saint!.url}#phoebe-collect=1`, { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: "Their collect" }),
+          open: () => openOfficeReading(`${step.saint!.url}#phoebe-collect=1`, { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: step.saint!.feast ? "The collect" : "Their collect" }),
         }
       : study && studyPart
         ? {
@@ -540,7 +540,7 @@ export default function StudyQuizPage() {
                 // Every one got in the end, some on the second try: no "worth
                 // another listen" (owner, 2026-12-16).
                 : marks.length > 0 && marks.every((m) => m > 0) ? "You got every one in the end."
-                : gospel ? "Worth another read of the Gospel." : wol ? "Worth another listen." : presence ? "Worth another read." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
+                : gospel ? "Worth another read of the Gospel." : wol ? "Worth another listen." : presence ? "Worth another read." : step?.saint?.feast ? "Worth another read." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
             </p>
           </>
         )}
