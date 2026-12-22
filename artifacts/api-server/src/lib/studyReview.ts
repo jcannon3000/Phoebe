@@ -26,7 +26,7 @@ import { bibleStudyFor, bibleStudyTextsFor } from "./bibleStudy";
 import { lookupLessonVerses } from "./scriptureService";
 import { logger } from "./logger";
 import { cleanQuestion, usesShould, runsOf, borrowedRun, questionText, settleQuestions, repeatsItself, STUDY_QUIZ_MODEL, type QuizQuestion } from "./studyQuiz";
-import { planFor, weekCandidates } from "./studyWeekPlan";
+import { planFor, planLives } from "./studyWeekPlan";
 
 export const REVIEW_LENGTH = 6;
 const MODEL = STUDY_QUIZ_MODEL;
@@ -88,9 +88,7 @@ async function writeReviewQuiz(sundayDate: string): Promise<boolean> {
   const verses = wordRef ? lookupLessonVerses(wordRef) : null;
   const passage = verses && verses.length ? verses.map((v) => v.text).join(" ") : "";
   const { plan } = await planFor(sundayDate);
-  const planMds = new Set(plan.days.flatMap((d) => (d.kind === "saint" && d.saint ? [d.saint.md] : [])));
-  const { saints: cands } = await weekCandidates(sundayDate);
-  const saints = cands.filter((c) => planMds.has(c.md));
+  const saints = await planLives(plan);
   const studyText = (["big", "deeper", "invitation"] as const).map((k) => study.texts[k] ?? "").join(" ");
   const source = runsOf(studyText + " " + saints.map((s) => s.life).join(" "));
   const user = (passage ? `### Sunday's passage — ${wordRef}\n${passage}\n\n` : "")
