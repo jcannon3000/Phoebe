@@ -194,8 +194,8 @@ export default function StudyWeekPage() {
                     {stepDateLabel(sundayDate, before).slice(0, 3)}
                   </span>
                   <span style={{ fontSize: 18, lineHeight: "22px" }}>{isDone ? "✓" : review ? "🏁" : info?.emoji ?? "·"}</span>
-                  {/* A longer name ("Christmas") is set smaller to fit its day whole. */}
-                  <span style={{ fontSize: Math.min(11, Math.max(8, 72 / Math.max(1, short.length))), lineHeight: "14px", color: d || review ? WARM : SAGE, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {/* A longer name ("Christmas") is set smaller on a phone, to fit its day whole. */}
+                  <span style={{ fontSize: `clamp(${Math.min(11, Math.max(8, 72 / Math.max(1, short.length))).toFixed(1)}px, 1.5vw, 11px)`, lineHeight: "14px", color: d || review ? WARM : SAGE, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {short}
                   </span>
                 </button>
