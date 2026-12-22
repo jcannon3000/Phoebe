@@ -1,6 +1,6 @@
 import { useLocation } from "wouter";
 import { useQueries } from "@tanstack/react-query";
-import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
+import { MenuHub, MenuRow, type MenuHubGroup } from "@/components/MenuHub";
 import { apiRequest } from "@/lib/queryClient";
 import { useOnline } from "@/lib/offline";
 import { useShowCourses, courseCompletion } from "@/lib/cacCourses";
@@ -12,10 +12,11 @@ import { useShowCourses, courseCompletion } from "@/lib/cacCourses";
 // Sunday. And then also do the National Cathedral podcast on there as well. As
 // well as show the Way of Love … instead of on courses."
 //
-// So: Sermons, one section, the church's name on the row and what was preached
-// under it (the "Last Sunday" cards that were on /this-sunday until that
-// morning); then the shows, a row each. It was the Sermons page for a few
-// hours the same day, and /menu/sermons still opens it.
+// So: Sermons, one section, each church's name typed once with its last three
+// under it (owner, later that day: "just have the last 3 sermons from each, and
+// then just have it Washington National Cathedral. Like just type the names";
+// it had been the name on every one of nine cards); then the shows, a row each.
+// It was the Sermons page for a few hours, and /menu/sermons still opens it.
 //
 // THREE FROM EACH, not three in all: the Brothers at SSJE preach most days, so
 // the three newest overall would often be theirs alone.
@@ -110,23 +111,14 @@ export default function MenuPodcastsPage() {
 
   // All three first, so a slow church never slips in above a row already read.
   const waiting = feeds.some((q) => q.isPending);
-  const sermons = CHURCHES.flatMap((c, i) =>
-    (feeds[i]!.data?.episodes ?? [])
-      .filter((e) => e.sermon !== false && !!e.audioUrl)
-      .slice(0, PER_CHURCH)
-      .map((ep) => {
-        const { label, by } = sermonWords(ep);
-        return {
-          emoji: "🎙️",
-          label: c.name,
-          sub: [label, by, sermonDay(ep)].filter(Boolean).join(" · "),
-          muted: !online,
-          onClick: () => setLocation(`/podcasts/show/${c.slug}?ep=${encodeURIComponent(ep.id)}`),
-        };
-      }));
+  const churches = CHURCHES.map((c, i) => ({
+    ...c,
+    sermons: (feeds[i]!.data?.episodes ?? []).filter((e) => e.sermon !== false && !!e.audioUrl).slice(0, PER_CHURCH),
+  }));
+  const heardFrom = churches.filter((c) => c.sermons.length > 0);
   // Said plainly: a church left out because its feed didn't answer would read
   // as one that hasn't preached.
-  const missing = waiting ? [] : CHURCHES.filter((_, i) => !(feeds[i]!.data?.episodes ?? []).some((e) => e.sermon !== false && !!e.audioUrl)).map((c) => c.name);
+  const missing = waiting ? [] : churches.filter((c) => c.sermons.length === 0).map((c) => c.name);
   const note = waiting ? "Finding the latest sermons…" : missing.length ? `We couldn't reach ${missing.join(" or ")} just now.` : null;
 
   // Bishop Curry's Way of Love opens its seasons, which carry their own
@@ -139,8 +131,32 @@ export default function MenuPodcastsPage() {
   const groups: MenuHubGroup[] = [
     {
       header: "Sermons",
-      items: waiting ? [] : sermons,
-      content: note ? <p style={{ fontSize: 14, lineHeight: "20px", color: "#8FAF96", margin: !waiting && sermons.length ? "12px 0 0" : 0 }}>{note}</p> : undefined,
+      items: [],
+      content: (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          {!waiting && heardFrom.map((c) => (
+            <div key={c.slug}>
+              <h3 style={{ fontSize: 15, lineHeight: "20px", fontWeight: 600, color: "#C8D4C0", margin: "0 0 8px" }}>{c.name}</h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
+                {c.sermons.map((ep) => {
+                  const { label, by } = sermonWords(ep);
+                  return (
+                    <MenuRow
+                      key={ep.id}
+                      emoji="🎙️"
+                      label={label}
+                      sub={[by, sermonDay(ep)].filter(Boolean).join(" · ")}
+                      muted={!online}
+                      onClick={() => setLocation(`/podcasts/show/${c.slug}?ep=${encodeURIComponent(ep.id)}`)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {note && <p style={{ fontSize: 14, lineHeight: "20px", color: "#8FAF96", margin: 0 }}>{note}</p>}
+        </div>
+      ),
     },
     {
       header: "Podcasts",

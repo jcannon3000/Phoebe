@@ -335,7 +335,7 @@ export default function StudyQuizPage() {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
       if (gospel && weekSunday && doneKey) markStudyStepDone(weekSunday, doneKey);
-      if (lessonSlug) markLessonDone(lessonSlug);
+      if (lessonSlug) markLessonDone(lessonSlug, !!backTo);
       if (presenceSlug && presence) markPresenceDone(presenceSlug);
       // Its own card on the course page; listening is what completes the lesson.
       if (wolKey) recordWolQuiz(wolKey, right, graded);

@@ -68,11 +68,28 @@ function readDone(): string[] {
   }
 }
 
-export function markLessonDone(slug: string): void {
+/**
+ * WHEN THE COURSE WAS LAST WORKED ON, so Learn can lead with the course someone
+ * is doing (lib/currentCourse). 0 = never. Progress from before this was kept
+ * counts from the day the course opened, the earliest it can have been.
+ */
+const OPENED = Date.UTC(2026, 11, 12);
+export function saintsCourseAt(): number {
   try {
+    const at = JSON.parse(localStorage.getItem(KEY) || "{}")?.at;
+    if (typeof at === "number") return at;
+  } catch { /* below */ }
+  return readDone().length > 0 ? OPENED : 0;
+}
+
+/** `aside`: a feast day's own quiz, taken away from the path. It counts the
+ *  lesson, but isn't someone working through the course. */
+export function markLessonDone(slug: string, aside = false): void {
+  try {
+    const at = aside ? saintsCourseAt() : Date.now();
     const done = readDone();
     if (!done.includes(slug)) done.push(slug);
-    localStorage.setItem(KEY, JSON.stringify({ done }));
+    localStorage.setItem(KEY, JSON.stringify({ done, at }));
     window.dispatchEvent(new Event(EVENT));
   } catch { /* private mode */ }
 }

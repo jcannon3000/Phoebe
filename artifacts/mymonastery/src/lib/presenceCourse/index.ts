@@ -81,12 +81,22 @@ function readDone(): string[] {
   }
 }
 
+/** When it was last worked on, as lib/saintsCourse's saintsCourseAt. */
+const OPENED = Date.UTC(2026, 11, 19);
+export function presenceCourseAt(): number {
+  try {
+    const at = JSON.parse(localStorage.getItem(KEY) || "{}")?.at;
+    if (typeof at === "number") return at;
+  } catch { /* below */ }
+  return readDone().length > 0 ? OPENED : 0;
+}
+
 /** A lesson is done when its quiz is finished. */
 export function markPresenceDone(slug: string): void {
   try {
     const done = readDone();
     if (!done.includes(slug)) done.push(slug);
-    localStorage.setItem(KEY, JSON.stringify({ done }));
+    localStorage.setItem(KEY, JSON.stringify({ done, at: Date.now() }));
     window.dispatchEvent(new Event(EVENT));
   } catch { /* private mode */ }
 }
