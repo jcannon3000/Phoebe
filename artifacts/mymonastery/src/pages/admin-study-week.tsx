@@ -22,13 +22,13 @@ const SAGE = "#8FAF96";
 const FONT = "'Space Grotesk', sans-serif";
 
 /**
- * THE STUDY WEEK — a card for each day, Monday to Saturday (owner,
+ * THE STUDY WEEK — each day, Monday to Sunday (owner,
  * 2026-12-10: "a card for each day of this week").
  *
  * Built admin-only in the admin portal, then opened to everyone the same day
  * ("let typical users see the full week, they just cant do the quizes
  * ahead"). It answers at /study-week, and at /admin/study-week for the admin
- * portal's link. "Daily Quizzes" on both menus, beside Learn, since 2026-12-22,
+ * portal's link. "Daily Quizzes" on both menus, under Reflections, since 2026-12-22,
  * when the quizzes and the courses became a page each. Readings open on any day; a day gone by can be made up ("if
  * someone is behind in the week they can make up past ones"); a quiz ahead of
  * its day is locked, admins included. See lib/studyWeek.
@@ -47,7 +47,8 @@ export default function StudyWeekPage() {
   const done = useStudyStepsDone(sundayDate);
   const today = todaysPlanDay(plan)?.key ?? null;
   const haveStudy = hasStudy(study);
-  const doneCount = plan.days.filter((d) => done.has(d.key)).length;
+  // The six days and the Sunday Review.
+  const doneCount = plan.days.filter((d) => done.has(d.key)).length + (done.has(REVIEW_KEY) ? 1 : 0);
   const todayDay = plan.days.find((d) => d.key === today) ?? null;
   const isSunday = daysToSunday(sundayDate) === 0;
 
@@ -83,6 +84,20 @@ export default function StudyWeekPage() {
 
   /** Today's quiz: the day's own, or on a Sunday the week's review. */
   const reviewCount = isSunday ? reviewQuestions(week).length : 0;
+  const openReview = () => {
+    if (!isSunday) {
+      studyHaptic("warning");
+      toast({ title: `The ${REVIEW_TITLE} opens Sunday`, description: "A few questions looking back over the whole week." });
+      return;
+    }
+    if (!reviewCount) {
+      studyHaptic("warning");
+      toast({ title: "Not ready yet", description: "This week's review is still being written." });
+      return;
+    }
+    studyHaptic("light");
+    setLocation(`/study-quiz?date=${sundayDate}&review=1`);
+  };
   const daily = (() => {
     if (todayDay) {
       const d = todayDay;
@@ -101,8 +116,7 @@ export default function StudyWeekPage() {
     if (reviewCount) {
       return {
         emoji: "🏁", title: REVIEW_TITLE, waiting: false, done: done.has(REVIEW_KEY), detail: null,
-        cta: "Take the review",
-        open: () => { studyHaptic("light"); setLocation(`/study-quiz?date=${sundayDate}&review=1`); },
+        cta: "Take the review", open: openReview,
       };
     }
     return null;
@@ -135,7 +149,7 @@ export default function StudyWeekPage() {
           <h1 style={{ fontSize: 30, fontWeight: 800, margin: "0 0 4px", letterSpacing: "-0.02em" }}>{FEATURE_NAME} 📖</h1>
           <p style={{ fontSize: 14, color: SAGE, margin: "0 0 16px", lineHeight: 1.5 }}>
             {haveStudy && study ? `This Sunday: ${study.title.replace(/^Bible Study:\s*/i, "")}` : "This Sunday's scripture and the week's saints, a day at a time."}
-            {doneCount > 0 ? ` · ${doneCount} of ${plan.days.length} done` : ""}
+            {doneCount > 0 ? ` · ${doneCount} of ${plan.days.length + 1} done` : ""}
           </p>
           {/* HOW IT WORKS, behind a link (owner, 2026-12-10: "take the how it
               works off being a card and have it be link and about button that
@@ -149,25 +163,28 @@ export default function StudyWeekPage() {
           </button>
 
           {/* THE SCHEDULE AT A GLANCE (owner, 2026-12-10: "then show the
-              schedule on the weekly"): Monday to Saturday, what each day is,
+              schedule on the weekly"): Monday to Sunday, what each day is,
               ticked once its quiz is done. A day with nothing set says Rest.
-              A tap opens that day, just as its card below does. */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6, margin: "0 0 18px" }}>
-            {[6, 5, 4, 3, 2, 1].map((before) => {
+              A tap opens that day. SUNDAY IS THE REVIEW (owner, 2026-12-22:
+              "There's no Sunday. You should be having that"); it had only
+              shown on the Sunday itself, as that day's card. */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, margin: "0 0 18px" }}>
+            {[6, 5, 4, 3, 2, 1, 0].map((before) => {
+              const review = before === 0;
               const d = plan.days.find((x) => x.before === before) ?? null;
               const info = d ? dayInfo(sundayDate, d) : null;
               const isToday = !!d && d.key === today || (!d && before === daysToSunday(sundayDate));
-              const isDone = !!d && done.has(d.key);
-              const short = !d ? "Rest" : d.kind === "saint" ? (d.saint?.name ?? "").split(/\s+(of|and|&|de)\s+|,/)[0]!.split(" ").slice(-1)[0]! : PART_SHORT[d.part ?? "big"];
+              const isDone = review ? done.has(REVIEW_KEY) : !!d && done.has(d.key);
+              const short = review ? "Review" : !d ? "Rest" : d.kind === "saint" ? (d.saint?.name ?? "").split(/\s+(of|and|&|de)\s+|,/)[0]!.split(" ").slice(-1)[0]! : PART_SHORT[d.part ?? "big"];
               return (
                 <button
                   key={before}
                   type="button"
-                  disabled={!d}
-                  onClick={() => { if (d) openDay(d); }}
+                  disabled={!d && !review}
+                  onClick={() => { if (review) openReview(); else if (d) openDay(d); }}
                   style={{
-                    display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "8px 2px",
-                    borderRadius: 12, fontFamily: FONT, cursor: d ? "pointer" : "default", minWidth: 0,
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "8px 1px",
+                    borderRadius: 12, fontFamily: FONT, cursor: d || review ? "pointer" : "default", minWidth: 0,
                     background: isToday ? "rgba(46,107,64,0.32)" : "rgba(9,26,16,0.35)",
                     border: `1px solid ${isToday ? "rgba(143,175,150,0.7)" : "rgba(46,107,64,0.45)"}`,
                     color: WARM,
@@ -176,9 +193,9 @@ export default function StudyWeekPage() {
                   <span style={{ fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: SAGE, fontWeight: 700 }}>
                     {stepDateLabel(sundayDate, before).slice(0, 3)}
                   </span>
-                  <span style={{ fontSize: 18, lineHeight: "22px" }}>{isDone ? "✓" : info?.emoji ?? "·"}</span>
+                  <span style={{ fontSize: 18, lineHeight: "22px" }}>{isDone ? "✓" : review ? "🏁" : info?.emoji ?? "·"}</span>
                   {/* A longer name ("Christmas") is set smaller to fit its day whole. */}
-                  <span style={{ fontSize: Math.min(11, Math.max(8.5, 90 / Math.max(1, short.length))), lineHeight: "14px", color: d ? WARM : SAGE, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <span style={{ fontSize: Math.min(11, Math.max(8, 72 / Math.max(1, short.length))), lineHeight: "14px", color: d || review ? WARM : SAGE, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {short}
                   </span>
                 </button>
@@ -251,7 +268,7 @@ export default function StudyWeekPage() {
           >
             <p style={{ fontSize: 13, letterSpacing: "0.14em", textTransform: "uppercase", color: SAGE, fontWeight: 700, margin: "0 0 10px" }}>About {FEATURE_NAME}</p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
-              Monday to Saturday, one short read and four questions to help you learn it.
+              Monday to Saturday, one short read and four questions to help you learn it. Then on Sunday, the {REVIEW_TITLE} looks back over the whole week.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
               On <strong>feast days</strong> (three a week) you read about a saint, or a feast like Christmas, answer four questions, then pray the collect.{" "}

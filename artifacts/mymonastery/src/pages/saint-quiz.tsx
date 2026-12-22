@@ -38,7 +38,6 @@ import { Link, useLocation, useRoute, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeviceLocalGuest } from "@/lib/guestFlag";
 import { isAndroidDevice, isNativeShell } from "@/lib/isNativeShell";
-import { apiRequest } from "@/lib/queryClient";
 import { SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { Layout } from "@/components/layout";
 import { allCommemorations, type Commemoration } from "@/lib/commemorations";
@@ -50,6 +49,7 @@ import {
   ALL_QUESTIONS, QUIZ_SIG, answersPointingTo, loadStored, parseResultCode, resultCode, resultUrl, saintById, saveStored, scoreAnswers,
   scoreSoFar, shareText, type QuizResult, type Stored, RESULT_PATH, SITE,
 } from "@/lib/saintQuiz/engine";
+import { recordTake } from "@/lib/saintQuiz/record";
 import { CARD_H, CARD_W, drawSaintCard, TRAIT_GLYPH } from "@/lib/saintQuiz/card";
 
 const WARM = "#F0EDE6";
@@ -64,32 +64,6 @@ const N = QUESTIONS.length;
 const N_FURTHER = ALL_QUESTIONS.length;
 
 type View = "intro" | "quiz" | "checkpoint" | "calc" | "reveal" | "result";
-
-/**
- * EVERY FINISHED QUIZ IS RECORDED, anonymously, for the trends (owner, 2026-12-19:
- * "also record answers and results so we can see trends and improve") — the
- * answers, the result, and a random id for this device so a retake is not counted
- * as a new person. No account id. Read at /admin/saint-quiz (api routes/saint-quiz.ts).
- * Fire and forget: a take that can't be sent is not worth bothering anyone about.
- */
-const TAKER_KEY = "phoebe:saint-quiz:taker";
-function takerId(): string | null {
-  try {
-    let id = window.localStorage.getItem(TAKER_KEY);
-    if (!id) {
-      id = typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-      window.localStorage.setItem(TAKER_KEY, id);
-    }
-    return id;
-  } catch { return null; }
-}
-function recordTake(answers: number[], code: string, fromFriend: boolean): void {
-  const platform = isNativeShell() ? (isAndroidDevice() ? "android" : "ios") : "web";
-  void apiRequest("POST", "/api/saint-quiz/takes", { answers, code, sig: QUIZ_SIG, taker: takerId(), platform, fromFriend })
-    .catch(() => { /* not recorded; the quiz is unaffected */ });
-}
 
 /** The one break, halfway: after question 13 of 26. Scoring is instant, so it is ready the moment they answer. */
 const isCheckpoint = (answered: number) => answered === Math.floor(N / 2);
@@ -1087,7 +1061,7 @@ export default function SaintQuizPage() {
     const r = scoreAnswers(full);
     const stored: Stored = { code: resultCode(r), answers: full, at: Date.now(), sig: QUIZ_SIG };
     saveStored(stored);
-    recordTake(full, stored.code, !!friend);
+    recordTake(stored, !!friend);
     try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
     setOwn(stored);
     setDraft(null);

@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { StudyPartKey } from "@/lib/bibleStudy";
 import type { GroupScore } from "@/lib/leagues";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
+import { useAuth } from "@/hooks/useAuth";
 
 /**
  * THE STUDY WEEK (owner, 2026-12-10). Built admin-only, then opened to
@@ -23,7 +24,8 @@ import { nextSundayYmdNY } from "@/lib/sundayDate";
  * and quiz into one day … same with the saints"). "read" and "quiz" survive
  * only as the shapes an older server's plan may still send.
  * Readings live in pages/study-read, quizzes in pages/study-quiz. Which days
- * are done lives on this device only.
+ * are done lives on this device, joined by the ones the server has for the
+ * person signed in (useStudyStepsDone).
  */
 
 export type QuizQuestion =
@@ -219,7 +221,7 @@ export function studyHaptic(style: "light" | "medium" | "success" | "error" | "w
   try { window.dispatchEvent(new CustomEvent("phoebe:haptic", { detail: { style } })); } catch { /* old shell */ }
 }
 
-// ─── progress, on this device ────────────────────────────────────────────────
+// ─── progress ────────────────────────────────────────────────
 
 const KEY = "phoebe:study-week";
 const EVENT = "phoebe:study-week-changed";
@@ -233,11 +235,13 @@ function readAll(): Record<string, string[]> {
   }
 }
 
-export function markStudyStepDone(sundayDate: string, stepKey: string): void {
+export function markStudyStepDone(sundayDate: string, ...stepKeys: string[]): void {
   try {
     const all = readAll();
     const done = new Set(all[sundayDate] ?? []);
-    done.add(stepKey);
+    // Nothing new: no write, and no event for the pages listening.
+    if (stepKeys.every((k) => done.has(k))) return;
+    for (const k of stepKeys) done.add(k);
     // Keep only the last few weeks.
     const kept = Object.keys(all).sort().slice(-5);
     const next: Record<string, string[]> = {};
@@ -394,7 +398,27 @@ export function streakDays(count = 7): Array<{ ymd: string; label: string; state
   return out;
 }
 
+/**
+ * Which of a week's steps are done — on this device OR ANY OTHER (owner,
+ * 2026-12-22: "sometimes it shows the daily quiz hero on web when i had already
+ * done it on iphone"). A finished quiz is on the server for whoever is signed in
+ * (its points), so those steps are asked for and kept here too, and asked again
+ * whenever the page comes back to the front. Offline, or signed out, it is this
+ * device's own record, as before.
+ */
 export function useStudyStepsDone(sundayDate: string | null): Set<string> {
+  const { user } = useAuth();
+  const uid = (user as { id?: number } | null)?.id ?? null;
+  const { data: elsewhere } = useQuery<{ steps: string[] }>({
+    queryKey: ["/api/study-quiz/done", sundayDate, uid],
+    queryFn: () => apiRequest("GET", `/api/study-quiz/done?date=${sundayDate}`),
+    enabled: !!sundayDate && uid !== null,
+    staleTime: 20_000,
+    refetchOnWindowFocus: true,
+  });
+  useEffect(() => {
+    if (sundayDate && Array.isArray(elsewhere?.steps) && elsewhere.steps.length) markStudyStepDone(sundayDate, ...elsewhere.steps);
+  }, [sundayDate, elsewhere]);
   const read = useCallback(() => new Set(sundayDate ? readAll()[sundayDate] ?? [] : []), [sundayDate]);
   const [done, setDone] = useState<Set<string>>(read);
   useEffect(() => {

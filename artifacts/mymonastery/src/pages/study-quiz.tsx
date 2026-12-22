@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, ApiError } from "@/lib/queryClient";
+import { enqueueWrite, flushWrites } from "@/lib/writeOutbox";
 import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { openOfficeReading } from "@/lib/openExternal";
 import {
@@ -286,6 +287,16 @@ export default function StudyQuizPage() {
     setChecked(true);
     phoebeHaptic(ok);
   };
+  /**
+   * NOT SENT IS KEPT, not dropped: the points, and "done" on their other devices
+   * (useStudyStepsDone), both come from the server having these answers. The write
+   * outbox sends them when it can; a refusal is final.
+   */
+  const keepUnsent = (err: unknown, url: string, body: Record<string, unknown>) => {
+    if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429) return;
+    enqueueWrite(`quiz-answers:${url}:${Date.now()}`, "POST", url, body);
+    window.setTimeout(() => { void flushWrites(); }, 15_000);
+  };
   const submit = (all: Record<number, Answer[]>) => {
     // A course lesson scores nothing (owner, 2026-12-12: "If you're doing it
     // through the module, those points don't count to the leaderboard").
@@ -302,21 +313,22 @@ export default function StudyQuizPage() {
           if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak, retake: r.retake });
           void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
         })
-        .catch(() => { /* points are a bonus; the day is still kept on the device */ });
+        .catch((err) => keepUnsent(err, "/api/gospel-trivia/answers", { date: gospelDay, answers }));
       return;
     }
     if (!user || !step || !sundayDate) return;
-    apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean }>("POST", "/api/study-quiz/answers", {
+    const body = {
       date: sundayDate, stepKey: step.key, answers,
       // WHICH REVIEW WAS ASKED (audit, 2026-12-15): its own questions can be
       // written while the page is open; the server grades the set shown.
       ...(review ? { reviewSet: shown.current?.ownReview ? "own" : "days" } : {}),
-    })
+    };
+    apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean }>("POST", "/api/study-quiz/answers", body)
       .then((r) => {
         if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak, retake: r.retake });
         void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
       })
-      .catch(() => { /* points are a bonus; the day is still kept on the device */ });
+      .catch((err) => keepUnsent(err, "/api/study-quiz/answers", body));
   };
   const next = () => {
     if (pos + 1 >= order.length) {

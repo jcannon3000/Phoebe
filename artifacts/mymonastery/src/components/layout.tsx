@@ -440,15 +440,17 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   surfaces have disagreed for three months. */}
               {/* Each category is a single row that navigates to its own
                   list page (MenuHub style) rather than expanding inline.
-                  Order: Book of Common Prayer · Practices · Reflections ·
-                  This Sunday · Learn — the 2026-09-02 order with BCP back at
-                  its head, where it sat before. */}
+                  Order: Practices · Reflections · Daily Quizzes · Sunday ·
+                  Podcasts · Learn. */}
               {/* BCP ROW REMOVED AGAIN (owner, 2026-12-10: "get rid of the book
                   of common prayer tab in the menu as its redundent"). Its
                   Prayers card is now "Intercessions" under Practices. Taken
                   off BOTH menus this time (reference_bcp_menu_two_surfaces). */}
               <MenuRow emoji="🕯️" label={t("menu.practices")} onClick={() => goCategory("/menu/practices")} />
               <MenuRow emoji="🌅" label={t("menu.newsletters", { defaultValue: "Reflections" })} onClick={() => goCategory("/menu/newsletters")} />
+              {/* DAILY QUIZZES, right under Reflections (owner, 2026-12-22: "Put
+                  daily quizzes under reflections. In that order"). */}
+              <MenuRow emoji="📖" label={t("menu.daily_quizzes", { defaultValue: "Daily Quizzes" })} onClick={() => goCategory("/study-week")} />
               {/* Novenas hidden for all users per owner request (2026-08-07)
                   — see useRhythmState.ts's NOVENAS_ENABLED comment. */}
               {/* Learn — the courses tab (Centering Prayer + The Spiritual
@@ -469,10 +471,9 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   page … one section that's sermon"). The sermons came off the
                   Sunday page that morning. */}
               <MenuRow emoji="🎧" label={t("menu.podcasts", { defaultValue: "Podcasts" })} onClick={() => goCategory("/menu/podcasts")} />
-              {/* DAILY QUIZZES AND LEARN, A PAGE EACH (owner, 2026-12-22: "make
-                  one page that calls daily quizzes and another page that calls
-                  learn, and that's where we have the courses"). */}
-              <MenuRow emoji="📖" label={t("menu.daily_quizzes", { defaultValue: "Daily Quizzes" })} onClick={() => goCategory("/study-week")} />
+              {/* LEARN IS THE COURSES (owner, 2026-12-22: "make one page that
+                  calls daily quizzes and another page that calls learn, and
+                  that's where we have the courses"). */}
               <MenuRow emoji="🎓" label={t("menu.learn", { defaultValue: "Learn" })} onClick={() => goCategory("/menu/learn")} />
             </div>
 

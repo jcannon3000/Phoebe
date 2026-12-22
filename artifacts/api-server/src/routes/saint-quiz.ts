@@ -96,8 +96,15 @@ function uid(req: Request): number | null {
 
 router.post(
   "/saint-quiz/takes",
-  // A person finishes it in about six minutes; this is for a script, not a person.
-  rateLimit({ name: "saint-quiz-takes", max: 30, windowMs: 60 * 60 * 1000 }),
+  // A person finishes it in about six minutes; these are for a script, not a person.
+  // Per DEVICE first, and generous per address: a parish or a campus on one wifi is
+  // one address, and 30 an hour there dropped the takes after the thirtieth
+  // (owner, 2026-12-22: "i dont think its counting all results").
+  rateLimit({ name: "saint-quiz-takes", max: 600, windowMs: 60 * 60 * 1000 }),
+  rateLimit({
+    name: "saint-quiz-takes-device", max: 30, windowMs: 60 * 60 * 1000,
+    keyFn: (req) => { const t = (req.body as { taker?: unknown } | undefined)?.taker; return typeof t === "string" && TAKER_RE.test(t) ? t : null; },
+  }),
   async (req: Request, res: Response): Promise<void> => {
     const b = (req.body ?? {}) as Record<string, unknown>;
     const answers = b["answers"];
@@ -116,11 +123,21 @@ router.post(
     const fromFriend = b["fromFriend"] === true;
     const u = req.user as { id?: number; isAnonymous?: boolean } | undefined;
     const signedIn = uid(req) !== null && !u?.isAnonymous;
+    // When it was finished: a take that waited on the device keeps its own day.
+    // Only a sensible time is believed; anything else is now.
+    const at = typeof b["at"] === "number" && Number.isFinite(b["at"]) && b["at"] <= Date.now() && b["at"] > Date.now() - 60 * 86_400_000
+      ? new Date(b["at"]) : new Date();
     try {
+      // THE SAME TAKE IS KEPT ONCE. The device sends until it hears back, and sends a
+      // result it isn't sure about again (mymonastery lib/saintQuiz/record), so the same
+      // device with the same answers is the same take.
       await pool.query(
-        `INSERT INTO saint_quiz_takes (taker, sig, answers, code, top_id, traits, platform, signed_in, from_friend)
-         VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9)`,
-        [taker, sig, JSON.stringify(answers), code, m![1], m![2], platform, signedIn, fromFriend],
+        `INSERT INTO saint_quiz_takes (created_at, taker, sig, answers, code, top_id, traits, platform, signed_in, from_friend)
+         SELECT $1::timestamptz, $2::text, $3::text, $4::jsonb, $5::text, $6::text, $7::text, $8::text, $9::boolean, $10::boolean
+          WHERE NOT EXISTS (
+            SELECT 1 FROM saint_quiz_takes WHERE $2::text IS NOT NULL AND taker = $2 AND code = $5 AND answers = $4::jsonb
+          )`,
+        [at, taker, sig, JSON.stringify(answers), code, m![1], m![2], platform, signedIn, fromFriend],
       );
       res.status(204).end();
     } catch (err) {

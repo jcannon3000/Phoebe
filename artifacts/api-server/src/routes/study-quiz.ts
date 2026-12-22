@@ -13,7 +13,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { storedStudyQuiz } from "../lib/studyQuiz";
 import { planFor } from "../lib/studyWeekPlan";
-import { recordQuiz, leaderboards, daysToSunday, recordGospelTrivia, weekSundayOf, type Submission } from "../lib/studyScores";
+import { recordQuiz, stepsDone, leaderboards, daysToSunday, recordGospelTrivia, weekSundayOf, type Submission } from "../lib/studyScores";
 import { storedGospelTrivia, ensureGospelTrivia, gospelRefFor, gospelStepKey, nyToday, addDay } from "../lib/gospelTrivia";
 import { bibleUrl } from "../lib/bibleGatewayUrl";
 import { storedReviewQuiz, ensureReviewQuiz } from "../lib/studyReview";
@@ -84,6 +84,22 @@ router.post(
     }
   },
 );
+
+// GET /api/study-quiz/done?date= — which of the week's steps this person has
+// finished, on any device. Read by the client's useStudyStepsDone.
+router.get("/study-quiz/done", async (req: Request, res: Response): Promise<void> => {
+  const user = req.user as SessionUser;
+  if (!user) { res.status(401).json({ error: "not_authenticated" }); return; }
+  const date = String(req.query["date"] ?? "");
+  if (!YMD.test(date)) { res.status(400).json({ error: "bad_date" }); return; }
+  try {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ steps: await stepsDone(user.id, date) });
+  } catch (err) {
+    console.warn("[study-quiz] done failed:", err);
+    res.status(500).json({ error: "read_failed" });
+  }
+});
 
 // GET /api/study-quiz/leaderboard?date= — my points this week + each of my groups' boards.
 router.get("/study-quiz/leaderboard", async (req: Request, res: Response): Promise<void> => {

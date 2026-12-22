@@ -49,6 +49,7 @@ import { PageFadeOverlay } from "@/components/PageFadeOverlay";
 import { WidgetSync } from "@/lib/widgetSync";
 import { OfficeOfflinePrefetch } from "@/lib/officePrefetch";
 import { installWriteOutboxFlush } from "@/lib/writeOutbox";
+import { sendKeptTake } from "@/lib/saintQuiz/record";
 import { PodcastPlayerProvider } from "@/components/PodcastPlayer";
 import { Component, useEffect, useRef, lazy, Suspense, type ReactNode, type ErrorInfo } from "react";
 import { syncCustomDoneFromServer, syncCustomAnchorsFromServer, type CustomAnchorSnapshot } from "@/lib/customAnchors";
@@ -858,6 +859,8 @@ void hydrateIdbCache(queryClient);
 installSessionOutboxFlush();
 // …and the practice writes that could not be sent (lib/writeOutbox).
 installWriteOutboxFlush();
+// …and a finished saint quiz the server never got (lib/saintQuiz/record).
+window.setTimeout(sendKeptTake, 6000);
 // A reflection read that never reached the server is the same class of loss
 // the outbox exists for — retry it on the same signals (start, reconnect,
 // app-active). The streak is computed from those rows server-side.

@@ -99,6 +99,23 @@ export function reviewQuestions(plan: StudyPlan, saintDays: Record<string, QuizQ
   return out;
 }
 
+/**
+ * THE STEPS THIS PERSON HAS FINISHED in a week, whichever device they did them on
+ * (owner, 2026-12-22: "it shows the daily quiz hero on web when i had already done
+ * it on iphone"). A quiz is sent once, at its end, so a step with any answer kept
+ * is a finished one.
+ */
+export async function stepsDone(userId: number, sundayDate: string): Promise<string[]> {
+  await ensureTable();
+  const ids = await idsOfPerson(await personOf(userId));
+  const r = await pool.query(
+    `SELECT DISTINCT step_key FROM study_quiz_points
+      WHERE user_id = ANY($1::int[]) AND sunday_date = $2 AND q_index >= 0 AND step_key NOT LIKE 'course-%'`,
+    [ids, sundayDate],
+  );
+  return (r.rows as Array<{ step_key: string }>).map((x) => x.step_key);
+}
+
 /** Grade a finished quiz and keep its points. */
 export async function recordQuiz(userId: number, sundayDate: string, stepKey: string, answers: Submission[], reviewSet?: "own" | "days"): Promise<ScoreResult> {
   const review = stepKey === REVIEW_KEY;
