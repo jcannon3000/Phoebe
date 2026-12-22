@@ -9,6 +9,7 @@
 // separately (lib/customAnchors); daily completion (done/read) stays local and
 // is tracked server-side elsewhere — neither is included here.
 import { apiRequest } from "@/lib/queryClient";
+import { isCourseProgressKey, mergeCourse } from "@/lib/courseMerge";
 
 export const ROUTINE_SYNCED_EVENT = "phoebe:routine-synced";
 
@@ -141,7 +142,9 @@ function setLocalUpdatedAt(t: number): void {
 // rule's shape. Callers re-seed the default + sync afterward.
 export function clearRoutineKeys(): void {
   try {
-    for (const k of ROUTINE_KEYS) localStorage.removeItem(k);
+    // Not course progress: lessons finished are not the rule's shape, and
+    // resetting a routine used to take them with it.
+    for (const k of ROUTINE_KEYS) if (!isCourseProgressKey(k)) localStorage.removeItem(k);
     localStorage.removeItem(UPDATED_AT_KEY);
   } catch { /* private mode */ }
 }
@@ -193,12 +196,16 @@ const ADDITIVE_KEYS = new Set<string>([
 // carries, and clear routine keys it OMITS (those are at their default on the
 // source device) — EXCEPT additive keys, which are only ever added/updated,
 // never removed on absence. Fires ROUTINE_SYNCED_EVENT so the UI re-reads.
-function applyRoutineValues(values: Record<string, string>): void {
+// `mergeCourses`: same person, so lessons on this device are added to the
+// incoming ones (lib/courseMerge). False only when the device changes hands.
+function applyRoutineValues(values: Record<string, string>, mergeCourses = true): void {
   let changed = false;
   try {
     for (const k of ROUTINE_KEYS) {
-      const v = values[k];
       const cur = localStorage.getItem(k);
+      const v = mergeCourses && typeof values[k] === "string" && cur != null && isCourseProgressKey(k)
+        ? mergeCourse(values[k], cur) ?? values[k]
+        : values[k];
       if (typeof v === "string") {
         if (cur !== v) { localStorage.setItem(k, v); changed = true; }
       } else if (cur != null && !ADDITIVE_KEYS.has(k)) {
@@ -310,7 +317,7 @@ export function syncRoutineFromServer(server: RoutineConfig | null | undefined, 
     // logout→login data-loss bug). Only when the account has NOTHING saved yet do
     // we migrate this device's current routine up as its starting point.
     if (serverVals && Object.keys(serverVals).length > 0) {
-      applyRoutineValues(serverVals);
+      applyRoutineValues(serverVals, false);
       setLocalUpdatedAt(serverAt);
     } else if (localAt > 0 && Object.keys(collectRoutineValues()).length > 0) {
       // Only migrate a GENUINELY-EDITED device routine up to a fresh account —
@@ -332,10 +339,28 @@ export function syncRoutineFromServer(server: RoutineConfig | null | undefined, 
     if (Object.keys(collectRoutineValues()).length > 0) pushRoutineConfig();
     return;
   }
+  // Lessons first, whichever side is newer: the clock decides the routine, and
+  // must never decide what someone has finished.
+  const courseKeys = ROUTINE_KEYS.filter(isCourseProgressKey);
+  const same = (a: string | null | undefined, b: string | null | undefined) => mergeCourse(a, a) === mergeCourse(b, b);
+  let gained = false, owed = false;
+  try {
+    for (const k of courseKeys) {
+      const mine = localStorage.getItem(k);
+      const both = mergeCourse(serverVals[k], mine);
+      if (!both) continue;
+      if (!same(both, mine)) { localStorage.setItem(k, both); gained = true; }
+      if (!same(both, serverVals[k])) owed = true;
+    }
+  } catch { /* private mode */ }
+  if (gained) { try { window.dispatchEvent(new Event(ROUTINE_SYNCED_EVENT)); } catch { /* ignore */ } }
   if (serverAt > localAt) {
     // Another device customized more recently → adopt its routine.
     applyRoutineValues(serverVals);
     setLocalUpdatedAt(serverAt);
+    if (owed) pushRoutineConfig();
+  } else if (localAt === serverAt && owed) {
+    pushRoutineConfig();
   } else if (localAt > serverAt) {
     // This device edited more recently (e.g. offline) → push it up.
     pushRoutineConfig();

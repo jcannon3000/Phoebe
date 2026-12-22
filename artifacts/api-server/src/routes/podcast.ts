@@ -156,7 +156,7 @@ const PUBLISHERS: Record<string, { title: string; emoji: string; showSlugs: stri
   // links and listening history still work — they are simply not offered
   // here. Putting either back is one line.
   sermons: {
-    title: "Sermons",
+    title: "Homilies",
     emoji: "🎙️",
     showSlugs: [
       "national-cathedral-sermons",
@@ -541,7 +541,7 @@ export const SHOWS: Record<string, Show> = {
   // (the Cambridge MA Episcopal monastery). WordPress/Blubrry audio feed.
   "ssje-sermons": {
     slug: "ssje-sermons",
-    title: "SSJE Sermons",
+    title: "SSJE Homilies",
     artist: "Society of Saint John the Evangelist",
     publisher: "around-the-church",
     feedUrl: "https://www.ssje.org/category/sermon/feed/",
@@ -579,7 +579,7 @@ export const SHOWS: Record<string, Show> = {
   },
   "national-cathedral-sermons": {
     slug: "national-cathedral-sermons",
-    title: "National Cathedral Sermons",
+    title: "National Cathedral Homilies",
     artist: "Washington National Cathedral",
     publisher: "sermons",
     feedUrl: "https://feed.podbean.com/nationalcathedral/feed.xml",
@@ -1170,6 +1170,10 @@ export async function loadFeed(show: Show, limit: number): Promise<ParsedFeed> {
     const parsed = show.kind === "scrape-roundtables"
       ? scrapeRoundtables(body, show.title)
       : parseFeed(body, parseLimit, { sermons: show.sermonMeta });
+    // A page with nothing in it is a failure, not a show that has never posted:
+    // SSJE's site answered so once and it was believed for half an hour
+    // (2026-12-22). Thrown, the last good copy stands and nothing is kept.
+    if (parsed.episodes.length === 0) throw new Error("feed read, but no episodes in it");
     const data = applyShowOverrides(parsed, show);
     cache.set(show.slug, { at: Date.now(), data, limit: parseLimit });
     return { ...data, episodes: data.episodes.slice(0, limit) };

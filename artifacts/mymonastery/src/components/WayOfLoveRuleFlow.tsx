@@ -6712,7 +6712,7 @@ export default function WayOfLoveRuleFlow({
             w.subscribed,
             `${w.emoji || "📰"} ${w.title}`,
             w.kind === "podcast"
-              ? t("wol_rule.learn_sermon_sub", { defaultValue: "Sunday's sermon, once a week — it waits until you listen." })
+              ? t("wol_rule.learn_sermon_sub", { defaultValue: "Sunday's homily, once a week — it waits until you listen." })
               : w.subtitle || w.description || t("wol_rule.learn_publication_sub", { defaultValue: "A publication — it waits until you read it." }),
             () => { void setWeeklySubscription(w.slug, !w.subscribed); },
           ))}

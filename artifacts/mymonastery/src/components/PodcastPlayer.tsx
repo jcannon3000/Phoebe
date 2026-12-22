@@ -2164,7 +2164,7 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Previous sermons from ${sermonChurch?.title ?? current.showTitle ?? "this church"}`}
+          aria-label={`Previous homilies from ${sermonChurch?.title ?? current.showTitle ?? "this church"}`}
           onClick={() => setPreviousOpen(false)}
           style={{
             position: "fixed", inset: 0, zIndex: 120, display: "flex", alignItems: "center", justifyContent: "center",
@@ -2181,10 +2181,10 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
             }}
           >
             <p style={{ color: "#F0EDE6", fontFamily: FONT, fontSize: 16, fontWeight: 600, margin: "0 0 4px" }}>
-              {sermonChurch?.title ?? current.showTitle ?? "Previous sermons"}
+              {sermonChurch?.title ?? current.showTitle ?? "Previous homilies"}
             </p>
             <p style={{ color: "rgba(143,175,150,0.55)", fontFamily: FONT, fontSize: 12, margin: "0 0 14px" }}>
-              {previousQ.isLoading ? "Looking…" : `The last ${previousSermons.length} sermons.`}
+              {previousQ.isLoading ? "Looking…" : `The last ${previousSermons.length} homilies.`}
             </p>
             <div className="flex flex-col gap-2" style={{ overflowY: "auto", minHeight: 0 }}>
               {previousSermons.map((ep) => (
@@ -2212,7 +2212,7 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
                   }}
                 >
                   <span style={{ display: "block", color: "#F0EDE6", fontFamily: FONT, fontSize: 14.5, lineHeight: 1.3 }}>
-                    {ep.title ?? "Sermon"}
+                    {ep.title ?? "Homily"}
                   </span>
                   <span style={{ display: "block", color: "rgba(143,175,150,0.55)", fontFamily: FONT, fontSize: 11.5, marginTop: 3 }}>
                     {[ep.preacher?.trim() || null, ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : null].filter(Boolean).join(" · ")}

@@ -54,8 +54,8 @@ export function useLearnCourses(): LearnCourse[] {
   const saintsCount = saintsAll.length ? saintsAll.filter((l) => saintsDone.has(l.slug)).length : saintsDone.size;
 
   // Lessons HEARD, as the home counts them. Not the course page's stricter
-  // "heard and its quiz taken": quiz results stay on the device they were taken
-  // on, so someone three talks in would read as "0 of 8" anywhere else.
+  // "heard and its quiz taken": someone three talks in, with no quiz taken,
+  // would read as "0 of 8".
   const wol = useCourseProgress(WAY_OF_LOVE.id);
   const wolQuizzes = useWolQuizResults();
   const wolDone = WOL_LESSONS.filter((l) => wol.completed.has(l.key)).length;

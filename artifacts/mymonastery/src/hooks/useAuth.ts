@@ -12,6 +12,7 @@ import { resetDeviceRuleForLogout } from "@/lib/guestSeed";
 import { clearSpotifyToken } from "@/lib/spotify";
 import { flushRoutineConfig } from "@/lib/routineSync";
 import { flushWrites } from "@/lib/writeOutbox";
+import { handInCourses } from "@/lib/courseSync";
 import { flushSessions } from "@/lib/sessionOutbox";
 import { applyCachedHomeLayout } from "@/lib/homeLayoutCache";
 
@@ -236,6 +237,9 @@ export function useLogout() {
      */
     try { await flushWrites(); } catch { /* best-effort */ }
     try { await flushSessions(); } catch { /* best-effort */ }
+    // Finished lessons go up while the session is still theirs, then come off
+    // the device (lib/courseSync).
+    try { await handInCourses(); } catch { /* best-effort */ }
     // Send our device's persistent token so the server can revoke just
     // this device. Other signed-in devices keep their tokens; only this
     // one stops being able to recover its session.

@@ -98,7 +98,7 @@ export function sermonWords(ep: Pick<Episode, "title" | "preacher">): { label: s
   // What is left once the date is off: the sermon's name, or just the service.
   const bare = raw.replace(MONTH_FIRST, "").replace(DAY_FIRST, "").replace(/^[\s|,\u2013\u2014-]+|[\s|,\u2013\u2014-]+$/g, "").trim();
   if (by && (!bare || /\b(?:Service|Eucharist|Evensong|Mass)\b/i.test(bare))) return { label: by, by: "" };
-  return { label: bare || by || "Sermon", by };
+  return { label: bare || by || "Homily", by };
 }
 
 export default function MenuPodcastsPage() {
@@ -120,7 +120,7 @@ export default function MenuPodcastsPage() {
   // Said plainly: a church left out because its feed didn't answer would read
   // as one that hasn't preached.
   const missing = waiting ? [] : churches.filter((c) => !c.ep).map((c) => c.name);
-  const note = waiting ? "Finding Sunday's sermons…" : missing.length ? `We couldn't reach ${missing.join(" or ")} just now.` : null;
+  const note = waiting ? "Finding Sunday's homilies…" : missing.length ? `We couldn't reach ${missing.join(" or ")} just now.` : null;
 
   // Bishop Curry's Way of Love opens its seasons, which carry their own
   // progress; the row says how much of it has been heard.
@@ -170,7 +170,7 @@ export default function MenuPodcastsPage() {
     <MenuHub
       title="Podcasts"
       emoji="🎧"
-      subtitle="Last Sunday's sermons, and two shows to follow."
+      subtitle="Last Sunday's homilies, and two shows to follow."
       groups={groups}
       ruledHeaders
     />

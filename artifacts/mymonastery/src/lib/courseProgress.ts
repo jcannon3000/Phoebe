@@ -17,6 +17,9 @@ const keyFor = (courseId: string) => `phoebe:course:${courseId}:v1`;
 
 export interface CourseProgress {
   completed: string[];
+  /** Un-ticked by hand. Devices add their lessons up (lib/courseMerge), so a
+   *  lesson taken off has to say so. */
+  undone?: string[];
   lastId?: string;
   // Set ONLY by an explicit act — pressing play / opening an episode — never
   // by merely visiting the course page (lastId still updates on visit, for
@@ -33,6 +36,7 @@ function read(courseId: string): CourseProgress {
     const parsed = JSON.parse(raw) as Partial<CourseProgress>;
     return {
       completed: Array.isArray(parsed.completed) ? parsed.completed : [],
+      undone: Array.isArray(parsed.undone) && parsed.undone.length ? parsed.undone : undefined,
       lastId: typeof parsed.lastId === "string" ? parsed.lastId : undefined,
       started: parsed.started === true ? true : undefined,
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : undefined,
@@ -122,13 +126,13 @@ function subscribe(courseId: string, cb: () => void): () => void {
 export function markComplete(courseId: string, id: string) {
   const s = snap(courseId);
   if (s.completed.includes(id)) return;
-  commit(courseId, { ...s, completed: [...s.completed, id] });
+  commit(courseId, { ...s, completed: [...s.completed, id], undone: s.undone?.filter((x) => x !== id) });
 }
 
 export function markIncomplete(courseId: string, id: string) {
   const s = snap(courseId);
   if (!s.completed.includes(id)) return;
-  commit(courseId, { ...s, completed: s.completed.filter((x) => x !== id) });
+  commit(courseId, { ...s, completed: s.completed.filter((x) => x !== id), undone: [...(s.undone ?? []), id] });
 }
 
 export function toggleComplete(courseId: string, id: string) {
@@ -170,6 +174,7 @@ export function adoptProgress(courseId: string, p: { completed: string[]; lastId
   commit(courseId, {
     ...s,
     completed: [...new Set(p.completed)],
+    undone: [...new Set([...(s.undone ?? []), ...s.completed])].filter((id) => !p.completed.includes(id)),
     lastId: p.lastId ?? s.lastId,
     started: p.started === true || s.started === true ? true : undefined,
   });

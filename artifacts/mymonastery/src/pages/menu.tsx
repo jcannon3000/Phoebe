@@ -147,7 +147,7 @@ export default function MenuPage() {
     items: [
       { emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings and a word for the coming Sunday" }), onClick: () => go("/this-sunday") },
       // Podcasts, right after Sunday, as in the slide-out (owner, 2026-12-22).
-      { emoji: "🎧", label: t("menu.podcasts", { defaultValue: "Podcasts" }), sub: t("menu.podcasts_sub", { defaultValue: "Sermons, Crossroads and the Way of Love" }), onClick: () => go("/menu/podcasts") },
+      { emoji: "🎧", label: t("menu.podcasts", { defaultValue: "Podcasts" }), sub: t("menu.podcasts_sub", { defaultValue: "Homilies, Crossroads and the Way of Love" }), onClick: () => go("/menu/podcasts") },
     ],
   };
   // NO CENTERING PRAYER, NO SPIRITUAL JOURNEY (owner, 2026-12-19: "let's take

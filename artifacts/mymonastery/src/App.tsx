@@ -49,6 +49,7 @@ import { PageFadeOverlay } from "@/components/PageFadeOverlay";
 import { WidgetSync } from "@/lib/widgetSync";
 import { OfficeOfflinePrefetch } from "@/lib/officePrefetch";
 import { installWriteOutboxFlush } from "@/lib/writeOutbox";
+import { installCourseSync, setCoursePerson } from "@/lib/courseSync";
 import { sendKeptTake } from "@/lib/saintQuiz/record";
 import { PodcastPlayerProvider } from "@/components/PodcastPlayer";
 import { Component, useEffect, useRef, lazy, Suspense, type ReactNode, type ErrorInfo } from "react";
@@ -165,6 +166,10 @@ function CustomAnchorServerSync() {
       window.removeEventListener("focus", refresh);
     };
   }, [qc]);
+  // Course progress follows the person, not the device (lib/courseSync).
+  useEffect(() => {
+    if (!isLoading) setCoursePerson(user?.id ?? null, !!user && !(user as { isAnonymous?: boolean }).isAnonymous);
+  }, [isLoading, user?.id, (user as { isAnonymous?: boolean } | null | undefined)?.isAnonymous]);
   // Re-sync whenever the server snapshot's CONTENT changes (not just once per
   // user.id) — so a ritual pushed from another device is imported, not ignored.
   useEffect(() => {
@@ -859,6 +864,7 @@ void hydrateIdbCache(queryClient);
 installSessionOutboxFlush();
 // …and the practice writes that could not be sent (lib/writeOutbox).
 installWriteOutboxFlush();
+installCourseSync();
 // …and a finished saint quiz the server never got (lib/saintQuiz/record).
 window.setTimeout(sendKeptTake, 6000);
 // A reflection read that never reached the server is the same class of loss

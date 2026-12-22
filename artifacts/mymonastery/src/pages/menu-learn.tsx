@@ -50,7 +50,10 @@ export default function MenuLearnPage() {
   const lead = leadCourse(courses);
   const [saints, wol, presence] = courses as [LearnCourse, LearnCourse, LearnCourse];
   const badge = (c: LearnCourse) => (c.total > 0 && c.done >= c.total ? "✓ Done" : undefined);
-  const count = (c: LearnCourse) => `${c.done} of ${c.total} lessons`;
+  // Always the count, begun or not, and first, where a phone can't cut it off
+  // (owner, 2026-12-22: "The learn page isn't showing me my progress on all the
+  // different ones").
+  const count = (c: LearnCourse, by: string) => (c.total > 0 ? `${c.done} of ${c.total} lessons · ${by}` : by);
 
   return (
     <MenuHub
@@ -67,14 +70,14 @@ export default function MenuLearnPage() {
             {
               emoji: "😇",
               label: saints.name,
-              sub: saints.begun && saints.total > 0 ? `A life, then four questions · ${count(saints)}` : "A life, then four questions",
+              sub: count(saints, "A life, then a quiz"),
               badge: badge(saints),
               onClick: () => go(saints.path),
             },
             {
               emoji: "❤️",
               label: wol.name,
-              sub: wol.begun ? `Bishop Mariann Budde · ${count(wol)}` : "Bishop Mariann Budde",
+              sub: count(wol, "Bishop Budde"),
               badge: badge(wol),
               muted: !online,
               onClick: () => go(wol.path),
@@ -82,7 +85,7 @@ export default function MenuLearnPage() {
             {
               emoji: "🌳",
               label: presence.name,
-              sub: presence.begun ? `Brother Lawrence · ${count(presence)}` : `Brother Lawrence · ${presence.total} short lessons`,
+              sub: count(presence, "Brother Lawrence"),
               badge: badge(presence),
               onClick: () => go(presence.path),
             },

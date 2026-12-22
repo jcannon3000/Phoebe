@@ -5,7 +5,7 @@ import { isSuperAdminUser } from "../lib/superAdmin";
 import { feedPosts, resolveLink, slugFor, proposeCopy, type WeeklyPost } from "../lib/weeklyFeed";
 import { issuePosts, issueById, deleteIssue, newInboundLocal } from "../lib/publicationIssues";
 import { publicationAddress } from "./inbound-email";
-import { sermonPosts } from "../lib/sermonWeeklies";
+import { asHomily, sermonPosts } from "../lib/sermonWeeklies";
 
 /**
  * PUBLICATIONS — any Substack an admin pastes in, and any newsletter that
@@ -83,7 +83,9 @@ export async function listWeeklySources(all = false): Promise<WeeklySource[]> {
   const res = await db.execute<Row>(all
     ? sql`SELECT slug, site_url, feed_url, title, subtitle, description, emoji, enabled, kind FROM weekly_sources ORDER BY created_at`
     : sql`SELECT slug, site_url, feed_url, title, subtitle, description, emoji, enabled, kind FROM weekly_sources WHERE enabled ORDER BY created_at`);
-  return res.rows.map(toSource);
+  const sources = res.rows.map(toSource);
+  // `all` is Admin Tools, which edits the stored words.
+  return all ? sources : sources.map((s) => (s.kind === "podcast" ? asHomily(s) : s));
 }
 
 async function listForAdmin(): Promise<WeeklySourceAdmin[]> {

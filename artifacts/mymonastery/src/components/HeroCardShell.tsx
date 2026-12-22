@@ -14,9 +14,8 @@ import type { HTMLAttributes, ReactNode } from "react";
  * this way — held its four.
  *
  * So the three jobs are three elements, and they can no longer fight:
- *   · the CARD owns the tint and the rounded clip, with a TRANSPARENT border
- *     of the ring's width so the layout is unchanged and the tint (clipped to
- *     the padding box) stops where the ring begins;
+ *   · the CARD owns the tint and the rounded clip, with a 1px TRANSPARENT
+ *     border, so the tint (clipped to the padding box) stops under the ring;
  *   · the FROST owns the blur, inset far enough inside that however WebKit
  *     rounds its layer bounds it can never reach the edge;
  *   · the RING is a SIBLING of the card, not a child — outside the clip, above
@@ -47,7 +46,9 @@ export function HeroCardShell({
         style={{
           background: HERO_TINT,
           backgroundClip: "padding-box",
-          border: `${HERO_RING_PX} solid transparent`,
+          // 1px, not the ring's 1.5: a layout border is rounded to whole device
+          // pixels, and the fraction puts every edge between two rows.
+          border: "1px solid transparent",
           isolation: "isolate",
         }}
       >

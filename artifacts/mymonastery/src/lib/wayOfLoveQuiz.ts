@@ -520,7 +520,8 @@ export function wolQuizFor(key: string): { name: string; questions: QuizQuestion
  * EACH QUIZ'S OWN RESULT (owner, 2026-12-15: "each episode has 2 vertical
  * cards. First it's the episode, and then it's the quiz"). Listening still
  * completes the lesson (lib/courseProgress); the quiz keeps its own record,
- * on this device, under the course prefix that logout wipes (guestSeed).
+ * under the course prefix that logout wipes (guestSeed), shared between
+ * devices by lib/courseSync.
  */
 const RESULTS_KEY = "phoebe:course:way-of-love:quiz:v1";
 const RESULTS_EVENT = "phoebe:wol-quiz";

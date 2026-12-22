@@ -18,7 +18,8 @@
  * scripts/presence-course-pages.mts) and open in the native reader exactly as a
  * saint's life does; this module never loads the text.
  *
- * Like the Saints course: no points, and progress lives on this device.
+ * Like the Saints course: no points, and progress is kept on the device and
+ * shared with the person's others by lib/courseSync.
  */
 import { useEffect, useState } from "react";
 import type { QuizQuestion } from "@/lib/studyWeek";

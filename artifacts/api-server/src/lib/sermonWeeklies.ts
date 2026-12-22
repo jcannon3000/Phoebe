@@ -25,22 +25,42 @@ export const SERMON_WEEKLIES = [
   {
     slug: "national-cathedral-sermons",
     title: "Washington National Cathedral",
-    subtitle: "Sunday's sermon",
-    description: "The sermon preached at Washington National Cathedral on Sunday.",
+    subtitle: "Sunday's homily",
+    description: "The homily preached at Washington National Cathedral on Sunday.",
   },
   {
     slug: "st-john-divine",
     title: "Cathedral of St. John the Divine",
-    subtitle: "Sunday's sermon",
-    description: "The sermon preached at the Cathedral of St. John the Divine on Sunday.",
+    subtitle: "Sunday's homily",
+    description: "The homily preached at the Cathedral of St. John the Divine on Sunday.",
   },
   {
     slug: "ssje-sermons",
     title: "SSJE Monks",
-    subtitle: "Sunday's sermon",
-    description: "The Sunday sermon from the Brothers of the Society of Saint John the Evangelist.",
+    subtitle: "Sunday's homily",
+    description: "The Sunday homily from the Brothers of the Society of Saint John the Evangelist.",
   },
 ] as const;
+
+/**
+ * "HOMILY FROM …" (owner, 2026-12-22: "when the sermons show up in the home
+ * routine … Let's call it homilies everywhere now. Homily from blank"). Said on
+ * the way out, not in the stored rows, which Admin Tools edits: so the home, the
+ * customizer, the widget and the notification all say it, in the apps already
+ * installed too.
+ */
+const HOMILY_FROM: Record<string, string> = {
+  "national-cathedral-sermons": "National Cathedral", // whole on a phone's one-line card
+  "st-john-divine": "St. John the Divine",
+  "ssje-sermons": "the SSJE Monks",
+};
+export function asHomily<T extends { slug: string; title: string; subtitle: string; description: string }>(s: T): T {
+  const plain = (t: string) => t.replace(/\bsermon(s?)\b/gi, (w, many) => {
+    const h = many ? "homilies" : "homily";
+    return w[0] === "S" ? h[0]!.toUpperCase() + h.slice(1) : h;
+  });
+  return { ...s, title: `Homily from ${HOMILY_FROM[s.slug] ?? s.title}`, subtitle: plain(s.subtitle), description: plain(s.description) };
+}
 
 const SERMON_SLUGS = new Set<string>(SERMON_WEEKLIES.map((s) => s.slug));
 export const isSermonWeekly = (slug: string): boolean => SERMON_SLUGS.has(slug);

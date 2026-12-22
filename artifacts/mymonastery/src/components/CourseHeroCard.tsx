@@ -30,11 +30,14 @@ export function CourseHeroCard({ course, muted = false }: { course: LearnCourse;
       tabIndex={0}
       onClick={open}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
-      style={{ cursor: "pointer", opacity: muted ? 0.62 : 1 }}
+      // Whole-pixel lines below and one layer for the card, as MenuHub's lists
+      // have: at 185.5px tall on a half pixel, its border thinned and thickened
+      // edge by edge as the page settled (owner, 2026-12-22: "the shimmying").
+      style={{ cursor: "pointer", opacity: muted ? 0.62 : 1, willChange: "transform" }}
     >
       <div style={{ display: "flex", alignItems: "flex-end", gap: 14, flex: 1, minWidth: 0, paddingLeft: 12 }}>
         {/* Cut at the waist in the source art, so she stands on the card's edge. */}
-        <img src="/brand/phoebe-character-420.png" alt="" aria-hidden width={104} style={{ width: 104, height: "auto", display: "block", flexShrink: 0 }} />
+        <img src="/brand/phoebe-character-420.png" alt="" aria-hidden width={104} height={133} style={{ width: 104, height: 133, display: "block", flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0, padding: "18px 16px 18px 0", textAlign: "left", fontFamily: FONT }}>
           <p style={{ margin: 0, color: SAGE, fontSize: 11, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>
             {course.begun ? course.name : "Start a course"}
@@ -55,9 +58,9 @@ export function CourseHeroCard({ course, muted = false }: { course: LearnCourse;
           <p style={{ margin: "6px 0 0", color: SAGE, fontSize: 13, lineHeight: "18px" }}>{words}</p>
           <span
             style={{
-              display: "inline-block", marginTop: 12, background: "rgba(46,107,64,0.78)", border: "1px solid rgba(110,180,130,0.55)",
+              display: "block", width: "fit-content", marginTop: 12, background: "rgba(46,107,64,0.78)", border: "1px solid rgba(110,180,130,0.55)",
               boxShadow: "inset 0 1px 0 rgba(255,255,255,0.1)", color: WARM, borderRadius: 999,
-              padding: "11px 20px", fontSize: 15, fontWeight: 700,
+              padding: "11px 20px", fontSize: 15, lineHeight: "22px", fontWeight: 700,
             }}
           >
             {course.begun ? "Continue" : "Start the course"}

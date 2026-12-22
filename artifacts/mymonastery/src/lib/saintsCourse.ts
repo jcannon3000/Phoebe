@@ -8,7 +8,8 @@
  * untied from its date: /study-read?lesson=<slug> (Phoebe, then their life in
  * the reader) → /study-quiz?lesson=<slug> (four questions) → their collect.
  *
- * PROGRESS IS ON THE DEVICE, like the Daily Quizzes. A lesson is done once its
+ * PROGRESS IS KEPT ON THE DEVICE and shared with the person's others by
+ * lib/courseSync (2026-12-22). A lesson is done once its
  * quiz is finished. THE PATH IS WALKED IN ORDER (owner, 2026-12-12: "dont
  * let users skip modules" · "they have to complete the first one first"):
  * only the next lesson, and those already done, open. A feast day's own quiz

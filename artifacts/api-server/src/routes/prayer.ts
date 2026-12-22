@@ -12,6 +12,7 @@ import { isParishOnlyUser } from "../lib/parishGate";
 import { rateLimit } from "../lib/rate-limit";
 import { scanForCrisisLanguage, stripLinks } from "../lib/contentSafety";
 import { HOME_MODULE_KEYS } from "../lib/homeModules";
+import { isCourseProgressKey, mergeCourse } from "../lib/courseMerge";
 
 // Per-user rate-limit key — throttles by account, not IP, so users
 // behind a shared NAT aren't penalized for each other. Returns null
@@ -3060,11 +3061,24 @@ router.put("/me/rule-config", async (req, res): Promise<void> => {
     // stored config. If stored is newer, keep it and echo it back to reconcile.
     const [row] = await db.select({ rc: usersTable.ruleConfig }).from(usersTable).where(eq(usersTable.id, sessionUserId)).limit(1);
     const stored = row?.rc as { values: Record<string, string>; updatedAt: number } | null | undefined;
+    // EXCEPT COURSE PROGRESS, which is added up whichever device is newer
+    // (lib/courseMerge): a stale phone still brings the lessons it finished, and
+    // a newer browser that never saw them doesn't wipe them.
+    const courseKeys = new Set([...Object.keys(stored?.values ?? {}), ...Object.keys(values)].filter(isCourseProgressKey));
+    const courses: Record<string, string> = {};
+    for (const k of courseKeys) {
+      const merged = mergeCourse(stored?.values?.[k], values[k]);
+      if (merged) courses[k] = merged;
+    }
     if (stored && typeof stored.updatedAt === "number" && stored.updatedAt > updatedAt) {
-      res.json({ ok: true, ruleConfig: stored });
+      const kept = { ...stored, values: { ...stored.values, ...courses } };
+      if (JSON.stringify(kept).length <= 32_000 && JSON.stringify(kept) !== JSON.stringify(stored)) {
+        await db.update(usersTable).set({ ruleConfig: kept }).where(eq(usersTable.id, sessionUserId));
+      }
+      res.json({ ok: true, ruleConfig: kept });
       return;
     }
-    const next = { values, updatedAt };
+    const next = { values: { ...values, ...courses }, updatedAt };
     if (JSON.stringify(next).length > 32_000) { res.status(413).json({ error: "config too large" }); return; }
     await db.update(usersTable).set({ ruleConfig: next }).where(eq(usersTable.id, sessionUserId));
     res.json({ ok: true, ruleConfig: next });
