@@ -55,7 +55,6 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     private var readerWashLayer: CAGradientLayer?
     private let progressView = UIProgressView(progressViewStyle: .bar)
     private var progressObservation: NSKeyValueObservation?
-    private var titleObservation: NSKeyValueObservation?
 
     // Bottom-bar web-history buttons; enabled/disabled as the user navigates.
     private var backButton: UIBarButtonItem!
@@ -2568,7 +2567,6 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
 
     deinit {
         progressObservation?.invalidate()
-        titleObservation?.invalidate()
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -2599,9 +2597,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         overrideUserInterfaceStyle = .dark
         view.backgroundColor = PhoebeBrowserColor.bar
 
-        // Page <title> reads as content (set below via KVO); host is the
-        // first-paint fallback so the bar is never blank.
-        title = url.host ?? "Reading"
+        // The bar's centre names the WEBSITE (see refreshSiteTitle).
+        title = nil
 
         // ── Top bar: back-to-app (left) + open-in-Safari (right). ──
         // A labelled "‹ Back" so it clearly reads as returning to Phoebe,
@@ -2696,7 +2693,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             nextItem.accessibilityLabel = "Next"
             self.doneItem = nextItem
             navigationItem.rightBarButtonItem = nextItem
-            // The title pill: same text the office's own header pill shows.
+            // On a page of ours the centre is the practice's own name; on a
+            // publisher's it is theirs (see refreshSiteTitle, below).
             title = officeTitleText
             // "Standard" flips the reading back to the page as the site
             // styles it; "Reader" brings Phoebe's view back. It began in the
@@ -2712,14 +2710,12 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             if isReaderHost {
                 // Titled from the remembered state, not hardcoded — the button
                 // names what tapping it will DO, and it can start either way.
-                let standardItem = UIBarButtonItem(title: readerViewOn ? "Standard" : "Reader", style: .plain, target: self, action: #selector(toggleReaderView))
-                standardItem.accessibilityLabel = "Switch between Phoebe's reader view and the standard page"
-                self.standardItem = standardItem
+                let standardItem = makeStandardItem()
                 // …and the aA. It was built only by refreshReaderChrome, which
                 // skips pages whose Standard button this bar already made — so
                 // the office chrome (a Visio reading) never had it (owner,
                 // 2026-09-12: "the new text adjusts on readers don't work").
-                navigationItem.rightBarButtonItems = [nextItem, standardItem, makeDisplayItem()]
+                navigationItem.rightBarButtonItems = [nextItem] + (standardItem.map { [$0] } ?? []) + [makeDisplayItem()]
             }
         } else if isArticle {
             // No Options, no Reader button — owner reverted both. Every
@@ -2756,11 +2752,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                 // "move the Standard/Reader button to the right to be next to
                 // Previous"). Right-hand items render right-to-left, so
                 // Previous keeps the corner and Standard sits just inside it.
-                let standardItem = UIBarButtonItem(title: readerViewOn ? "Standard" : "Reader", style: .plain, target: self, action: #selector(toggleReaderView))
-                standardItem.accessibilityLabel = "Switch between Phoebe's reader view and the standard page"
-                self.standardItem = standardItem
+                let standardItem = makeStandardItem()
                 // The aA beside Standard here too — see the office chrome above.
-                navigationItem.rightBarButtonItems = (previousItem.map { [$0] } ?? []) + [standardItem, makeDisplayItem()]
+                navigationItem.rightBarButtonItems = (previousItem.map { [$0] } ?? []) + (standardItem.map { [$0] } ?? []) + [makeDisplayItem()]
             } else {
                 navigationItem.rightBarButtonItem = previousItem
             }
@@ -2975,25 +2969,6 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                 UIView.animate(withDuration: 0.15) { self.progressView.alpha = 1 }
             }
         }
-        // Title follows the page's <title> once it loads.
-        titleObservation = webView.observe(\.title, options: [.new]) { [weak self] webView, _ in
-            guard let self, !self.isArticle else { return }
-            guard let t = webView.title, !t.isEmpty else { return }
-            /* On our own pages the bar names the CONTENT (owner, 2026-09-19:
-               "The top of that reader shouldn't say Phoebe it should be
-               related to the content, or course"). Every page of ours is
-               titled "Phoebe" until it says otherwise, so that one word is the
-               only title refused here — a course names itself as soon as it
-               knows which course it is. */
-            /* Every page of OURS names itself on the page, so the bar's centre
-               stays empty there (owner, of a track: "We don't also need the
-               browser title", and of a course: "I don't think it needs the
-               dublicate title"). Only other publishers' readers take a title
-               from the document. */
-            if Self.isSelfTitledPage(webView.url) { return }
-            self.title = t
-        }
-
         // A preloaded web view is already loading/loaded — only kick off the
         // request for a freshly-built one, or for a warmed one whose own load
         // failed before it was opened (nothing in it, nothing on the way).
@@ -3001,6 +2976,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             Self.loadReaderURL(webView, url, timeout: savedHTML == nil ? 60 : Self.liveLoadTimeout)
         }
         updateNavButtons()
+        refreshSiteTitle()
         // Start in the chrome the caller expects, so the first frame is already
         // right; syncChromeToPage corrects it from the page's own background
         // once that paints.
@@ -3076,6 +3052,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             // with the caller's starting chrome, white, over a dark article.
             syncChromeToPage()
             refreshReaderChrome()
+            readSiteOwnName()
             scrollToDeepLinkedWork()
         }
         // The ceiling. A page that never reports finishing must not hold the
@@ -3353,6 +3330,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // buttons — white when the others are white, black when the others are
         // black." Setting it on each item is what makes them agree; the bar's
         // tintColor is only a default, and individual items can escape it.
+        siteNameLabel.textColor = text
+        siteHostLabel.textColor = text.withAlphaComponent(0.65)
         doneItem?.tintColor = tint
         optionsItem?.tintColor = tint
         closeXItem?.tintColor = tint
@@ -3641,10 +3620,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // mismatch toggleReaderView was patched to fix, re-entering through
         // the other door on the next didFinish.
         if readerViewOn { applyChrome(isLight: false) }
-        if standardItem == nil {
-            let item = UIBarButtonItem(title: readerViewOn ? "Standard" : "Reader", style: .plain, target: self, action: #selector(toggleReaderView))
-            item.accessibilityLabel = "Switch between Phoebe's reader view and the standard page"
-            standardItem = item
+        if displayItem == nil {
+            let item = makeStandardItem()
             /**
              * …AND THE aA BESIDE IT. It rides the same lazy creation as
              * Standard because it answers to the same condition: both belong
@@ -3656,11 +3633,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             // TOP RIGHT, just inside whatever already holds the corner
             // (Previous on newsletter pages). Right-hand items render
             // right-to-left.
-            if let existing = navigationItem.rightBarButtonItem, existing !== item {
-                navigationItem.rightBarButtonItems = [existing, item, display]
-            } else {
-                navigationItem.rightBarButtonItems = [item, display]
-            }
+            let existing = navigationItem.rightBarButtonItem
+            navigationItem.rightBarButtonItems = [existing, item, display].compactMap { $0 }
         }
         // The page just (re)styled itself — put the reader's own size and face
         // back on top of it.
@@ -3698,10 +3672,10 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            lessons): pages written for the reader, so they need no readerJS
            (its host gate passes them by) — each carries the reader's
            saint-page rules itself, marks itself data-phoebe-reader-applied,
-           and defines __phoebeReaderSet for Standard. Named here so they get
-           the reader's ground, Standard and the aA, and the veil waits for
-           them like any reader page. */
-        if (host == "withphoebe.app" || host == "www.withphoebe.app") && url.path.hasPrefix("/texts/") { return true }
+           and defines __phoebeReaderSet. Named here so they get the reader's
+           ground and the aA, and the veil waits for them like any reader
+           page. No Standard: see makeStandardItem. */
+        if isPhoebeText(url) { return true }
         // Everyone else's page is theirs, unless they have said yes.
         guard readerAllowed(host) else { return false }
         if isReaderHostName(host) { return true }
@@ -3719,6 +3693,122 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            (readerJS's isEcStudy, the same test). */
         if isEc && url.path.range(of: "/bible_study/.", options: .regularExpression) != nil { return true }
         return isEc && url.path.contains("witness-weekly-prayers")
+    }
+
+    private static func isOwnHost(_ host: String?) -> Bool {
+        let h = host?.lowercased()
+        return h == "withphoebe.app" || h == "www.withphoebe.app"
+    }
+
+    /** A text of Phoebe's own, written for the reader (/texts/…). */
+    static func isPhoebeText(_ url: URL?) -> Bool {
+        guard let url else { return false }
+        return isOwnHost(url.host) && url.path.hasPrefix("/texts/")
+    }
+
+    /**
+     * WHOSE WEBSITE THIS IS (owner, 2026-12-22: "the reader view should somehow
+     * show the website title"). Pages open as their publishers built them, so
+     * the bar says who that is: the name, and the address under it.
+     *
+     * Named here because most of these sites do not name themselves in a way a
+     * script can read; one that is not listed gives its own og:site_name, and
+     * failing that its address stands alone. ReaderActivity.java (Android)
+     * keeps the same list.
+     */
+    private static let siteNames: [(domain: String, name: String)] = [
+        ("oremus.org", "oremus Bible Browser"),
+        ("episcopalchurch.org", "The Episcopal Church"),
+        ("forwardmovement.org", "Forward Movement"),
+        ("ssje.org", "SSJE"),
+        ("cac.org", "CAC Daily Meditations"),
+        ("henrinouwen.org", "Henri Nouwen Society"),
+        ("livingchurch.org", "The Living Church"),
+        ("sojo.net", "Sojourners"),
+        ("grist.org", "Grist"),
+        ("taize.fr", "Taizé"),
+        ("thevcs.org", "Visual Commentary on Scripture"),
+        ("act.library.vanderbilt.edu", "Art in the Christian Tradition"),
+        ("venite.app", "Venite"),
+        ("abmcg.substack.com", "Andrew’s Version"),
+        ("averageepiscopalian.substack.com", "The Average Episcopalian"),
+        ("saltproject.org", "SALT Project"),
+        ("vts.edu", "Virginia Theological Seminary"),
+        ("buildfaith.org", "Building Faith"),
+        ("hymnary.org", "Hymnary.org"),
+        ("lectionarypage.net", "The Lectionary Page"),
+        ("bcponline.org", "The Online Book of Common Prayer"),
+        ("cathedral.org", "Washington National Cathedral"),
+        ("stjohndivine.org", "St. John the Divine"),
+        ("edow.org", "Diocese of Washington"),
+        ("dioceseny.org", "Diocese of New York"),
+        ("churchofengland.org", "The Church of England"),
+        ("anglicancommunion.org", "The Anglican Communion"),
+        ("creationjustice.org", "Creation Justice Ministries"),
+        ("ruralmigrantministry.org", "Rural Migrant Ministry"),
+        ("prayasyougo.org", "Pray As You Go"),
+    ]
+
+    static func siteName(_ host: String) -> String? {
+        let h = host.lowercased()
+        return siteNames.first { h == $0.domain || h.hasSuffix("." + $0.domain) }?.name
+    }
+
+    private let siteNameLabel = UILabel()
+    private let siteHostLabel = UILabel()
+    private lazy var siteTitleView: UIStackView = {
+        siteNameLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        siteHostLabel.font = .systemFont(ofSize: 11)
+        for label in [siteNameLabel, siteHostLabel] {
+            label.textAlignment = .center
+            // The longest names shrink a little beside Done and Previous
+            // before they are cut off.
+            label.adjustsFontSizeToFitWidth = true
+            label.minimumScaleFactor = 0.75
+            label.lineBreakMode = .byTruncatingTail
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        let stack = UIStackView(arrangedSubviews: [siteNameLabel, siteHostLabel])
+        stack.axis = .vertical
+        stack.alignment = .fill
+        stack.isAccessibilityElement = true
+        stack.accessibilityTraits = .header
+        return stack
+    }()
+
+    /**
+     * Put the current page's website in the middle of the bar. Called as each
+     * page commits, so it follows a link to another site; `ownName` is what the
+     * page calls its site, read once it has loaded.
+     *
+     * Nothing on Phoebe's own pages: they carry their own heading (see
+     * isSelfTitledPage), and a course reading keeps the course's name.
+     */
+    private func refreshSiteTitle(ownName: String? = nil) {
+        guard let host = (webView?.url ?? url).host?.lowercased(), !host.isEmpty, !Self.isOwnHost(host) else {
+            navigationItem.titleView = nil
+            return
+        }
+        let address = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let own = ownName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let name = Self.siteName(host) ?? (!own.isEmpty && own.count <= 40 ? own : address)
+        siteNameLabel.text = name
+        siteHostLabel.text = address
+        siteHostLabel.isHidden = name.lowercased() == address
+        siteTitleView.accessibilityLabel = siteHostLabel.isHidden ? name : "\(name), \(address)"
+        // Taken off and put back: the bar measures a title view only when it
+        // is given one, and would keep the last name's width.
+        navigationItem.titleView = nil
+        navigationItem.titleView = siteTitleView
+    }
+
+    /** …and, for a site not on the list, the name it gives itself. */
+    private func readSiteOwnName() {
+        guard let host = (webView.url ?? url).host, Self.siteName(host) == nil, !Self.isOwnHost(host) else { return }
+        webView.evaluateJavaScript("(document.querySelector('meta[property=\"og:site_name\"]')||{}).content||''") { [weak self] value, _ in
+            guard let self, self.webView.url?.host == host, let name = value as? String, !name.isEmpty else { return }
+            self.refreshSiteTitle(ownName: name)
+        }
     }
 
     /** One of Phoebe's OWN pages, opened in the reader so a video can play:
@@ -4224,6 +4314,20 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         return display
     }
 
+    /**
+     * Standard/Reader, for a publisher's page the reader dresses, and nil on
+     * Phoebe's own (/texts/, the Brother Lawrence course). Those have no other
+     * version to go back to: owner, 2026-12-22, of that button: "keep the
+     * green design".
+     */
+    private func makeStandardItem() -> UIBarButtonItem? {
+        guard !Self.isPhoebeText(webView?.url ?? url) else { return nil }
+        let item = UIBarButtonItem(title: readerViewOn ? "Standard" : "Reader", style: .plain, target: self, action: #selector(toggleReaderView))
+        item.accessibilityLabel = "Switch between Phoebe's reader view and the standard page"
+        standardItem = item
+        return item
+    }
+
     private func applyReaderState() {
         webView?.evaluateJavaScript("window.__phoebeReaderSet && window.__phoebeReaderSet(\(readerViewOn))", completionHandler: nil)
         standardItem?.title = readerViewOn ? "Standard" : "Reader"
@@ -4369,6 +4473,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             self?.progressView.setProgress(0, animated: false)
         }
         updateNavButtons()
+        readSiteOwnName()
         // The page has painted — take its background and match the chrome to it.
         syncChromeToPage()
         refreshReaderChrome()
@@ -4482,6 +4587,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         updateNavButtons()
+        refreshSiteTitle()
         /**
          * PUSH THE NATIVE READER STATE INTO THE NEW DOCUMENT.
          *

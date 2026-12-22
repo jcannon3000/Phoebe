@@ -171,6 +171,10 @@ public class ReaderActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private FrameLayout rootFrame;
     private TextView readerToggle;
+    private TextView siteName;
+    private TextView siteHost;
+    /** The practice's own name, for the centre of the bar on a page of ours. */
+    private String practiceTitle = "";
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** The reader script, or null when the asset wasn't generated (a build
      *  that skipped cap:sync:android): the page then shows as published. */
@@ -339,6 +343,7 @@ public class ReaderActivity extends Activity {
             }
             @Override
             public void onPageStarted(WebView v, String u, android.graphics.Bitmap favicon) {
+                refreshSiteTitle(u, null);
                 // A new page: nothing is known about it until the script says.
                 setReaderActive(false);
                 probesLeft = 12;
@@ -369,6 +374,7 @@ public class ReaderActivity extends Activity {
             public void onPageFinished(WebView v, String u) {
                 spinner.setVisibility(View.GONE);
                 probeReader();
+                readSiteOwnName(u);
                 v.evaluateJavascript(CAC_TODAY_JS, null);
                 v.evaluateJavascript(SUBSTACK_POPUP_JS, null);
             }
@@ -386,6 +392,8 @@ public class ReaderActivity extends Activity {
 
         rootFrame = root;
         setContentView(root);
+        practiceTitle = officeTitle == null ? "" : officeTitle;
+        refreshSiteTitle(url, null);
 
         /*
          * THE LIVE PAGE FIRST, ALWAYS (owner, 2026-12-22). The copy this phone
@@ -492,23 +500,124 @@ public class ReaderActivity extends Activity {
         recreate();
     }
 
+    private static String hostOf(String u) {
+        String h = u == null ? null : android.net.Uri.parse(u).getHost();
+        return h == null ? "" : h.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static boolean isOwnHost(String host) {
+        return host.equals("withphoebe.app") || host.equals("www.withphoebe.app");
+    }
+
+    /**
+     * A text of Phoebe's own (/texts/…, the Brother Lawrence course). It has
+     * one look, so no Standard button, and an old choice of Standard on
+     * another page does not reach it (owner, 2026-12-22: "keep the green
+     * design").
+     */
+    private boolean isPhoebeText() {
+        String u = web != null ? web.getUrl() : null;
+        if (u == null) return false;
+        String path = android.net.Uri.parse(u).getPath();
+        return isOwnHost(hostOf(u)) && path != null && path.startsWith("/texts/");
+    }
+
+    private boolean readerShown() { return readerOn || isPhoebeText(); }
+
+    /**
+     * WHOSE WEBSITE THIS IS (owner, 2026-12-22: "the reader view should somehow
+     * show the website title"): the name in the bar, the address under it. The
+     * same list as iOS's BibleWebViewController.siteNames, where the why is.
+     */
+    private static final String[][] SITE_NAMES = {
+            { "oremus.org", "oremus Bible Browser" },
+            { "episcopalchurch.org", "The Episcopal Church" },
+            { "forwardmovement.org", "Forward Movement" },
+            { "ssje.org", "SSJE" },
+            { "cac.org", "CAC Daily Meditations" },
+            { "henrinouwen.org", "Henri Nouwen Society" },
+            { "livingchurch.org", "The Living Church" },
+            { "sojo.net", "Sojourners" },
+            { "grist.org", "Grist" },
+            { "taize.fr", "Taizé" },
+            { "thevcs.org", "Visual Commentary on Scripture" },
+            { "act.library.vanderbilt.edu", "Art in the Christian Tradition" },
+            { "venite.app", "Venite" },
+            { "abmcg.substack.com", "Andrew’s Version" },
+            { "averageepiscopalian.substack.com", "The Average Episcopalian" },
+            { "saltproject.org", "SALT Project" },
+            { "vts.edu", "Virginia Theological Seminary" },
+            { "buildfaith.org", "Building Faith" },
+            { "hymnary.org", "Hymnary.org" },
+            { "lectionarypage.net", "The Lectionary Page" },
+            { "bcponline.org", "The Online Book of Common Prayer" },
+            { "cathedral.org", "Washington National Cathedral" },
+            { "stjohndivine.org", "St. John the Divine" },
+            { "edow.org", "Diocese of Washington" },
+            { "dioceseny.org", "Diocese of New York" },
+            { "churchofengland.org", "The Church of England" },
+            { "anglicancommunion.org", "The Anglican Communion" },
+            { "creationjustice.org", "Creation Justice Ministries" },
+            { "ruralmigrantministry.org", "Rural Migrant Ministry" },
+            { "prayasyougo.org", "Pray As You Go" }
+    };
+
+    private static String knownSiteName(String host) {
+        for (String[] s : SITE_NAMES) {
+            if (host.equals(s[0]) || host.endsWith("." + s[0])) return s[1];
+        }
+        return null;
+    }
+
+    /** Follows the page, so a link to another site renames the bar. */
+    private void refreshSiteTitle(String u, String ownName) {
+        if (siteName == null || siteHost == null) return;
+        String host = hostOf(u);
+        if (host.isEmpty() || isOwnHost(host)) {
+            siteName.setText(practiceTitle);
+            siteHost.setVisibility(View.GONE);
+            return;
+        }
+        String address = host.startsWith("www.") ? host.substring(4) : host;
+        String own = ownName == null ? "" : ownName.trim();
+        String name = knownSiteName(host);
+        if (name == null) name = !own.isEmpty() && own.length() <= 40 ? own : address;
+        siteName.setText(name);
+        siteHost.setText(address);
+        siteHost.setVisibility(name.equalsIgnoreCase(address) ? View.GONE : View.VISIBLE);
+    }
+
+    /** A site not on the list may name itself. */
+    private void readSiteOwnName(String u) {
+        final String host = hostOf(u);
+        if (web == null || host.isEmpty() || isOwnHost(host) || knownSiteName(host) != null) return;
+        web.evaluateJavascript("(document.querySelector('meta[property=\"og:site_name\"]')||{}).content||''", v -> {
+            if (web == null || v == null || !hostOf(web.getUrl()).equals(host)) return;
+            try {
+                // The answer comes back as a JSON string; an array reads it whole.
+                String own = new JSONArray("[" + v + "]").optString(0, "");
+                if (!own.isEmpty()) refreshSiteTitle(u, own);
+            } catch (org.json.JSONException ignored) { }
+        });
+    }
+
     private void setReaderActive(boolean active) {
         readerActive = active;
-        if (readerToggle != null) readerToggle.setVisibility(active ? View.VISIBLE : View.GONE);
+        if (readerToggle != null) readerToggle.setVisibility(active && !isPhoebeText() ? View.VISIBLE : View.GONE);
         syncBackdrop();
     }
 
     /** Tell the page which view is wanted, and name the button after what tapping it will do. */
     private void applyReaderState() {
         if (web == null) return;
-        web.evaluateJavascript("window.__phoebeReaderSet && window.__phoebeReaderSet(" + readerOn + ")", null);
+        web.evaluateJavascript("window.__phoebeReaderSet && window.__phoebeReaderSet(" + readerShown() + ")", null);
         if (readerToggle != null) readerToggle.setText(readerOn ? "Standard" : "Reader");
         syncBackdrop();
     }
 
     /** The leaf belongs to reader mode only — Standard shows the site's own ground. */
     private void syncBackdrop() {
-        if (backdrop != null) backdrop.setVisibility(readerActive && readerOn ? View.VISIBLE : View.INVISIBLE);
+        if (backdrop != null) backdrop.setVisibility(readerActive && readerShown() ? View.VISIBLE : View.INVISIBLE);
     }
 
     private View buildBackdrop() {
@@ -541,12 +650,16 @@ public class ReaderActivity extends Activity {
         done.setOnClickListener(v -> finish());
         bar.addView(done);
 
-        TextView t = new TextView(this);
-        t.setText(title == null ? "" : title);
-        t.setTextColor(SAGE);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        t.setMaxLines(1);
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER);
+        siteName = titleLine(WARM, 13);
+        siteName.setTypeface(Typeface.DEFAULT_BOLD);
+        siteName.setText(title == null ? "" : title);
+        t.addView(siteName);
+        siteHost = titleLine(SAGE, 11);
+        siteHost.setVisibility(View.GONE);
+        t.addView(siteHost);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         bar.addView(t, tp);
@@ -580,6 +693,16 @@ public class ReaderActivity extends Activity {
             bar.addView(prev);
         }
         return bar;
+    }
+
+    private TextView titleLine(int color, int sp) {
+        TextView t = new TextView(this);
+        t.setTextColor(color);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+        return t;
     }
 
     private TextView barButton(String text) {
