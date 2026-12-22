@@ -1,6 +1,6 @@
 import { useLocation } from "wouter";
 import { useQueries } from "@tanstack/react-query";
-import { MenuHub, MenuRow, type MenuHubGroup } from "@/components/MenuHub";
+import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
 import { apiRequest } from "@/lib/queryClient";
 import { useOnline } from "@/lib/offline";
 import { useShowCourses, courseCompletion } from "@/lib/cacCourses";
@@ -12,23 +12,13 @@ import { useShowCourses, courseCompletion } from "@/lib/cacCourses";
 // Sunday. And then also do the National Cathedral podcast on there as well. As
 // well as show the Way of Love … instead of on courses."
 //
-// So: Sermons, one section, each church's name typed once with its last three
-// under it (owner, later that day: "just have the last 3 sermons from each, and
-// then just have it Washington National Cathedral. Like just type the names";
-// it had been the name on every one of nine cards); then the shows, a row each.
-// It was the Sermons page for a few hours, and /menu/sermons still opens it.
-//
-// THREE FROM EACH, not three in all: the Brothers at SSJE preach most days, so
-// the three newest overall would often be theirs alone.
-//
-// NEWEST FIRST AS PREACHED, with no preference for a Sunday. That rule belonged
-// to a section headed "Last Sunday", and to the weekly home card
-// (api-server lib/sermonWeeklies), which keeps it.
+// So: Last Sunday, ONE sermon from each church, three in all, the church's name
+// on the card (owner, later that day: "I wanted last Sundays with just 3, with
+// each of the church's sermons, not each church with 3"); then the shows, a row
+// each. It was the Sermons page for a few hours, and /menu/sermons still opens it.
 //
 // A TAP PLAYS THAT SERMON by its id (?ep=), on the church's own show page, so
 // the player, the resume position and the history are the same as everywhere.
-
-const PER_CHURCH = 3;
 
 /**
  * THE OWNER'S THREE, named here rather than read from the registry's `sermons`
@@ -66,14 +56,29 @@ const TITLES = "Br\\.|Fr\\.|Sr\\.|The Rev|The Reverend|The Very|The Rt\\.|The Ri
  * posts the same day, so its post date stands, read on their own clock (an
  * evening homily is already tomorrow in UTC).
  */
-export function sermonDay(ep: Pick<Episode, "title" | "publishedAt">): string {
+function preachedOn(ep: Pick<Episode, "title" | "publishedAt">): { at: Date; timeZone: string } | null {
   const t = ep.title ?? "";
   const a = MONTH_FIRST.exec(t);
   const b = a ? null : DAY_FIRST.exec(t);
   const named = a ? `${a[1]} ${a[2]}, ${a[3]}` : b ? `${b[2]} ${b[1]}, ${b[3]}` : null;
   const at = named ? new Date(`${named} 12:00:00 GMT`) : ep.publishedAt ? new Date(ep.publishedAt) : null;
-  if (!at || Number.isNaN(at.getTime())) return "";
-  return at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: named ? "UTC" : "America/New_York" });
+  if (!at || Number.isNaN(at.getTime())) return null;
+  return { at, timeZone: named ? "UTC" : "America/New_York" };
+}
+
+export function sermonDay(ep: Pick<Episode, "title" | "publishedAt">): string {
+  const d = preachedOn(ep);
+  return d ? d.at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: d.timeZone }) : "";
+}
+
+/** The newest sermon preached on a SUNDAY: SSJE preaches on weekdays too, and
+ *  Tuesday's homily isn't last Sunday's sermon. With none, the newest there is. */
+export function sundaySermon(episodes: Episode[] | undefined): Episode | undefined {
+  const sermons = (episodes ?? []).filter((e) => e.sermon !== false && !!e.audioUrl);
+  return sermons.find((e) => {
+    const d = preachedOn(e);
+    return d?.at.toLocaleDateString("en-US", { weekday: "short", timeZone: d.timeZone }) === "Sun";
+  }) ?? sermons[0];
 }
 
 /**
@@ -100,10 +105,10 @@ export default function MenuPodcastsPage() {
   const [, setLocation] = useLocation();
   const online = useOnline();
   // Twelve deep, from the same server cache the show pages fill: a feed carries
-  // other things between sermons, and three are wanted once those are out.
+  // other things, and weekday homilies, between Sundays.
   const feeds = useQueries({
     queries: CHURCHES.map((c) => ({
-      queryKey: [`/api/podcasts/show/${c.slug}`, "last-three"],
+      queryKey: [`/api/podcasts/show/${c.slug}`, "last-sunday"],
       queryFn: () => apiRequest("GET", `/api/podcasts/show/${c.slug}?limit=12`) as Promise<ShowResponse>,
       staleTime: 15 * 60_000,
     })),
@@ -111,15 +116,11 @@ export default function MenuPodcastsPage() {
 
   // All three first, so a slow church never slips in above a row already read.
   const waiting = feeds.some((q) => q.isPending);
-  const churches = CHURCHES.map((c, i) => ({
-    ...c,
-    sermons: (feeds[i]!.data?.episodes ?? []).filter((e) => e.sermon !== false && !!e.audioUrl).slice(0, PER_CHURCH),
-  }));
-  const heardFrom = churches.filter((c) => c.sermons.length > 0);
+  const churches = CHURCHES.map((c, i) => ({ ...c, ep: sundaySermon(feeds[i]!.data?.episodes) }));
   // Said plainly: a church left out because its feed didn't answer would read
   // as one that hasn't preached.
-  const missing = waiting ? [] : churches.filter((c) => c.sermons.length === 0).map((c) => c.name);
-  const note = waiting ? "Finding the latest sermons…" : missing.length ? `We couldn't reach ${missing.join(" or ")} just now.` : null;
+  const missing = waiting ? [] : churches.filter((c) => !c.ep).map((c) => c.name);
+  const note = waiting ? "Finding Sunday's sermons…" : missing.length ? `We couldn't reach ${missing.join(" or ")} just now.` : null;
 
   // Bishop Curry's Way of Love opens its seasons, which carry their own
   // progress; the row says how much of it has been heard.
@@ -130,33 +131,19 @@ export default function MenuPodcastsPage() {
 
   const groups: MenuHubGroup[] = [
     {
-      header: "Sermons",
-      items: [],
-      content: (
-        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          {!waiting && heardFrom.map((c) => (
-            <div key={c.slug}>
-              <h3 style={{ fontSize: 15, lineHeight: "20px", fontWeight: 600, color: "#C8D4C0", margin: "0 0 8px" }}>{c.name}</h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
-                {c.sermons.map((ep) => {
-                  const { label, by } = sermonWords(ep);
-                  return (
-                    <MenuRow
-                      key={ep.id}
-                      emoji="🎙️"
-                      label={label}
-                      sub={[by, sermonDay(ep)].filter(Boolean).join(" · ")}
-                      muted={!online}
-                      onClick={() => setLocation(`/podcasts/show/${c.slug}?ep=${encodeURIComponent(ep.id)}`)}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          {note && <p style={{ fontSize: 14, lineHeight: "20px", color: "#8FAF96", margin: 0 }}>{note}</p>}
-        </div>
-      ),
+      header: "Last Sunday",
+      items: waiting ? [] : churches.flatMap(({ slug, name, ep }) => {
+        if (!ep) return [];
+        const { label, by } = sermonWords(ep);
+        return [{
+          emoji: "🎙️",
+          label: name,
+          sub: [label, by, sermonDay(ep)].filter(Boolean).join(" · "),
+          muted: !online,
+          onClick: () => setLocation(`/podcasts/show/${slug}?ep=${encodeURIComponent(ep.id)}`),
+        }];
+      }),
+      content: note ? <p style={{ fontSize: 14, lineHeight: "20px", color: "#8FAF96", margin: !waiting && missing.length < churches.length ? "12px 0 0" : 0 }}>{note}</p> : undefined,
     },
     {
       header: "Podcasts",
@@ -183,7 +170,7 @@ export default function MenuPodcastsPage() {
     <MenuHub
       title="Podcasts"
       emoji="🎧"
-      subtitle="Sermons from three churches, and two shows to follow."
+      subtitle="Last Sunday's sermons, and two shows to follow."
       groups={groups}
       ruledHeaders
     />
