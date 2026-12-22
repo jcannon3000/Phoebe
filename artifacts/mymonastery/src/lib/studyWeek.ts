@@ -29,7 +29,10 @@ export type QuizQuestion =
   | { type: "choice"; prompt: string; options: string[]; answer: number; explain: string }
   | { type: "blank"; before: string; after: string; answer: string; bank: string[]; explain: string }
   | { type: "truefalse"; statement: string; answer: boolean; explain: string }
-  | { type: "reflect"; prompt: string };
+  | { type: "reflect"; prompt: string }
+  /** Two or three blanks in one quoted verse, from a word bank: the daily
+   *  Gospel trivia's (lib/gospelTrivia). A blank between each of `parts`. */
+  | { type: "blanks"; parts: string[]; answers: string[]; bank: string[]; explain: string };
 
 export type StudyQuiz = {
   sundayDate: string;

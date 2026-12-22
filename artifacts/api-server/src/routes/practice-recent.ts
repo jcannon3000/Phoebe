@@ -71,8 +71,9 @@ router.get("/me/practice-recent", async (req, res): Promise<void> => {
       [userId, since],
     )),
     safe<{ day: string }>(pool.query(
+      // The Gospel trivia is a bonus beside the Daily Quiz, not the practice itself.
       `SELECT DISTINCT to_char(created_at AT TIME ZONE $2, 'YYYY-MM-DD') AS day FROM study_quiz_points
-        WHERE user_id = $1 AND created_at >= NOW() - INTERVAL '15 days'`,
+        WHERE user_id = $1 AND created_at >= NOW() - INTERVAL '15 days' AND step_key NOT LIKE 'gospel-%'`,
       [userId, tz],
     )),
   ]);

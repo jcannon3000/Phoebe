@@ -12,6 +12,7 @@ import { useSaintsCourse, findLesson, useLessonQuiz, markLessonDone, COURSE_PATH
 import { isNativeShell } from "@/lib/isNativeShell";
 import { findPresenceLesson, presenceBites, presencePartUrl, presenceQuizHref, usePresenceDone, PRESENCE_COURSE_PATH, PRESENCE_READER_TITLE } from "@/lib/presenceCourse";
 import { toast } from "@/hooks/use-toast";
+import { useGospelTrivia, gospelQuizHref, GOSPEL_NAME, GOSPEL_MAX_POINTS } from "@/lib/gospelTrivia";
 
 const WARM = "#F0EDE6";
 const SAGE = "#8FAF96";
@@ -62,9 +63,19 @@ export default function StudyReadPage() {
   const presenceParts = presence ? presenceBites(presence.lesson.slug) : 0;
   const presenceDone = usePresenceDone();
   useEffect(() => { if (presenceSlug && !presence) setLocation(PRESENCE_COURSE_PATH); }, [presenceSlug, presence, setLocation]);
+  /**
+   * THE DAILY GOSPEL TRIVIA (owner, 2026-12-20: "show it first in oremus, or
+   * if it's web, tell them it's going to open and then open the tab and come
+   * back and do the gospel trivia") — lib/gospelTrivia. Phoebe says what it
+   * is, then the Gospel on oremus, then its quiz: the scripture slide alone.
+   */
+  const gospelDay = lessonSlug || presenceSlug ? null : params.get("gospel");
+  const gospel = !!gospelDay;
+  const gt = useGospelTrivia(gospelDay);
+  const gospelDone = useStudyStepsDone(gt.data?.sundayDate ?? null);
   const isLife = !!saintMd || !!lessonSlug;
   const isFeast = found?.unit.key === "feasts";
-  const home = presenceSlug ? PRESENCE_COURSE_PATH : lessonSlug ? COURSE_PATH : "/study-week";
+  const home = presenceSlug ? PRESENCE_COURSE_PATH : lessonSlug ? COURSE_PATH : gospel ? "/menu/learn" : "/study-week";
   const { user } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
 
@@ -100,12 +111,14 @@ export default function StudyReadPage() {
     ? (found ? { name: found.lesson.name, url: found.lesson.url } : null)
     : saintMd ? day?.saint ?? null : null;
   // A "both" day (and a saint's) goes on to its quiz once the reading is done.
-  const thenQuiz = isLife || !!presence || params.get("then") === "quiz" || day?.kind === "both";
+  const thenQuiz = isLife || !!presence || gospel || params.get("then") === "quiz" || day?.kind === "both";
   const quizDay: PlanDay | null = saintMd ? day : (thenQuiz ? day : week.plan?.days.find((d) => d.kind === "quiz" && d.part === part) ?? null);
   const quizLocked = !lessonSlug && !!quizDay && !!sundayDate && isQuizLocked(sundayDate, quizDay, isAdmin);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
-  const wordRef = study?.wordRef ?? null;
-  const wordUrl = !isLife && wordRef ? bibleUrl(wordRef) : null;
+  // The trivia's Gospel opens at the address the server wrote its questions
+  // from — the same oremus page, and the same string the reader is warmed with.
+  const wordRef = gospel ? gt.data?.reference ?? null : study?.wordRef ?? null;
+  const wordUrl = gospel ? (gt.data?.url ?? (wordRef ? bibleUrl(wordRef) : null)) : !isLife && wordRef ? bibleUrl(wordRef) : null;
 
   /**
    * NO TRANSITION SLIDES (owner, 2026-12-12: "I don't think there needs to be
@@ -119,15 +132,17 @@ export default function StudyReadPage() {
     ? [{ kind: "intro" }, ...Array.from({ length: presenceParts }, (_, n) => ({ kind: "part" as const, k: n + 1 }))]
     : isLife
     ? [{ kind: "intro" }, { kind: "life" }]
+    : gospel
+    ? [{ kind: "intro" }, ...(wordUrl ? [{ kind: "word" as const }] : [])]
     : [
       { kind: "intro" },
       ...(wordUrl ? [{ kind: "word" as const }] : []),
       { kind: "study" },
-    ], [wordUrl, isLife, presenceParts]);
+    ], [wordUrl, isLife, presenceParts, gospel]);
   const [i, setI] = useState(0);
   const total = slides.length;
   const label = (n: number) => `${n + 1} of ${total}`;
-  const officeTitle = presence ? PRESENCE_READER_TITLE : lessonSlug ? COURSE_NAME : CARD_NAME;
+  const officeTitle = presence ? PRESENCE_READER_TITLE : lessonSlug ? COURSE_NAME : gospel ? GOSPEL_NAME : CARD_NAME;
 
   /**
    * Open a reading beat in the same tick as the tap (web popup rules).
@@ -223,7 +238,7 @@ export default function StudyReadPage() {
       const next = nextSlide?.kind === "study" && study && studyPart
         ? { url: studyPartUrl(study, studyPart, "noq"), slideLabel: label(n + 1), sectionLabel: "The reflection" }
         : undefined;
-      return openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: "The scripture", next });
+      return openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: gospel ? "The Gospel" : "The scripture", next });
     } else if (s.kind === "study" && study && studyPart) {
       // Without its questions: those come after the quiz, to sit with.
       return openOfficeReading(studyPartUrl(study, studyPart, "noq"), { officeTitle, slideLabel: label(n), sectionLabel: "The reflection" });
@@ -325,7 +340,9 @@ export default function StudyReadPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slides, study, studyPart, saint, presence?.lesson.slug]);
 
-  const quizHref = presence
+  const quizHref = gospelDay
+    ? gospelQuizHref(gospelDay)
+    : presence
     ? presenceQuizHref(presence.lesson.slug)
     : lessonSlug
     ? `/study-quiz?lesson=${encodeURIComponent(lessonSlug)}`
@@ -335,7 +352,7 @@ export default function StudyReadPage() {
   const finish = () => {
     forgetPlace();
     // The reading is marked as read; the day itself is kept by its quiz.
-    if (!isLife && !presence) markStudyStepDone(sundayDate, `${part}-read`);
+    if (!isLife && !presence && !gospel) markStudyStepDone(sundayDate, `${part}-read`);
     if (thenQuiz && !quizLocked) {
       studyHaptic("light");
       setLocation(quizHref);
@@ -354,8 +371,11 @@ export default function StudyReadPage() {
     ? `${presence.unit.title} · ${presence.index + 1} of ${presence.unit.lessons.length}`
     : lessonSlug
     ? (found ? `${found.unit.title} · ${found.index + 1} of ${found.unit.lessons.length}` : COURSE_NAME)
+    : gospel ? `Bonus · ${GOSPEL_NAME}`
     : dayName ? `${dayName} · ${CARD_NAME}` : CARD_NAME;
-  let title = presence ? presence.lesson.name : lessonSlug ? (saint?.name ?? "") : saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
+  // A Sunday's Gospel is the one read in church that day (api-server lib/gospelTrivia).
+  const gospelSunday = !!gospelDay && new Date(`${gospelDay}T12:00:00`).getDay() === 0;
+  let title = gospel ? (gospelSunday ? "This Sunday's Gospel" : "Today's Gospel") : presence ? presence.lesson.name : lessonSlug ? (saint?.name ?? "") : saintMd ? (saint ? `Feast of ${saint.name}` : "Feast day") : PART_TITLE[part];
   /**
    * PHOEBE SAYS WHAT IS COMING (owner, 2026-12-12: "show Phoebe on the first
    * slide … after you read this passage of scripture, you will be invited to
@@ -379,10 +399,18 @@ export default function StudyReadPage() {
    */
   const onWeb = !isNativeShell();
   // A Brother Lawrence part opens in this tab, so there is no tab to come back to.
-  const webNote = !onWeb || presence ? "" : quizLater
+  const webNote = !onWeb || presence ? "" : gospel
+    ? " It opens in a new tab — come back to this one when you've read it, and the questions will be waiting here."
+    : quizLater
     ? " Each reading opens in a new tab — come back to this one when you've finished."
     : " Each reading opens in a new tab — come back to this one when you've finished it, and the questions will be waiting here.";
-  const say = (presence
+  const say = (gospel
+    ? (!gt.data
+      ? "Finding today's Gospel…"
+      : !wordRef
+      ? "There's no Gospel to read for today's trivia."
+      : `${gospelSunday ? `This Sunday's Gospel, the one read in church today, is ${wordRef}.` : `Today's Gospel in the Daily Office is ${wordRef}.`} Read it once through, slowly. Then four questions on it: two on what happens, and two on its own words, with blanks to fill in. Up to ${GOSPEL_MAX_POINTS} points, a bonus on top of the Daily Quiz.`)
+    : presence
     ? `${presence.unitIndex === 0 && presence.index === 0 ? "This course reads The Practice of the Presence of God, the conversations and letters of Brother Lawrence, a section at a time. " : ""}This lesson is the ${presence.lesson.name}. ${presence.lesson.about} You'll read it in ${presenceParts === 1 ? "one part" : `${COUNT_WORDS[presenceParts] ?? presenceParts} short parts`}, one at a time. Then four questions to help you remember it.`
     : lessonSlug
     ? (isFeast
@@ -394,13 +422,13 @@ export default function StudyReadPage() {
   // ALREADY DONE TODAY (owner, 2026-12-16: "if they've already done it,
   // somehow indicate that they've done it"). Going through again is fine;
   // the points stand from the first time.
-  const dayDone = !!day && dayDoneSet.has(day.key);
+  const dayDone = gospel ? !!gt.data && gospelDone.has(gt.data.stepKey) : !!day && dayDoneSet.has(day.key);
   const sayNow = presence && presenceDone.has(presence.lesson.slug)
     ? `✓ You've finished this lesson before. You're welcome to read it again. ${say}`
     : lessonSlug && takenThisWeek
     ? `You already met ${saint?.name ?? "this saint"} in this week's Daily Quiz, and this lesson asks the same four questions. Would you like to take it again, or skip ahead to the next lesson?`
     : dayDone
-    ? `✓ You've already done this lesson. You're welcome to go through it again; your points from the first time stand. ${say}`
+    ? `✓ You've already done ${gospel ? "today's trivia" : "this lesson"}. You're welcome to go through it again; your points from the first time stand. ${say}`
     : say;
   /**
    * Said again on the slide that actually leaves — the moment it matters, and
@@ -426,12 +454,12 @@ export default function StudyReadPage() {
     action = { label: "Take it again", onClick: () => { studyHaptic("light"); goTo(1); } };
     second = { label: "Skip this lesson", onClick: skipLesson };
   } else if (slide.kind === "word") {
-    eyebrow = "The scripture";
+    eyebrow = gospel ? "The Gospel" : "The scripture";
     title = wordRef ?? "";
     body = readOpened ? backNote : `Read the passage slowly, once through.${tabNote}`;
     action = readOpened
       ? { label: nextWord, onClick: goOn }
-      : { label: onWeb ? "Open the scripture in a new tab" : "Open the scripture", onClick: () => openFor(i) };
+      : { label: `Open the ${gospel ? "Gospel" : "scripture"}${onWeb ? " in a new tab" : ""}`, onClick: () => openFor(i) };
     if (readOpened) second = { label: "Open it again", onClick: () => openFor(i) };
   } else if (slide.kind === "study") {
     eyebrow = "The reflection";

@@ -1593,13 +1593,14 @@ export async function runDailyQuizSender(opts: { forceNow?: boolean } = {}): Pro
         if (already) continue;
 
         // Already scored a Daily Quiz today: nothing to nudge toward. The
-        // table is made lazily, so a server without it simply sends.
+        // table is made lazily, so a server without it simply sends. The
+        // Gospel trivia (`gospel-…`) is a bonus, not the Daily Quiz.
         let quizzed = false;
         try {
           const q = await db.execute(sql`
             SELECT 1 FROM study_quiz_points
             WHERE user_id = ${r.userId}
-              AND step_key NOT LIKE 'psalms-%' AND step_key NOT LIKE 'course-%'
+              AND step_key NOT LIKE 'psalms-%' AND step_key NOT LIKE 'course-%' AND step_key NOT LIKE 'gospel-%'
               AND (created_at AT TIME ZONE ${tz})::date = ${today}::date
             LIMIT 1`);
           quizzed = (((q as unknown as { rows?: unknown[] }).rows) ?? []).length > 0;

@@ -30,6 +30,7 @@ import { planFor, type StudyPlan } from "./studyWeekPlan";
 import { pool } from "@workspace/db";
 import { ensureLeagueTables, idsOfPerson, personOf, standingsFor } from "./leagues";
 import { addDays } from "./leagueWeek";
+import { storedGospelTrivia, gospelStepKey, nyToday, type GospelQuestion } from "./gospelTrivia";
 
 let tableReady: Promise<void> | null = null;
 function ensureTable(): Promise<void> {
@@ -203,7 +204,6 @@ export const STREAK_DAYS = 5;
 
 async function awardBonuses(userId: number, sundayDate: string, stepKey: string, count: number, firstTry: number): Promise<{ perfectBonus: number; streakBonus: number; streak: number }> {
   let perfectNow = 0;
-  let streakNow = 0;
   const perfect = await db.execute(sql`
     SELECT COUNT(*) FILTER (WHERE points >= ${firstTry})::int AS twos FROM study_quiz_points
     WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey} AND q_index >= 0`);
@@ -213,6 +213,14 @@ async function awardBonuses(userId: number, sundayDate: string, stepKey: string,
       VALUES (${userId}, ${sundayDate}, ${stepKey}, -1, ${PERFECT_BONUS}) ON CONFLICT DO NOTHING RETURNING 1`);
     if ((ins.rows as unknown[]).length) perfectNow = PERFECT_BONUS;
   }
+  const { streakBonus: streakNow, streak } = await awardStreakBonus(userId, sundayDate, stepKey);
+  // Only what THIS submission awarded: a bonus already held isn't news.
+  return { perfectBonus: perfectNow, streakBonus: streakNow, streak };
+}
+
+/** The streak bonus: once a day, whichever quiz of the day earns it first. */
+async function awardStreakBonus(userId: number, sundayDate: string, stepKey: string): Promise<{ streakBonus: number; streak: number }> {
+  let streakNow = 0;
   const streak = await quizStreakDays(userId);
   if (STREAK_BONUS > 0 && streak >= STREAK_DAYS) {
     const today = nyYmd(new Date());
@@ -226,8 +234,7 @@ async function awardBonuses(userId: number, sundayDate: string, stepKey: string,
       if ((ins.rows as unknown[]).length) streakNow = STREAK_BONUS;
     }
   }
-  // Only what THIS submission awarded: a bonus already held isn't news.
-  return { perfectBonus: perfectNow, streakBonus: streakNow, streak };
+  return { streakBonus: streakNow, streak };
 }
 
 function nyYmd(d: Date): string {
@@ -365,4 +372,104 @@ export async function groupMatesWhoQuizzed(userId: number, step: { sundayDate: s
     [userId, step.sundayDate, step.stepKey],
   );
   return (r.rows as Array<{ name: string }>).map((x) => x.name);
+}
+
+// ── The daily Gospel trivia (lib/gospelTrivia) ───────────────────────────────
+
+/**
+ * ITS POINTS (owner, 2026-12-20: "2 points first time, 1 point second time,
+ * and 2 additional points for a perfect score the first time … Maybe it's one
+ * of them for 3 points. One of them is have the fill in the blanks 2 or 3
+ * blanks"; scoring confirmed as asked, at most 11). Each question 2 right the
+ * first time, the several-blank one 3; 1 for any of them got on a later try;
+ * 2 more when all four were right the first time.
+ *
+ * THEY COUNT LIKE THE DAILY QUIZ'S (owner's pick: "Boards and streak"). Kept
+ * in study_quiz_points under `gospel-YYYY-MM-DD`, in the week that ends on
+ * that day's Sunday (a Sunday's own), so the groups' boards and the streak
+ * read them with no change, and the streak bonus can come from either quiz,
+ * once a day. Not counted as the Daily Quiz itself: the noon nudge and the
+ * routine's Daily Quiz dots leave `gospel-` rows out.
+ *
+ * Graded here as the Daily Quiz is, with the same rule for a retake (it keeps
+ * its first time's points; a later one can only lift a miss to 1), and only
+ * for a day of the week in progress that has come.
+ */
+export const GOSPEL_FIRST = 2;
+export const GOSPEL_FIRST_BLANKS = 3;
+export const GOSPEL_LATER = 1;
+export const GOSPEL_PERFECT = 2;
+export const gospelFirstPoints = (q: GospelQuestion): number => (q.type === "blanks" ? GOSPEL_FIRST_BLANKS : GOSPEL_FIRST);
+
+/** The Sunday a day's week ends on: the day itself on a Sunday. */
+export function weekSundayOf(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const dow = new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay();
+  return dow === 0 ? day : addDays(day, 7 - dow);
+}
+
+function gospelRight(q: GospelQuestion, a: unknown): boolean {
+  if (q.type === "blanks") {
+    return Array.isArray(a) && a.length === q.answers.length
+      && q.answers.every((w, i) => typeof a[i] === "string" && (a[i] as string).trim().toLowerCase() === w.toLowerCase());
+  }
+  return isRight(q, a);
+}
+
+export async function recordGospelTrivia(userId: number, day: string, answers: Submission[]): Promise<ScoreResult> {
+  const today = nyToday();
+  const sundayDate = weekSundayOf(day);
+  if (day > today || sundayDate !== weekSundayOf(today)) return { ok: false, error: "not_this_week" };
+  const trivia = await storedGospelTrivia(day);
+  const questions = trivia?.questions ?? [];
+  if (!questions.length) return { ok: false, error: "no_such_quiz" };
+  if (!Array.isArray(answers) || answers.length > questions.length * 2) return { ok: false, error: "bad_answers" };
+  const stepKey = gospelStepKey(day);
+
+  await ensureTable();
+  const sumStep = async (): Promise<number> => {
+    const s = await db.execute(sql`
+      SELECT COALESCE(SUM(points), 0)::int AS n FROM study_quiz_points
+      WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey}`);
+    return Number((s.rows as Array<{ n: number }>)[0]?.n ?? 0);
+  };
+  const beforeRows = await db.execute(sql`
+    SELECT COUNT(*)::int AS n FROM study_quiz_points
+    WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey} AND q_index >= 0`);
+  const retake = Number((beforeRows.rows as Array<{ n: number }>)[0]?.n ?? 0) > 0;
+  const before = await sumStep();
+  const seen = new Set<number>();
+  for (const a of answers) {
+    const qi = Number(a?.q);
+    if (!Number.isInteger(qi) || qi < 0 || qi >= questions.length || seen.has(qi)) continue;
+    if (!Array.isArray(a.tries) || !a.tries.length) continue;
+    seen.add(qi);
+    const q = questions[qi]!;
+    const t = a.tries.slice(0, 2);
+    const points = gospelRight(q, t[0]) ? gospelFirstPoints(q) : t.slice(1).some((x) => gospelRight(q, x)) ? GOSPEL_LATER : 0;
+    await db.execute(sql`
+      INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
+      VALUES (${userId}, ${sundayDate}, ${stepKey}, ${qi}, ${points})
+      ON CONFLICT (user_id, sunday_date, step_key, q_index) DO UPDATE
+        SET points = GREATEST(study_quiz_points.points, LEAST(EXCLUDED.points, ${GOSPEL_LATER})),
+            updated_at = NOW()`);
+  }
+  // Perfect: every question holding its first-time points.
+  let perfectBonus = 0;
+  const held = await db.execute(sql`
+    SELECT q_index, points FROM study_quiz_points
+    WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key = ${stepKey} AND q_index >= 0`);
+  const byQ = new Map((held.rows as Array<{ q_index: number; points: number }>).map((x) => [Number(x.q_index), Number(x.points)]));
+  if (questions.every((q, i) => byQ.get(i) === gospelFirstPoints(q))) {
+    const ins = await db.execute(sql`
+      INSERT INTO study_quiz_points (user_id, sunday_date, step_key, q_index, points)
+      VALUES (${userId}, ${sundayDate}, ${stepKey}, -1, ${GOSPEL_PERFECT}) ON CONFLICT DO NOTHING RETURNING 1`);
+    if ((ins.rows as unknown[]).length) perfectBonus = GOSPEL_PERFECT;
+  }
+  const { streakBonus, streak } = await awardStreakBonus(userId, sundayDate, stepKey);
+  const r = await db.execute(sql`
+    SELECT COALESCE(SUM(points), 0)::int AS week
+    FROM study_quiz_points WHERE user_id = ${userId} AND sunday_date = ${sundayDate} AND step_key NOT LIKE 'course-%'`);
+  const earned = Math.max(0, (await sumStep()) - before);
+  return { ok: true, earned, weekPoints: Number((r.rows as Array<{ week: number }>)[0]?.week ?? 0), perfectBonus, streakBonus, streak, retake };
 }

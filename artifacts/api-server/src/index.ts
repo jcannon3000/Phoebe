@@ -13,6 +13,7 @@ import { startNewsletterIssueNotifier } from "./lib/newsletterIssueNotifier";
 import { startWitnessPrayerIngest } from "./lib/publicWitness";
 import { startFeastPrayerIngest } from "./lib/feastPrayers";
 import { startStudyQuizScheduler } from "./lib/studyQuiz";
+import { startGospelTriviaScheduler } from "./lib/gospelTrivia";
 import { captureError } from "./lib/sentry";
 // Bell system uses calendar events, not email cron — no scheduler needed
 
@@ -70,6 +71,7 @@ migrate()
       // Hourly look, ONE AI call a week: the coming Sunday's study quizzes
       // (lib/studyQuiz). Web process only, so a worker can't double it.
       startStudyQuizScheduler();
+      startGospelTriviaScheduler();
       // Every 10 min: send batched "you've been held in prayer today"
       // pushes for amens whose 2-hour coalescing window has elapsed.
       startPrayerHeldScanner();

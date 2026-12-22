@@ -18,6 +18,7 @@ import { useQuizGroupsVisible } from "@/lib/appSettings";
 import { useSaintsCourse, useLessonQuiz, findLesson, markLessonDone, COURSE_PATH, COURSE_NAME } from "@/lib/saintsCourse";
 import { wolQuizFor, recordWolQuiz, WOL_COURSE_PATH } from "@/lib/wayOfLoveQuiz";
 import { presenceQuizFor, markPresenceDone, PRESENCE_COURSE_PATH } from "@/lib/presenceCourse";
+import { useGospelTrivia, useTodaysGospelTrivia, gospelFirstPoints, GOSPEL_NAME, GOSPEL_MAX_POINTS } from "@/lib/gospelTrivia";
 
 function phoebeHaptic(ok: boolean): void {
   studyHaptic(ok ? "success" : "error");
@@ -31,7 +32,8 @@ const GOOD_BG = "rgba(46,107,64,0.92)";
 const MISS = "#E8A6A0";
 const MISS_BG = "rgba(92,38,38,0.94)";
 
-type Answer = number | string | boolean | null;
+/** A several-blank question's answer: one word per blank, null while empty. */
+type Answer = number | string | boolean | null | Array<string | null>;
 
 function isRight(q: QuizQuestion, a: Answer): boolean {
   switch (q.type) {
@@ -39,6 +41,7 @@ function isRight(q: QuizQuestion, a: Answer): boolean {
     case "blank": return typeof a === "string" && a.toLowerCase() === q.answer.toLowerCase();
     case "truefalse": return a === q.answer;
     case "reflect": return true;
+    case "blanks": return Array.isArray(a) && a.length === q.answers.length && q.answers.every((w, i) => (a[i] ?? "").toLowerCase() === w.toLowerCase());
   }
 }
 
@@ -48,6 +51,7 @@ function rightAnswer(q: QuizQuestion): string {
     case "blank": return q.answer;
     case "truefalse": return q.answer ? "True" : "False";
     case "reflect": return "";
+    case "blanks": return q.answers.join(" · ");
   }
 }
 
@@ -56,7 +60,11 @@ const KIND_LABEL: Record<QuizQuestion["type"], string> = {
   blank: "Fill in the blank",
   truefalse: "True or false?",
   reflect: "Reflect",
+  blanks: "Fill in the blanks",
 };
+
+/** No space before a full stop or comma: "a leafless ___." */
+const tightAfter = (s: string) => /^[.,;:!?’”)]/.test(s);
 
 function Tile({ children, selected, onClick, disabled }: { children: React.ReactNode; selected: boolean; onClick: () => void; disabled?: boolean }) {
   return (
@@ -108,26 +116,36 @@ export default function StudyQuizPage() {
   useEffect(() => { if (presenceSlug && !presence) setLocation(PRESENCE_COURSE_PATH); }, [presenceSlug, presence, setLocation]);
   // Any course: no points, no streak slide, no boards.
   const courseLesson = !!lessonSlug || !!wol || !!presence;
+  /**
+   * THE DAILY GOSPEL TRIVIA (owner, 2026-12-20) — lib/gospelTrivia. Its own
+   * questions and points (2 or 3 the first time, 1 later, 2 more for all four),
+   * the same closing slides as the Daily Quiz, no prayer after.
+   */
+  const gospelDay = courseLesson ? null : params.get("gospel");
+  const gospel = !!gospelDay;
+  const gt = useGospelTrivia(gospelDay);
+  /** The week these points count in: the trivia's own, else the quiz's. */
+  const weekSunday = gospel ? gt.data?.sundayDate ?? "" : sundayDate;
   // THE SUNDAY REVIEW — lib/studyWeek reviewQuestions.
-  const review = !courseLesson && params.get("review") === "1";
+  const review = !courseLesson && !gospel && params.get("review") === "1";
   const course = useSaintsCourse();
   const found = findLesson(course.data?.units, lessonSlug);
   const lessonQuiz = useLessonQuiz(lessonSlug);
   const { user, isLoading } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
-  const week = useStudyWeek(courseLesson ? null : sundayDate || null);
-  const quizLoading = lessonSlug ? lessonQuiz.isLoading : wol || presence ? false : week.isLoading;
+  const week = useStudyWeek(courseLesson || gospel ? null : sundayDate || null);
+  const quizLoading = lessonSlug ? lessonQuiz.isLoading : wol || presence ? false : gospel ? gt.isLoading : week.isLoading;
   // This day of the week's plan: a saint's, or one part of the study.
-  const step = courseLesson ? null : review ? (week.plan ? REVIEW_DAY : null) : week.plan?.days.find((d) => (saintMd
+  const step = courseLesson || gospel ? null : review ? (week.plan ? REVIEW_DAY : null) : week.plan?.days.find((d) => (saintMd
     ? d.kind === "saint" && d.saint?.md === saintMd
     : (d.kind === "quiz" || d.kind === "both") && d.part === part)) ?? null;
-  const quizName = presence ? presence.name : wol ? wol.name : found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
+  const quizName = gospel ? GOSPEL_NAME : presence ? presence.name : wol ? wol.name : found ? found.lesson.name : review ? REVIEW_TITLE : step?.kind === "saint" ? `Feast of ${step.saint?.name ?? "the day"}` : PART_TITLE[part];
   // A quiz ahead of its day goes back to the week (owner: "they just cant do
   // the quizes ahead"); admins too (2026-12-12).
   const locked = !!sundayDate && !isLoading && !!step && isQuizLocked(sundayDate, step, isAdmin);
   useEffect(() => { if (locked) setLocation("/study-week"); }, [locked, setLocation]);
 
-  const liveQuestions: QuizQuestion[] = presence ? presence.questions : wol ? wol.questions : lessonSlug
+  const liveQuestions: QuizQuestion[] = gospel ? (gt.data?.questions ?? []) : presence ? presence.questions : wol ? wol.questions : lessonSlug
     ? (lessonQuiz.data?.questions ?? []).filter((x) => x.type !== "reflect")
     : review ? reviewQuestions(week) : questionsFor(week, step);
   /**
@@ -139,7 +157,9 @@ export default function StudyQuizPage() {
   const shown = useRef<{ qs: QuizQuestion[]; ownReview: boolean } | null>(null);
   if (!shown.current && liveQuestions.length) shown.current = { qs: liveQuestions, ownReview: !!week.review?.length };
   const questions: QuizQuestion[] = shown.current?.qs ?? liveQuestions;
-  const weekDone = useStudyStepsDone(sundayDate || null);
+  const weekDone = useStudyStepsDone(weekSunday || null);
+  /** This run's key among the week's done steps. */
+  const doneKey = gospel ? gt.data?.stepKey ?? null : step?.key ?? null;
   const quizDays = (week.plan?.days ?? []).filter((d) => dayInfo(sundayDate, d).hasQuiz);
 
   /**
@@ -164,7 +184,15 @@ export default function StudyQuizPage() {
   const boardVisible = useQuizGroupsVisible();
   const [endPage, setEndPage] = useState(0);
   // The groups' boards for the third closing slide — fetched once finished.
-  const endBoard = useStudyLeaderboard(sundayDate || null, boardVisible && !courseLesson && !!user && finished);
+  const endBoard = useStudyLeaderboard(weekSunday || null, boardVisible && !courseLesson && !!user && finished);
+  /**
+   * THE BONUS, OFFERED AFTER THE DAILY QUIZ (owner, 2026-12-20: "after they do
+   * the daily it should show up"): once the Daily Quiz's last slide is closed —
+   * after its prayer, so nothing is skipped — today's Gospel trivia, if it's
+   * written and not done yet.
+   */
+  const bonus = useTodaysGospelTrivia(!courseLesson && !gospel);
+  const [showBonus, setShowBonus] = useState(false);
   const [streak, setStreak] = useState(0);
   /**
    * AFTER THE QUIZ, A PRAYER (owner, 2026-12-10: "after the quiz is over,
@@ -175,7 +203,7 @@ export default function StudyQuizPage() {
    * that (BibleWebViewController: phoebe-collect / phoebe-questions).
    */
   const [after, setAfter] = useState(false);
-  const { data: study } = useBibleStudy(wol ? null : sundayDate || null);
+  const { data: study } = useBibleStudy(wol || gospel ? null : sundayDate || null);
   const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
   // THE SUNDAY REVIEW CLOSES ON THIS SUNDAY'S COLLECT (owner, 2026-12-13: "at
   // the end, it did the lectionary big picture questions. Maybe it should be
@@ -191,7 +219,7 @@ export default function StudyQuizPage() {
   const closing: { eyebrow: string; title: string; body: string; cta: string; open: () => void } | null =
     // A Way of Love quiz ends on its result — never on this week's lectionary
     // questions (owner, 2026-12-15).
-    review || wol || presence
+    review || wol || presence || gospel
       ? null
     : found
       ? {
@@ -224,6 +252,13 @@ export default function StudyQuizPage() {
   const q = questions[qi];
   const graded = questions.filter((x) => x.type !== "reflect").length;
   const onRetry = pos >= questions.length;
+  /**
+   * What a question is worth: the Daily Quiz's 4 the first time and 2 on the
+   * second try (api-server lib/studyScores), the Gospel trivia's 2 (3 for the
+   * several-blank one) and 1.
+   */
+  const firstPts = (n: number): number => { const qq = questions[n]; return gospel && qq ? gospelFirstPoints(qq) : 4; };
+  const laterPts = gospel ? 1 : 2;
   /** Per question: 2 right first time, 1 right on the second try, 0 missed. */
   const pointsOf = (n: number): number => {
     const t = tries[n] ?? [];
@@ -233,10 +268,12 @@ export default function StudyQuizPage() {
   };
   const marks = questions.map((_, n) => pointsOf(n));
   const right = marks.filter((m) => m === 2).length;
-  const localPoints = marks.reduce((a, b) => a + b, 0);
+  const localPoints = marks.reduce((sum, m, n) => sum + (m === 2 ? firstPts(n) : m === 1 ? laterPts : 0), 0);
 
   const canCheck = q
-    ? q.type === "reflect" ? typeof answer === "string" && answer.trim().length > 0 : answer !== null
+    ? q.type === "reflect" ? typeof answer === "string" && answer.trim().length > 0
+      : q.type === "blanks" ? Array.isArray(answer) && answer.length === q.answers.length && answer.every((w) => !!w)
+      : answer !== null
     : false;
 
   const check = () => {
@@ -253,12 +290,22 @@ export default function StudyQuizPage() {
     // A course lesson scores nothing (owner, 2026-12-12: "If you're doing it
     // through the module, those points don't count to the leaderboard").
     if (courseLesson) return;
-    if (!user || !step || !sundayDate) return;
     // A choice is sent as its words, not its place (see studyScores isRight).
     const answers = Object.entries(all).map(([n, t]) => {
       const q = questions[Number(n)];
       return { q: Number(n), tries: t.map((a) => (q?.type === "choice" && typeof a === "number" ? (q.options[a] ?? a) : a)) };
     });
+    if (gospel) {
+      if (!user || !gospelDay) return;
+      apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean }>("POST", "/api/gospel-trivia/answers", { date: gospelDay, answers })
+        .then((r) => {
+          if (r?.ok) setScore({ earned: r.earned, weekPoints: r.weekPoints, perfectBonus: r.perfectBonus, streakBonus: r.streakBonus, streak: r.streak, retake: r.retake });
+          void qc.invalidateQueries({ queryKey: ["/api/study-quiz/leaderboard"] });
+        })
+        .catch(() => { /* points are a bonus; the day is still kept on the device */ });
+      return;
+    }
+    if (!user || !step || !sundayDate) return;
     apiRequest<{ ok: boolean; earned: number; weekPoints: number; perfectBonus?: number; streakBonus?: number; streak?: number; retake?: boolean }>("POST", "/api/study-quiz/answers", {
       date: sundayDate, stepKey: step.key, answers,
       // WHICH REVIEW WAS ASKED (audit, 2026-12-15): its own questions can be
@@ -275,13 +322,14 @@ export default function StudyQuizPage() {
     if (pos + 1 >= order.length) {
       setFinished(true);
       if (step) markStudyStepDone(sundayDate, step.key);
+      if (gospel && weekSunday && doneKey) markStudyStepDone(weekSunday, doneKey);
       if (lessonSlug) markLessonDone(lessonSlug);
       if (presenceSlug && presence) markPresenceDone(presenceSlug);
       // Its own card on the course page; listening is what completes the lesson.
       if (wolKey) recordWolQuiz(wolKey, right, graded);
       // A Way of Love lesson keeps no daily-quiz streak.
       // A Brother Lawrence lesson keeps it, as a Saints lesson does.
-      if (!wol) recordQuizDay(lessonSlug || presence ? null : week.plan);
+      if (!wol) recordQuizDay(lessonSlug || presence || gospel ? null : week.plan);
       setStreak(quizStreak());
       submit(tries);
       studyHaptic("celebration");
@@ -299,8 +347,11 @@ export default function StudyQuizPage() {
    * the page it was opened on. Only an in-app path is followed.
    */
   const backTo = (() => { const b = params.get("back") ?? ""; return b.startsWith("/") && !b.startsWith("//") ? b : null; })();
-  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } if (presence) { setLocation(PRESENCE_COURSE_PATH); return; } if (wol) { setLocation(WOL_COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
+  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (gospel) { setLocation("/menu/learn"); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } if (presence) { setLocation(PRESENCE_COURSE_PATH); return; } if (wol) { setLocation(WOL_COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
   const pick = (a: Answer) => { studyHaptic("light"); setAnswer(a); };
+  /** The end of the Daily Quiz's last slide: the bonus first, when there is one. */
+  const offerBonus = !courseLesson && !gospel && !!bonus && !bonus.done;
+  const endClose = () => { if (offerBonus) { studyHaptic("light"); setShowBonus(true); return; } close(); };
 
   if (locked) return null;
   const shell = (children: React.ReactNode, footer?: React.ReactNode) => (
@@ -320,7 +371,7 @@ export default function StudyQuizPage() {
         {/* ALREADY DONE (owner, 2026-12-16: "if they've already done it,
             somehow indicate that they've done it"). On the first question
             only, so finishing today's run doesn't flash it in. */}
-        {!!step && weekDone.has(step.key) && !finished && pos === 0 && !checked && (
+        {!!doneKey && weekDone.has(doneKey) && !finished && pos === 0 && !checked && (
           <p style={{ margin: "0 0 16px", padding: "10px 14px", borderRadius: 12, background: "rgba(140,200,150,0.14)", border: "1px solid rgba(140,200,150,0.4)", color: "#CFEFD3", fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>
             ✓ You've already done this one. Go again for practice; your points from the first time stand.
           </p>
@@ -362,7 +413,27 @@ export default function StudyQuizPage() {
     return shell(
       <div style={{ textAlign: "center", marginTop: 80 }}>
         <p style={{ fontSize: 18, margin: "0 0 8px" }}>This quiz isn't written yet.</p>
-        <p style={{ color: SAGE, margin: 0 }}>{lessonSlug ? "Phoebe couldn't write this lesson's questions just now. Try again in a few minutes." : saintMd ? "The saints' questions are written early in the week." : "The questions are written once this Sunday's reflection is published."}</p>
+        <p style={{ color: SAGE, margin: 0 }}>{gospel ? "Phoebe is still writing today's questions. Try again in a few minutes." : lessonSlug ? "Phoebe couldn't write this lesson's questions just now. Try again in a few minutes." : saintMd ? "The saints' questions are written early in the week." : "The questions are written once this Sunday's reflection is published."}</p>
+      </div>,
+    );
+  }
+
+  if (finished && showBonus && bonus) {
+    return shell(
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 6, animation: "phoebe-study-after 420ms ease-out 1" }}>
+        <style>{"@keyframes phoebe-study-after{from{opacity:0}to{opacity:1}}"}</style>
+        <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "0 0 4px", textAlign: "center" }}>Bonus · {GOSPEL_NAME}</p>
+        <PhoebeSays size="large">{`One more, if you like: today's Gospel, ${bonus.reference}. Read it, then four questions on it, for up to ${GOSPEL_MAX_POINTS} more points.`}</PhoebeSays>
+      </div>,
+      <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
+        <button type="button" onClick={() => { studyHaptic("light"); setLocation(bonus.href); }}
+          style={{ width: "100%", padding: "16px", marginBottom: 10, borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
+          Take the bonus
+        </button>
+        <button type="button" onClick={close}
+          style={{ width: "100%", padding: "12px", borderRadius: 16, border: "2px solid rgba(46,107,64,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+          Not now
+        </button>
       </div>,
     );
   }
@@ -381,9 +452,9 @@ export default function StudyQuizPage() {
           style={{ width: "100%", padding: "16px", marginBottom: 10, borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
           {closing.cta}
         </button>
-        <button type="button" onClick={close}
+        <button type="button" onClick={endClose}
           style={{ width: "100%", padding: "12px", borderRadius: 16, border: "2px solid rgba(46,107,64,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
-          Done
+          {offerBonus ? "Continue" : "Done"}
         </button>
       </div>,
     );
@@ -458,10 +529,10 @@ export default function StudyQuizPage() {
             </p>
             <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
               {marks.map((m, n) => (
-                <div key={n} aria-label={courseLesson ? (m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed") : m === 2 ? "Right first time, 4 points" : m === 1 ? "Right on the second try, 2 points" : "Missed"} style={{
+                <div key={n} aria-label={courseLesson ? (m === 2 ? "Right first time" : m === 1 ? "Right on the second try" : "Missed") : m === 2 ? `Right first time, ${firstPts(n)} points` : m === 1 ? `Right on the second try, ${laterPts} ${laterPts === 1 ? "point" : "points"}` : "Missed"} style={{
                   width: 40, height: 40, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 15, fontWeight: 800, color: m ? "#0B2414" : "#3A1414", background: m === 2 ? GOOD : m === 1 ? "#C9DDB0" : MISS,
-                }}>{m && (score?.retake || courseLesson) ? "✓" : m === 2 ? "+4" : m === 1 ? "+2" : "✗"}</div>
+                }}>{m && (score?.retake || courseLesson) ? "✓" : m === 2 ? `+${firstPts(n)}` : m === 1 ? `+${laterPts}` : "✗"}</div>
               ))}
             </div>
             <p style={{ fontSize: 15, color: SAGE, margin: "18px 0 0", maxWidth: 340, lineHeight: 1.5 }}>
@@ -469,7 +540,7 @@ export default function StudyQuizPage() {
                 // Every one got in the end, some on the second try: no "worth
                 // another listen" (owner, 2026-12-16).
                 : marks.length > 0 && marks.every((m) => m > 0) ? "You got every one in the end."
-                : wol ? "Worth another listen." : presence ? "Worth another read." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
+                : gospel ? "Worth another read of the Gospel." : wol ? "Worth another listen." : presence ? "Worth another read." : saintMd || lessonSlug ? "Worth another look at their life." : "Worth a second look at the reflection before Sunday."}
             </p>
           </>
         )}
@@ -570,10 +641,10 @@ export default function StudyQuizPage() {
       </div>,
       <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
         <button type="button"
-          onClick={!last ? () => { studyHaptic("light"); setEndPage(at + 1); } : closing ? () => { studyHaptic("light"); setAfter(true); } : close}
+          onClick={!last ? () => { studyHaptic("light"); setEndPage(at + 1); } : closing ? () => { studyHaptic("light"); setAfter(true); } : endClose}
           className="w-full"
           style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
-          {which === "collect" ? "Amen" : !last || closing ? "Continue" : "Done"}
+          {which === "collect" ? "Amen" : !last || closing || offerBonus ? "Continue" : "Done"}
         </button>
       </div>,
     );
@@ -582,7 +653,7 @@ export default function StudyQuizPage() {
   if (retryIntro) {
     return shell(
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        <PhoebeSays>Let's go back to the ones you missed. Get one now for 2 points.</PhoebeSays>
+        <PhoebeSays>{`Let's go back to the ones you missed. Get one now for ${laterPts} ${laterPts === 1 ? "point" : "points"}.`}</PhoebeSays>
       </div>,
       <div style={{ padding: "18px 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
         <button type="button" onClick={() => { studyHaptic("light"); setRetryIntro(false); }}
@@ -644,8 +715,7 @@ export default function StudyQuizPage() {
               >
                 {typeof answer === "string" ? answer : " "}
               </button>
-              {/* No space before a full stop or comma: "a leafless ___." */}
-              {/^[.,;:!?’”)]/.test(bq.after) ? "" : " "}
+              {tightAfter(bq.after) ? "" : " "}
               {bq.after}
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
@@ -653,6 +723,74 @@ export default function StudyQuizPage() {
                 const used = answer === w;
                 return (
                   <button key={w} type="button" disabled={checked || used} onClick={() => pick(w)}
+                    style={{
+                      padding: "11px 18px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer",
+                      color: used ? "transparent" : WARM, background: used ? "rgba(240,237,230,0.06)" : "rgba(9,26,16,0.5)",
+                      border: "2px solid rgba(46,107,64,0.55)", borderBottomWidth: 4,
+                    }}>
+                    {w}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        );
+      })()}
+
+      {/* SEVERAL BLANKS FROM ONE WORD BANK (owner, 2026-12-20: "One of them
+          is have the fill in the blanks 2 or 3 blanks. And there's a word
+          bank"). A word tapped in the bank fills the first empty blank; a
+          filled blank tapped gives its word back. The pieces between the
+          blanks are the Gospel's own, spaces and all (api-server
+          lib/gospelTrivia placeQuote). */}
+      {q!.type === "blanks" && (() => {
+        const mq = q as Extract<QuizQuestion, { type: "blanks" }>;
+        const n = mq.answers.length;
+        const slots: Array<string | null> = Array.isArray(answer) ? answer : Array.from({ length: n }, () => null);
+        const nextEmpty = slots.indexOf(null);
+        const place = (w: string) => {
+          if (nextEmpty < 0) return;
+          const nextSlots = [...slots];
+          nextSlots[nextEmpty] = w;
+          pick(nextSlots);
+        };
+        const unplace = (i: number) => {
+          const nextSlots = [...slots];
+          nextSlots[i] = null;
+          pick(nextSlots.every((x) => x === null) ? null : nextSlots);
+        };
+        return (
+          <>
+            <PhoebeSays>{`Fill in the ${n === 2 ? "two" : "three"} blanks from the words below.`}</PhoebeSays>
+            <p style={{ fontSize: 21, fontWeight: 600, lineHeight: 1.75, margin: "0 0 30px" }}>
+              {mq.parts.map((piece, i) => (
+                <span key={i}>
+                  {piece}
+                  {i < n && (
+                    <button
+                      type="button"
+                      aria-label={slots[i] ? `Blank ${i + 1}: ${slots[i]}. Tap to take it back.` : `Blank ${i + 1}, empty`}
+                      disabled={checked || !slots[i]}
+                      onClick={() => unplace(i)}
+                      style={{
+                        display: "inline-block", minWidth: 84, padding: "0 10px", margin: "0 2px", borderRadius: 12, fontFamily: FONT, fontSize: 19, fontWeight: 600,
+                        color: WARM, cursor: slots[i] && !checked ? "pointer" : "default", verticalAlign: "baseline", lineHeight: 1.5,
+                        background: slots[i] ? "rgba(46,107,64,0.5)" : "transparent",
+                        border: slots[i] ? "2px solid rgba(168,197,160,0.9)" : "none",
+                        borderBottom: slots[i] ? "2px solid rgba(168,197,160,0.9)" : `3px solid ${i === nextEmpty && !checked ? "rgba(168,197,160,0.95)" : "rgba(240,237,230,0.4)"}`,
+                      }}
+                    >
+                      {slots[i] ?? " "}
+                    </button>
+                  )}
+                </span>
+              ))}
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
+              {mq.bank.map((w) => {
+                const used = slots.includes(w);
+                return (
+                  <button key={w} type="button" disabled={checked || used || nextEmpty < 0} onClick={() => place(w)}
                     style={{
                       padding: "11px 18px", borderRadius: 14, fontFamily: FONT, fontSize: 17, fontWeight: 600, cursor: "pointer",
                       color: used ? "transparent" : WARM, background: used ? "rgba(240,237,230,0.06)" : "rgba(9,26,16,0.5)",
@@ -677,7 +815,7 @@ export default function StudyQuizPage() {
         {checked && q && (
           <div style={{ marginBottom: 14 }}>
             <p style={{ fontSize: 20, fontWeight: 700, margin: "0 0 4px", color: ok ? "#CFEFD3" : "#F6D2CE" }}>
-              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? `Got it!${courseLesson ? "" : " +2"}` : `Nicely done!${courseLesson ? "" : " +4"}`) : "Not quite"}
+              {q.type === "reflect" ? "Thank you" : ok ? (onRetry ? `Got it!${courseLesson ? "" : ` +${laterPts}`}` : `Nicely done!${courseLesson ? "" : ` +${firstPts(qi)}`}`) : "Not quite"}
             </p>
             {!ok && !reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>It comes back at the end for another try.</p>}
             {reveal && <p style={{ fontSize: 15, margin: "0 0 4px", color: WARM }}>Answer: {rightAnswer(q)}</p>}

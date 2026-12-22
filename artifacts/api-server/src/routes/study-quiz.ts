@@ -13,7 +13,9 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { storedStudyQuiz } from "../lib/studyQuiz";
 import { planFor } from "../lib/studyWeekPlan";
-import { recordQuiz, leaderboards, daysToSunday, type Submission } from "../lib/studyScores";
+import { recordQuiz, leaderboards, daysToSunday, recordGospelTrivia, weekSundayOf, type Submission } from "../lib/studyScores";
+import { storedGospelTrivia, ensureGospelTrivia, gospelRefFor, gospelStepKey, nyToday, addDay } from "../lib/gospelTrivia";
+import { bibleUrl } from "../lib/bibleGatewayUrl";
 import { storedReviewQuiz, ensureReviewQuiz } from "../lib/studyReview";
 import { perUserRateLimit } from "../lib/rate-limit";
 import { readAppSettings } from "./app-settings";
@@ -102,5 +104,53 @@ router.get("/study-quiz/leaderboard", async (req: Request, res: Response): Promi
     res.status(500).json({ error: "read_failed" });
   }
 });
+
+/**
+ * THE DAILY GOSPEL TRIVIA (owner, 2026-12-20) — lib/gospelTrivia. Open to
+ * everyone like the quizzes above; the points are signed-in only.
+ *
+ * GET /api/gospel-trivia?date=YYYY-MM-DD (today in New York by default): the
+ * day's Gospel, the oremus page it's read on, and its four questions, or
+ * `questions: null` while they're still being written. Asking for today's or
+ * tomorrow's nudges the writer; it keeps its own few-tries-a-day limit, and
+ * no other day is ever written on request.
+ */
+router.get("/gospel-trivia", async (req: Request, res: Response): Promise<void> => {
+  const today = nyToday();
+  const raw = String(req.query["date"] ?? "");
+  const day = raw ? raw : today;
+  if (!YMD.test(day)) { res.status(400).json({ error: "bad_date" }); return; }
+  try {
+    const stored = await storedGospelTrivia(day);
+    const reference = stored?.reference ?? gospelRefFor(day);
+    const url = stored?.url ?? (reference ? bibleUrl(reference) : null);
+    if (!stored && reference && (day === today || day === addDay(today, 1))) void ensureGospelTrivia(day);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ day, reference, url, sundayDate: weekSundayOf(day), stepKey: gospelStepKey(day), questions: stored?.questions ?? null });
+  } catch (err) {
+    console.warn("[gospel-trivia] read failed:", err);
+    res.status(500).json({ error: "read_failed" });
+  }
+});
+
+// POST /api/gospel-trivia/answers { date, answers: [{ q, tries: [...] }] }
+router.post(
+  "/gospel-trivia/answers",
+  perUserRateLimit("gospel-trivia-answers", { max: 30, windowMs: 60 * 60 * 1000 }),
+  async (req: Request, res: Response): Promise<void> => {
+    const user = req.user as SessionUser;
+    if (!user) { res.status(401).json({ error: "not_authenticated" }); return; }
+    const date = String(req.body?.date ?? "");
+    if (!YMD.test(date)) { res.status(400).json({ error: "bad_request" }); return; }
+    try {
+      const r = await recordGospelTrivia(user.id, date, (req.body?.answers ?? []) as Submission[]);
+      if (!r.ok) { res.status(409).json(r); return; }
+      res.json(r);
+    } catch (err) {
+      console.warn("[gospel-trivia] answers failed:", err);
+      res.status(500).json({ error: "save_failed" });
+    }
+  },
+);
 
 export default router;

@@ -13,6 +13,7 @@ import { useSaintsCourse, useLessonsDone, COURSE_PATH, COURSE_NAME } from "@/lib
 import { PRESENCE_UNITS, PRESENCE_COURSE_NAME, PRESENCE_COURSE_PATH, PRESENCE_LESSON_COUNT, usePresenceDone } from "@/lib/presenceCourse";
 import { WAY_OF_LOVE, WOL_LESSONS, WOL_TOTAL } from "@/lib/wayOfLoveCourse";
 import { useCourseProgress } from "@/lib/courseProgress";
+import { useTodaysGospelTrivia, GOSPEL_NAME, GOSPEL_MAX_POINTS } from "@/lib/gospelTrivia";
 
 /**
  * LEARN (/menu/learn — the drawer's Learn row and /menu's Learn group both
@@ -26,7 +27,9 @@ import { useCourseProgress } from "@/lib/courseProgress";
  *
  *   1. Today's lesson, as Phoebe's card, done or not. Done, it says so and
  *      still opens. A day with no lesson (a rest day, a Sunday with no
- *      review) has no card, and the page starts at Courses.
+ *      review) has no card, and the page starts at Courses. Under it, today's
+ *      Gospel trivia, its own card (owner, 2026-12-20: "it should show up on
+ *      the learn page as its own card") — lib/gospelTrivia — once written.
  *   2. Courses, in the owner's order: the Saints, Bishop Budde's Way of Love,
  *      Brother Lawrence. Each row carries its own progress.
  *   3. Listen: Presiding Bishop Curry's Way of Love, a row per season. The
@@ -47,13 +50,26 @@ export default function MenuLearnPage() {
   const online = useOnline();
 
   const todayStep = useTodaysStudyStep();
-  const hero = todayStep ? (
+  const lessonCard = todayStep ? (
     <PhoebeCard
       eyebrow={todayStep.done ? `${CARD_NAME} · Done` : CARD_NAME}
       title={todayStep.step.title}
       cta={todayStep.done ? "✓ Done · Look again" : todayStep.review ? "Take the review" : "Do today's lesson"}
       onOpen={() => { studyHaptic("light"); go(todayStep.href); }}
     />
+  ) : null;
+  const trivia = useTodaysGospelTrivia();
+  const triviaCard = trivia ? (
+    <PhoebeCard
+      eyebrow={`${GOSPEL_NAME} · ${trivia.done ? "Done" : "Bonus"}`}
+      title={trivia.reference}
+      body={`Read today's Gospel, then four questions on it. Up to ${GOSPEL_MAX_POINTS} points.`}
+      cta={trivia.done ? "✓ Done · Look again" : "Take the trivia"}
+      onOpen={() => { studyHaptic("light"); go(trivia.href); }}
+    />
+  ) : null;
+  const hero = lessonCard || triviaCard ? (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>{lessonCard}{triviaCard}</div>
   ) : undefined;
 
   // The Saints course: lessons done of its whole length, once the course has loaded.
