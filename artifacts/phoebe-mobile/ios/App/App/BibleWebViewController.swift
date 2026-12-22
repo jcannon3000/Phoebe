@@ -3375,6 +3375,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         let ground = readerOwnsGround ? (isQuizReading ? PhoebeBrowserColor.quizGround : PhoebeBrowserColor.deck) : bar
         view.backgroundColor = ground
         navigationController?.view.backgroundColor = ground
+        loadFailureView?.overrideUserInterfaceStyle = Self.isLightColor(ground) ? .light : .dark
         // The page's own body, behind the web view — not the bar's band, or a
         // cream masthead would tint the whole of a dark article's backdrop.
         // Clear in reader mode, or it hides the leaf painted behind it.
@@ -3795,9 +3796,44 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             var m = c && c.match(/[0-9.]+/g);
             return !!(m && m.length >= 3 && (m.length < 4 || parseFloat(m[3]) > 0.95));
           }
-          var body = getComputedStyle(document.body).backgroundColor;
+          /* A PAGE MAY WRITE ITS COLOURS ANY WAY IT LIKES. A stylesheet that
+             says oklch(...) is handed back as oklch(...), not rgb(...), and
+             parseCSSColor reads three numbers as red, green, blue: Taize's
+             near-white "0.98 0.002 247" became a bright blue bar. So let the
+             browser do the sum: paint one dot with it and read the dot. */
+          var dot = null;
+          function ground(el) {
+            var c = getComputedStyle(el).backgroundColor;
+            if (!c || c.indexOf("rgb") === 0 || c === "transparent") return c;
+            try {
+              if (!dot) {
+                var cv = document.createElement("canvas");
+                cv.width = 1; cv.height = 1;
+                dot = cv.getContext("2d", { willReadFrequently: true });
+              }
+              dot.clearRect(0, 0, 1, 1);
+              dot.fillStyle = "rgba(0,0,0,0)";
+              dot.fillStyle = c;
+              dot.fillRect(0, 0, 1, 1);
+              var d = dot.getImageData(0, 0, 1, 1).data;
+              return "rgba(" + d[0] + ", " + d[1] + ", " + d[2] + ", " + (d[3] / 255) + ")";
+            } catch (e) { return "rgba(0, 0, 0, 0)"; }
+          }
+          /* A SHADE IS NOT A GROUND. Forward Movement dims its page behind a
+             "Support our Ministry" box with a black sheet at a third strength.
+             Its own background says solid black; the opacity is a separate
+             property, on it or on whatever holds it. Reading only the first
+             gave a black bar over a white page. */
+          function solid(el) {
+            for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+              var st = getComputedStyle(n);
+              if (st.visibility === "hidden" || parseFloat(st.opacity) < 0.95) return false;
+            }
+            return true;
+          }
+          var body = ground(document.body);
           if (!opaque(body)) {
-            var html = getComputedStyle(document.documentElement).backgroundColor;
+            var html = ground(document.documentElement);
             if (opaque(html)) { body = html; }
             else {
               var best = null, bestArea = 0;
@@ -3806,8 +3842,8 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                 var el2 = all[i], r2 = el2.getBoundingClientRect();
                 var a2 = r2.width * r2.height;
                 if (a2 < 40000 || a2 <= bestArea) continue;
-                var bg2 = getComputedStyle(el2).backgroundColor;
-                if (opaque(bg2)) { best = bg2; bestArea = a2; }
+                var bg2 = ground(el2);
+                if (opaque(bg2) && solid(el2)) { best = bg2; bestArea = a2; }
               }
               /* White is the honest default for a page that paints nothing:
                  that is what the reader is looking at. */
@@ -3817,9 +3853,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
           var top = null;
           var el = document.elementFromPoint(window.innerWidth / 2, 3);
           while (el && el !== document.documentElement) {
-            var bg = getComputedStyle(el).backgroundColor;
+            var bg = ground(el);
             var m = bg && bg.match(/[0-9.]+/g);
-            if (m && m.length >= 3 && (m.length < 4 || parseFloat(m[3]) > 0.95)) { top = bg; break; }
+            if (m && m.length >= 3 && (m.length < 4 || parseFloat(m[3]) > 0.95) && solid(el)) { top = bg; break; }
             el = el.parentElement;
           }
           return JSON.stringify({ body: body, top: top });
@@ -4394,6 +4430,11 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         let panel = UIView()
         panel.translatesAutoresizingMaskIntoConstraints = false
         panel.backgroundColor = .clear
+        // This controller is .dark throughout (viewDidLoad), so the message
+        // came out white on a white page. It follows the ground it lies on.
+        if let ground = view.backgroundColor {
+            panel.overrideUserInterfaceStyle = Self.isLightColor(ground) ? .light : .dark
+        }
 
         let label = UILabel()
         label.numberOfLines = 0
