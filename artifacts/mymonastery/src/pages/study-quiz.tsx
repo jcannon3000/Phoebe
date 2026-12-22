@@ -225,7 +225,7 @@ export default function StudyQuizPage() {
       ? {
           eyebrow: "A prayer to close",
           title: `The collect for ${found.lesson.name}`,
-          body: "The Church's own prayer for this day. Pray it slowly, aloud if you can.",
+          body: "The Church's own prayer for this day. It's at the top of the page on Forward Movement's website. Pray it slowly, aloud if you can.",
           cta: "Pray the collect",
           open: () => openOfficeReading(`${found.lesson.url}#phoebe-collect=1`, { officeTitle: COURSE_NAME, slideLabel: "After the quiz", sectionLabel: "Their collect" }),
         }
@@ -233,7 +233,7 @@ export default function StudyQuizPage() {
       ? {
           eyebrow: "A prayer to close",
           title: `The collect for ${step.saint.name}`,
-          body: "The Church's own prayer for this day. Pray it slowly, aloud if you can.",
+          body: "The Church's own prayer for this day. It's at the top of the page on Forward Movement's website. Pray it slowly, aloud if you can.",
           cta: "Pray the collect",
           open: () => openOfficeReading(`${step.saint!.url}#phoebe-collect=1`, { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: step.saint!.feast ? "The collect" : "Their collect" }),
         }
@@ -241,7 +241,7 @@ export default function StudyQuizPage() {
         ? {
             eyebrow: "To sit with",
             title: PART_TITLE[part],
-            body: "The reflection closes with a few questions. Nothing to write down: read them slowly, let one stay with you, and bring it to God.",
+            body: `The part you read on The Episcopal Church's website, “${studyPart.anchor}”, ends with a few questions. Open the page again and scroll down to them. Nothing to write down: read them slowly, let one stay with you, and bring it to God.`,
             cta: "Open the questions",
             open: () => openOfficeReading(studyPartUrl(study, studyPart, "questions"), { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: "To sit with" }),
           }

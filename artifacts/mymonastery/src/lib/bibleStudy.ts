@@ -130,5 +130,20 @@ export function useBibleStudy(sundayDate?: string | null) {
   return q;
 }
 
+/**
+ * WHERE ON THEIR PAGE THE DAY'S READING IS, IN WORDS (owner, 2026-12-22: "help
+ * them understand they will look on that section of the website").
+ *
+ * The study opens as The Episcopal Church made it — one long page holding all
+ * three movements — so Phoebe has to say which heading to read from and which
+ * one to stop at. Both are the page's own markers, as the server read them.
+ * The last movement runs to the closing prayer, which is not one of the parts,
+ * so it is given no stopping place.
+ */
+export function studySection(study: BibleStudy, part: StudyPart): { heading: string; until: string | null } {
+  const at = study.parts.findIndex((p) => p.key === part.key);
+  return { heading: part.anchor, until: study.parts[at + 1]?.anchor ?? null };
+}
+
 /** Has a study actually been published for that Sunday? `parts` is the tell. */
 export const hasStudy = (s: BibleStudy | null | undefined): boolean => (s?.parts?.length ?? 0) > 0;
