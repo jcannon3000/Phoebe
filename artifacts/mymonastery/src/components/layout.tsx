@@ -465,16 +465,11 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   h1 still says This Sunday because that is what it is showing. The
                   route and the i18n key stay `this_sunday`. */}
               <MenuRow emoji="🗓️" label={t("menu.this_sunday", { defaultValue: "Sunday" })} onClick={() => goCategory("/this-sunday")} />
+              {/* SERMONS IS BACK (owner, 2026-12-22: "create a new tab that says
+                  sermons … Take the sermons off Sunday"), right after the page
+                  they came off. Off this menu from 2026-09-19 until then. */}
+              <MenuRow emoji="🎙️" label={t("menu.sermons", { defaultValue: "Sermons" })} onClick={() => goCategory("/menu/sermons")} />
               <MenuRow emoji="🎓" label={t("menu.learn", { defaultValue: "Learn" })} onClick={() => goCategory("/menu/learn")} />
-              {/* SERMONS IS OFF THE MENU (owner, 2026-09-19: "i want to take
-                  out the sermons tab from the menu and hide it"). The page and
-                  its route are untouched — /menu/sermons still renders for
-                  anyone who has the link — but with the sermon pills also out
-                  of the reflections ticker (88934cae), NOTHING IN THE APP
-                  LINKS TO IT any more. Kept rather than deleted because the
-                  owner asked for the page itself a day ago. To show it again,
-                  restore this row, directly after Courses:
-                    <MenuRow emoji="🎙️" label={t("menu.sermons", { defaultValue: "Sermons" })} onClick={() => goCategory("/menu/sermons")} /> */}
             </div>
 
             {/* Communities block MOVED here (owner, 2026-09-02): it now sits

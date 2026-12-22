@@ -142,7 +142,11 @@ export default function MenuPage() {
   // "below Learn like the next option, not in it"). Its own group so it reads
   // as a sibling of Learn, not a course inside it.
   const thisSunday: MenuHubGroup = {
-    items: [{ emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings, an image and a word for the coming Sunday" }), onClick: () => go("/this-sunday") }],
+    items: [
+      { emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings, an image and a word for the coming Sunday" }), onClick: () => go("/this-sunday") },
+      // Sermons, right after Sunday, as in the slide-out (owner, 2026-12-22).
+      { emoji: "🎙️", label: t("menu.sermons", { defaultValue: "Sermons" }), sub: t("menu.sermons_sub", { defaultValue: "The last three from each church" }), onClick: () => go("/menu/sermons") },
+    ],
   };
   // NO CENTERING PRAYER, NO SPIRITUAL JOURNEY (owner, 2026-12-19: "let's take
   // out centering prayer, the spiritual journey. Let's just take them out") —

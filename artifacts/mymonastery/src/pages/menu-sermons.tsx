@@ -1,302 +1,144 @@
-import { useState } from "react";
 import { useLocation } from "wouter";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { MenuHub } from "@/components/MenuHub";
+import { useQueries } from "@tanstack/react-query";
+import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
 import { apiRequest } from "@/lib/queryClient";
 
-// ── /menu/sermons — the churches you can hear preaching from ────────────────
+// ── /menu/sermons — the last three sermons from each church ─────────────────
 //
-// Owner, 2026-09-19: "What if we make a sermons page from the menu" · "And it
-// would show churches to listen to them from" · "And if you click on one it
-// would play the most recent sermon" · "Do national cathedral" (Washington
-// National Cathedral leads) · "And then at the top right can we have a
-// previous button for the past 7 weeks like the commentaries".
+// Owner, 2026-12-22: "Let's just create a new tab that says sermons, and it
+// shows the last 3 sermons from those sources. And take it off. Take the
+// sermons off Sunday." So this page took over from the "Last Sunday" section
+// at the foot of /this-sunday, and the row is back on both menus, after
+// Sunday. (An earlier Sermons page, one row per church with a Previous list,
+// was taken off the menu on 2026-09-19; this replaces it.)
 //
-// ONE ROW PER CHURCH, not per episode: where it is, and what it last preached.
-// The list comes from the server's own PUBLISHERS "sermons" group (GET
-// /api/podcasts/sermon-sources), so a church added to the library shows up
-// here too rather than in a second hand-kept list.
+// THREE FROM EACH, not three in all: the Brothers at SSJE preach most days, so
+// the three newest overall would often be theirs alone.
 //
-// A TAP PLAYS THE NEWEST SERMON — by id (?ep=<id>), because a sermon feed
-// also carries things that are not sermons and the newest ITEM may be one of
-// them. It opens that church's show page, the same door the audio library
-// uses, so playback, the
-// listening history, the resume position and the per-show trims all behave
-// exactly as they do everywhere else (the cathedral's 22-second sign-on trim
-// among them), and the rest of that church's sermons are on the page behind
-// the player.
+// NEWEST FIRST AS PREACHED, with no preference for a Sunday. That rule belonged
+// to a section headed "Last Sunday", and to the weekly home card
+// (api-server lib/sermonWeeklies), which keeps it.
 //
-// PREVIOUS, the commentaries' affordance: the last SEVEN sermons, newest
-// first, each opening in the same player (?ep=<id>). It lives in two places,
-// neither of them a pill on a row: at the TOP RIGHT here, where the owner
-// first asked for it, opening the list for the church you last played from
-// (the cathedral until you have played one) — and on the PLAYER'S own bottom
-// right once a sermon is playing (components/PodcastPlayer), which is where
-// the owner moved it: "the previous should not be here but on the bottom
-// right of the player".
-//
-// WHO PREACHED is shown where the feed says so (the server's sermonMeta:
-// `preacher`, null rather than guessed), in the row and in Previous.
-//
-// A CHURCH THAT HASN'T PREACHED LATELY STILL LISTS, and says so rather than
-// playing something months old: over 90 days since its newest sermon shows
-// the date instead, and the tap opens the list without starting anything.
-//
-// AND A FEED WE CANNOT READ SAYS THAT INSTEAD — "We couldn't reach their feed
-// just now". An unreadable feed and an empty one look identical from here,
-// and left unsaid the row claims the church has never preached, which is a
-// thing about somebody else's ministry that we have no business implying
-// (2026-09-19, when SSJE's feed stopped being fetchable from the deploy).
+// A TAP PLAYS THAT SERMON by its id (?ep=), on the church's own show page, so
+// the player, the resume position and the history are the same as everywhere.
 
-const STALE_DAYS = 90;
-const PREVIOUS_COUNT = 7;
-const LAST_CHURCH_KEY = "phoebe:sermons:last-church";
+const PER_CHURCH = 3;
 
-const WARM = "#F0EDE6";
-const SAGE = "rgba(143,175,150,0.85)";
-const FAINT = "rgba(143,175,150,0.55)";
-const BORDER = "rgba(46,107,64,0.38)";
-const FONT = "'Space Grotesk', system-ui, sans-serif";
-
-type SermonSource = {
-  slug: string;
-  title: string;
-  showTitle: string;
-  artwork: string | null;
-  about: string | null;
-};
+/**
+ * THE OWNER'S THREE, named here rather than read from the registry's `sermons`
+ * group: that group holds St. Michael and All Angels, which the owner struck
+ * from this list ("Take out mike angel", 2026-12-17), and not SSJE, which the
+ * owner asked for the same day. Grace Church came out on 2026-12-18. The names
+ * are the owner's too ("Call SSJE Monks").
+ */
+const CHURCHES = [
+  { slug: "national-cathedral-sermons", name: "Washington National Cathedral" },
+  { slug: "st-john-divine", name: "Cathedral of St. John the Divine" },
+  { slug: "ssje-sermons", name: "SSJE Monks" },
+] as const;
 
 type Episode = {
   id: string;
   title: string | null;
   publishedAt: string | null;
   audioUrl: string | null;
-  /**
-   * From the show's sermonMeta parsing (api-server, 0d3184f4): who preached,
-   * null where the feed doesn't say — never guessed — and whether the episode
-   * IS a sermon. `sermon: false` marks the things that sit in a sermon feed
-   * without being one: a two-minute Prayer for the Day, a vigil, a panel.
-   */
+  /** Who preached, where the server could read it; never guessed. */
   preacher?: string | null;
+  /** False for something in a sermon feed that isn't one (a vigil, a two-minute prayer). */
   sermon?: boolean;
 };
+type ShowResponse = { episodes?: Episode[]; unavailable?: boolean };
 
-type ShowResponse = { show?: { title?: string }; episodes?: Episode[]; unavailable?: boolean };
+const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
+const MONTH_FIRST = new RegExp(`\\b(${MONTH}) (\\d{1,2}),? (\\d{4})\\b`);
+const DAY_FIRST = new RegExp(`\\b(\\d{1,2}) (${MONTH}),? (\\d{4})\\b`);
+const TITLES = "Br\\.|Fr\\.|Sr\\.|The Rev|The Reverend|The Very|The Rt\\.|The Right|The Most|Bishop|Canon";
 
-function daysSince(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return null;
-  return (Date.now() - t) / 86_400_000;
+/**
+ * THE DAY IT WAS PREACHED. Both cathedrals post on the Monday and write
+ * Sunday's date in the title, so the title's date wins; SSJE writes none and
+ * posts the same day, so its post date stands, read on their own clock (an
+ * evening homily is already tomorrow in UTC).
+ */
+export function sermonDay(ep: Pick<Episode, "title" | "publishedAt">): string {
+  const t = ep.title ?? "";
+  const a = MONTH_FIRST.exec(t);
+  const b = a ? null : DAY_FIRST.exec(t);
+  const named = a ? `${a[1]} ${a[2]}, ${a[3]}` : b ? `${b[2]} ${b[1]}, ${b[3]}` : null;
+  const at = named ? new Date(`${named} 12:00:00 GMT`) : ep.publishedAt ? new Date(ep.publishedAt) : null;
+  if (!at || Number.isNaN(at.getTime())) return "";
+  return at.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: named ? "UTC" : "America/New_York" });
 }
 
-/** Plain, because the date is the point: "today", "3 days ago", "March 2". */
-function when(iso: string | null | undefined): string | null {
-  const d = daysSince(iso);
-  if (d === null) return null;
-  if (d < 1) return "today";
-  if (d < 2) return "yesterday";
-  if (d < 14) return `${Math.round(d)} days ago`;
-  try {
-    return new Date(iso!).toLocaleDateString(undefined, { month: "long", day: "numeric" });
-  } catch {
-    return null;
-  }
+/**
+ * A SERMON'S OWN NAME where it has one, with the preacher under it; else the
+ * preacher. Three feeds, three habits: "December 20, 2026 Sunday Sermon: The
+ * Rev. …" (only a preacher), "Sunday Holy Eucharist Service — 20 December
+ * 2026" (the service; the server reads the preacher from the description) and
+ * "The Joy of Christ – Br. Jack Crowley" (both).
+ */
+export function sermonWords(ep: Pick<Episode, "title" | "preacher">): { label: string; by: string } {
+  const raw = (ep.title ?? "").trim();
+  const by = (ep.preacher ?? "").trim();
+  const afterSermon = /\bsermon\s*[:\u2013\u2014-]\s*(.+)$/i.exec(raw)?.[1]?.trim();
+  if (afterSermon) return { label: afterSermon, by: "" };
+  const both = new RegExp(`^(.+?)\\s+[\\u2013\\u2014-]\\s+((?:${TITLES}).+)$`).exec(raw);
+  if (both) return { label: both[1]!.trim(), by: both[2]!.trim() };
+  // What is left once the date is off: the sermon's name, or just the service.
+  const bare = raw.replace(MONTH_FIRST, "").replace(DAY_FIRST, "").replace(/^[\s|,\u2013\u2014-]+|[\s|,\u2013\u2014-]+$/g, "").trim();
+  if (by && (!bare || /\b(?:Service|Eucharist|Evensong|Mass)\b/i.test(bare))) return { label: by, by: "" };
+  return { label: bare || by || "Sermon", by };
 }
 
 export default function MenuSermonsPage() {
   const [, setLocation] = useLocation();
-  /** Which church's Previous list is open, if any. */
-  const [previousFor, setPreviousFor] = useState<SermonSource | null>(null);
-
-  const { data, isLoading } = useQuery<{ sources: SermonSource[] }>({
-    queryKey: ["/api/podcasts/sermon-sources"],
-    queryFn: () => apiRequest("GET", "/api/podcasts/sermon-sources"),
-    staleTime: 60 * 60_000,
-  });
-  const sources = data?.sources ?? [];
-
-  /**
-   * One feed read per church, for the newest sermon and the Previous list —
-   * and only as deep as those need. Asking for the whole feed pulled about
-   * 400 KB across five churches to draw five one-line rows (2026-09-19);
-   * ?limit= serves the newest few from the same cache the show page fills,
-   * so opening a church is still warm and the page is a tenth of the weight.
-   * Three times PREVIOUS_COUNT, so a church whose recent posts include a
-   * vigil, an ordination or a Prayer for the Day still has eight SERMONS left
-   * once the non-sermons are filtered out.
-   */
+  // Twelve deep, from the same server cache the show pages fill: a feed carries
+  // other things between sermons, and three are wanted once those are out.
   const feeds = useQueries({
-    queries: sources.map((s) => ({
-      queryKey: [`/api/podcasts/show/${s.slug}`, "recent"],
-      queryFn: () => apiRequest("GET", `/api/podcasts/show/${s.slug}?limit=${PREVIOUS_COUNT * 3}`) as Promise<ShowResponse>,
+    queries: CHURCHES.map((c) => ({
+      queryKey: [`/api/podcasts/show/${c.slug}`, "last-three"],
+      queryFn: () => apiRequest("GET", `/api/podcasts/show/${c.slug}?limit=12`) as Promise<ShowResponse>,
       staleTime: 15 * 60_000,
     })),
   });
-  const episodesFor = (slug: string): Episode[] => {
-    const i = sources.findIndex((s) => s.slug === slug);
-    return (i >= 0 ? feeds[i]?.data?.episodes : undefined) ?? [];
-  };
-  /**
-   * COULD NOT READ IT, as against read it and found nothing. The server says
-   * which (ParsedFeed.unavailable). SSJE's feed cannot be fetched from the
-   * deploy at the moment, and with nothing said the row read as a church that
-   * has never preached — the one thing a list of churches must not imply.
-   */
-  const unreadable = (slug: string): boolean => {
-    const i = sources.findIndex((s) => s.slug === slug);
-    const q = i >= 0 ? feeds[i] : undefined;
-    return !!q?.data?.unavailable || (!!q?.isError && !q?.data);
-  };
-  /**
-   * SERMONS ONLY. A sermon feed carries other things — the cathedral's
-   * Prayer for the Day sits at index 3 — and "play the newest" must not hand
-   * someone a two-minute BBC slot or a 92-minute panel. `sermon: false` is the
-   * server's own mark (0d3184f4); an episode without the field counts as one,
-   * which is every show that has no sermonMeta.
-   */
-  const sermonsFor = (slug: string): Episode[] => episodesFor(slug).filter((e) => e.sermon !== false);
 
-  /** The church's page, with nothing playing — for a feed we can't read. */
-  const openShow = (slug: string) => {
-    try { localStorage.setItem(LAST_CHURCH_KEY, slug); } catch { /* private mode */ }
-    setLocation(`/podcasts/show/${slug}`);
-  };
-  const playEpisode = (slug: string, id: string) => {
-    try { localStorage.setItem(LAST_CHURCH_KEY, slug); } catch { /* private mode */ }
-    setLocation(`/podcasts/show/${slug}?ep=${encodeURIComponent(id)}`);
-  };
-
-  const items = sources.map((s) => {
-    const ep = sermonsFor(s.slug)[0];
-    const age = daysSince(ep?.publishedAt);
-    const fresh = !!ep?.audioUrl && age !== null && age <= STALE_DAYS;
-    const said = when(ep?.publishedAt);
-    const sub = fresh
-      ? [ep?.title?.trim() || "Latest sermon", ep?.preacher?.trim() || null, said].filter(Boolean).join(" · ")
-      : ep
-        ? `No sermon since ${said ?? "a while ago"}`
-        : unreadable(s.slug)
-          ? "We couldn't reach their feed just now"
-          : s.about ?? "";
+  const groups: MenuHubGroup[] = CHURCHES.map((c, i) => {
+    const q = feeds[i]!;
+    const sermons = (q.data?.episodes ?? []).filter((e) => e.sermon !== false && !!e.audioUrl).slice(0, PER_CHURCH);
+    if (sermons.length > 0) {
+      return {
+        header: c.name,
+        items: sermons.map((ep) => {
+          const { label, by } = sermonWords(ep);
+          return {
+            emoji: "🎙️",
+            label,
+            sub: [by, sermonDay(ep)].filter(Boolean).join(" · "),
+            onClick: () => setLocation(`/podcasts/show/${c.slug}?ep=${encodeURIComponent(ep.id)}`),
+          };
+        }),
+      };
+    }
+    // Still asking, or could not read it: said plainly, because an empty
+    // section would read as a church that has never preached.
     return {
-      emoji: "🎙️",
-      label: s.title,
-      sub: sub || s.about || "",
-      // No Previous pill here: earlier sermons belong on the player, at its
-      // bottom right, where you are already listening (owner, 2026-09-19:
-      // "The previous should not be here but on the bottom right of the
-      // player"). The row plays, and nothing else.
-
-      // The newest SERMON by id, not ?play=latest: "latest" is the feed's
-      // newest item, which at the cathedral can be a two-minute Prayer for the
-      // Day. Same player, same trims, same history — just the right episode.
-      onClick: () => (fresh && ep?.id ? playEpisode(s.slug, ep.id) : openShow(s.slug)),
+      header: c.name,
+      items: [],
+      content: (
+        <p style={{ fontSize: 14, lineHeight: "20px", color: "#8FAF96", margin: 0 }}>
+          {q.isPending ? "Finding their latest sermons…" : "We couldn't reach their sermons just now."}
+        </p>
+      ),
     };
   });
 
-  /** The top-right Previous: the church last played from here, else the first. */
-  const openTopPrevious = () => {
-    let last: string | null = null;
-    try { last = localStorage.getItem(LAST_CHURCH_KEY); } catch { /* private mode */ }
-    const church = sources.find((s) => s.slug === last) ?? sources[0];
-    if (church) setPreviousFor(church);
-  };
-
-  const previousEpisodes = previousFor ? sermonsFor(previousFor.slug).slice(0, PREVIOUS_COUNT) : [];
-
   return (
-    <>
-      <MenuHub
-        title="Sermons"
-        emoji="🎙️"
-        subtitle={isLoading ? "Churches you can hear preaching from." : "Tap a church to hear its newest sermon."}
-        backLabel="Menu"
-        backHref="/menu"
-        titleAction={sources.length > 0 ? (
-          <button
-            type="button"
-            onClick={openTopPrevious}
-            style={{
-              background: "rgba(240,237,230,0.06)", border: `1px solid ${BORDER}`,
-              color: SAGE, fontFamily: FONT, fontSize: 12.5, fontWeight: 600,
-              borderRadius: 999, padding: "7px 14px", cursor: "pointer", whiteSpace: "nowrap",
-            }}
-          >
-            Previous
-          </button>
-        ) : undefined}
-        groups={[{ items }]}
-      />
-
-      {/* The last seven, newest first — the commentaries' Previous, for audio. */}
-      {previousFor && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Previous sermons from ${previousFor.title}`}
-          onClick={() => setPreviousFor(null)}
-          style={{
-            position: "fixed", inset: 0, zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center",
-            background: "rgba(4,14,8,0.72)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", padding: 20,
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full"
-            style={{
-              maxWidth: 460, maxHeight: "calc(var(--app-dvh, 100dvh) - 80px)", display: "flex", flexDirection: "column",
-              borderRadius: 18, padding: 18, boxSizing: "border-box",
-              background: "rgba(9,26,16,0.96)", border: `1px solid ${BORDER}`,
-            }}
-          >
-            <p style={{ color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 600, margin: "0 0 4px" }}>
-              {previousFor.title}
-            </p>
-            <p style={{ color: FAINT, fontFamily: FONT, fontSize: 12, margin: "0 0 14px" }}>
-              The last {Math.min(PREVIOUS_COUNT, previousEpisodes.length)} sermons.
-            </p>
-            <div className="flex flex-col gap-2" style={{ overflowY: "auto", minHeight: 0 }}>
-              {previousEpisodes.map((ep) => (
-                <button
-                  key={ep.id}
-                  type="button"
-                  disabled={!ep.audioUrl}
-                  onClick={() => { setPreviousFor(null); playEpisode(previousFor.slug, ep.id); }}
-                  style={{
-                    flex: "0 0 auto", textAlign: "left", borderRadius: 12, padding: "11px 13px",
-                    cursor: ep.audioUrl ? "pointer" : "default", opacity: ep.audioUrl ? 1 : 0.5,
-                    background: "rgba(240,237,230,0.05)", border: `1px solid ${BORDER}`,
-                  }}
-                >
-                  <span style={{ display: "block", color: WARM, fontFamily: FONT, fontSize: 14.5, lineHeight: 1.3 }}>
-                    {ep.title ?? "Sermon"}
-                  </span>
-                  <span style={{ display: "block", color: FAINT, fontFamily: FONT, fontSize: 11.5, marginTop: 3 }}>
-                    {[ep.preacher?.trim() || null, when(ep.publishedAt)].filter(Boolean).join(" · ")}
-                  </span>
-                </button>
-              ))}
-              {previousEpisodes.length === 0 && (
-                <p style={{ color: FAINT, fontFamily: FONT, fontSize: 13, textAlign: "center", padding: "18px 0" }}>
-                  Nothing older to show yet.
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setPreviousFor(null)}
-              className="w-full rounded-full text-center transition-opacity hover:opacity-90 active:scale-[0.99] mt-4"
-              style={{
-                flex: "0 0 auto", background: "rgba(46,107,64,0.45)", border: "1px solid rgba(143,175,150,0.55)",
-                color: WARM, fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: "pointer", padding: "12px 10px",
-              }}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
-    </>
+    <MenuHub
+      title="Sermons"
+      emoji="🎙️"
+      subtitle="The last three from each church. Tap one to listen."
+      groups={groups}
+      ruledHeaders
+    />
   );
 }
