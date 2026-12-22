@@ -96,8 +96,10 @@ export default function CacShowPage() {
   // /cac-courses, the "CAC Courses" folder the owner took off the Courses page
   // ("bring them out of the folder", 2026-09-05), so Back landed somewhere
   // the reader had never been. Admin Tools still opens that grid directly.
-  const backHref = "/menu/learn";
-  const backLabel = "Learn";
+  // Bishop Curry's Way of Love is on the Podcasts page instead (owner, 2026-12-22).
+  const isCurry = slug === "way-of-love-curry";
+  const backHref = isCurry ? "/menu/podcasts" : "/menu/learn";
+  const backLabel = isCurry ? "Podcasts" : "Learn";
   const leafBg = useCacLeafBg();
   const online = useOnline();
   useAnyCourseProgressTick();

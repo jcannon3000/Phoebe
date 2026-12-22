@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
-import { PracticeCard, rhythmGradientRgb } from "@/components/DailyProgressBody";
+import { MenuRow } from "@/components/MenuHub";
+import { PhoebeCard } from "@/components/PhoebeLessonCard";
+import { useTodaysGospelTrivia, GOSPEL_NAME, GOSPEL_MAX_POINTS } from "@/lib/gospelTrivia";
 import { useAuth } from "@/hooks/useAuth";
 import { nextSundayYmdNY } from "@/lib/sundayDate";
 import { useBibleStudy, hasStudy } from "@/lib/bibleStudy";
@@ -11,7 +13,7 @@ import { scoreOf } from "@/lib/leagues";
 import {
   REVIEW_KEY, REVIEW_TITLE, reviewQuestions,
   dayInfo, stepDateLabel, todaysPlanDay, daysToSunday, isQuizLocked, studyHaptic,
-  useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, PART_SHORT,
+  useStudyWeek, useStudyStepsDone, questionsFor, useStudyLeaderboard, FEATURE_NAME, CARD_NAME, PART_SHORT,
   type GroupBoard, type PlanDay,
 } from "@/lib/studyWeek";
 
@@ -26,7 +28,8 @@ const FONT = "'Space Grotesk', sans-serif";
  * Built admin-only in the admin portal, then opened to everyone the same day
  * ("let typical users see the full week, they just cant do the quizes
  * ahead"). It answers at /study-week, and at /admin/study-week for the admin
- * portal's link. Readings open on any day; a day gone by can be made up ("if
+ * portal's link. "Daily Quizzes" on both menus, beside Learn, since 2026-12-22,
+ * when the quizzes and the courses became a page each. Readings open on any day; a day gone by can be made up ("if
  * someone is behind in the week they can make up past ones"); a quiz ahead of
  * its day is locked, admins included. See lib/studyWeek.
  */
@@ -38,7 +41,7 @@ export default function StudyWeekPage() {
   const fromAdmin = location.startsWith("/admin");
 
   const sundayDate = nextSundayYmdNY();
-  const { data: study } = useBibleStudy(sundayDate);
+  const { data: study, isPending: studyPending } = useBibleStudy(sundayDate);
   const week = useStudyWeek(sundayDate);
   const plan = week.plan!;
   const done = useStudyStepsDone(sundayDate);
@@ -77,6 +80,44 @@ export default function StudyWeekPage() {
     studyHaptic("light");
     setLocation(info.href);
   };
+
+  /** Today's quiz: the day's own, or on a Sunday the week's review. */
+  const reviewCount = isSunday ? reviewQuestions(week).length : 0;
+  const daily = (() => {
+    if (todayDay) {
+      const d = todayDay;
+      const info = dayInfo(sundayDate, d);
+      // A day can only be its own kind of unready: the reflection isn't
+      // published, or the questions aren't written. Today is never locked:
+      // locking is for days that haven't come.
+      const waiting = d.kind !== "saint" && !studyPending && !haveStudy;
+      return {
+        emoji: info.emoji, title: info.title, waiting, done: done.has(d.key),
+        detail: waiting ? "This Sunday's reflection isn't published yet" : null,
+        cta: "Do today's lesson", open: () => openDay(d),
+      };
+    }
+    // THE SUNDAY REVIEW is Sunday's own card, one question from each quiz day.
+    if (reviewCount) {
+      return {
+        emoji: "🏁", title: REVIEW_TITLE, waiting: false, done: done.has(REVIEW_KEY), detail: null,
+        cta: "Take the review",
+        open: () => { studyHaptic("light"); setLocation(`/study-quiz?date=${sundayDate}&review=1`); },
+      };
+    }
+    return null;
+  })();
+  const trivia = useTodaysGospelTrivia();
+  const openTrivia = () => { if (trivia) { studyHaptic("light"); setLocation(trivia.href); } };
+
+  /**
+   * ONE BIG CARD, FOR WHAT IS LEFT TO DO (owner, 2026-12-22: "don't have a full
+   * hero … but also if the daily quiz is done and they haven't done the gospel
+   * trivia, then have the gospel trivia be the hero and the daily quiz be just
+   * a standard card"). The Daily Quiz leads until it is done, then the trivia;
+   * the other is an ordinary row under it. With both done, both are rows.
+   */
+  const lead = daily && !daily.done && !daily.waiting ? "daily" : trivia && !trivia.done ? "trivia" : null;
 
   return (
     <Layout>
@@ -156,61 +197,30 @@ export default function StudyWeekPage() {
               what each day holds and whether it is done, and a tap opens it —
               so going back costs one tap and nothing is unreachable. */}
           <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
-            {todayDay && (() => {
-              const d = todayDay;
-              const i = plan.days.indexOf(d);
-              const info = dayInfo(sundayDate, d);
-              const isDone = done.has(d.key);
-              // A day can only be its own kind of unready: the reflection
-              // isn't published, or the questions aren't written. Today is
-              // never locked — locking is for days that haven't come.
-              const waiting = d.kind !== "saint" && !haveStudy;
-              const nq = questionsFor(week, d).length;
-              const detail = waiting
-                ? "This Sunday's reflection isn't published yet"
-                : d.kind === "saint"
-                  ? (d.saint?.feast ? "A reading, then four questions" : "Their life, then four questions")
-                  : d.kind === "quiz"
-                    ? (nq ? `${nq} questions` : "Not ready yet")
-                    : `${study?.wordRef ? `${study.wordRef}, then a reflection` : "The scripture, then a reflection"}${d.kind === "both" ? ", then four questions" : ""}`;
-              return (
-                <div id={`study-day-${d.key}`}>
-                  <PracticeCard
-                    emoji={info.emoji}
-                    title={`${info.day} · Today`}
-                    blurb={`${info.title} · ${detail}`}
-                    cta="Start"
-                    doneCta={d.kind === "quiz" ? "Retake" : "Again"}
-                    done={isDone}
-                    rgb={rhythmGradientRgb(i, plan.days.length)}
-                    pulseOnLoad={false}
-                    onClick={() => openDay(d)}
-                  />
-                </div>
-              );
-            })()}
-
-            {/* THE SUNDAY REVIEW is Sunday's own card — one question from each
-                quiz day. On any other day it waits, so it isn't shown. */}
-            {isSunday && (() => {
-              const rq = reviewQuestions(week).length;
-              if (!rq) return null;
-              return (
-                <div id="study-day-sunday-review">
-                  <PracticeCard
-                    emoji="🏁"
-                    title="Sunday · Today"
-                    blurb={`${REVIEW_TITLE} · ${rq} questions, one from each day`}
-                    cta="Start"
-                    doneCta="Retake"
-                    done={done.has(REVIEW_KEY)}
-                    rgb={rhythmGradientRgb(plan.days.length, plan.days.length + 1)}
-                    pulseOnLoad={false}
-                    onClick={() => { studyHaptic("light"); setLocation(`/study-quiz?date=${sundayDate}&review=1`); }}
-                  />
-                </div>
-              );
-            })()}
+            {lead === "daily" && daily && (
+              <PhoebeCard eyebrow={CARD_NAME} title={daily.title} cta={daily.cta} onOpen={daily.open} />
+            )}
+            {lead === "trivia" && trivia && (
+              <PhoebeCard eyebrow={`${GOSPEL_NAME} · Bonus`} title={trivia.reference} cta="Take the trivia" onOpen={openTrivia} />
+            )}
+            {lead !== "daily" && daily && (
+              <MenuRow
+                emoji={daily.emoji}
+                label={daily.title}
+                sub={daily.detail ?? `${CARD_NAME} · Look again`}
+                badge={daily.done ? "✓ Done" : undefined}
+                onClick={daily.open}
+              />
+            )}
+            {lead !== "trivia" && trivia && (
+              <MenuRow
+                emoji="📜"
+                label={GOSPEL_NAME}
+                sub={trivia.done ? `${trivia.reference} · Look again` : `${trivia.reference} · A bonus, up to ${GOSPEL_MAX_POINTS} points`}
+                badge={trivia.done ? "✓ Done" : undefined}
+                onClick={openTrivia}
+              />
+            )}
           </div>
 
           {/* A REST DAY SHOULD SAY SO, not look like a page that failed to

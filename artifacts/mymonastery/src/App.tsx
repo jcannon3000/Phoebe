@@ -351,7 +351,7 @@ const PublicationIssuePage = lazy(() => import("./pages/publication"));
 const PrayersPage = lazy(() => import("./pages/prayers"));
 const ReflectionReadPage = lazy(() => import("./pages/reflection-read"));
 const MenuResourcesPage = lazy(() => import("./pages/menu-resources"));
-const MenuSermonsPage = lazy(() => import("./pages/menu-sermons"));
+const MenuPodcastsPage = lazy(() => import("./pages/menu-podcasts"));
 // (No HomeBetaPage lazy import — /home-beta redirects to /dashboard and no
 // route ever rendered it, so the lazy() only bought the bundle an extra chunk
 // entry. The module itself is still imported for its named exports by
@@ -983,7 +983,7 @@ function PilotGate({ children }: { children: ReactNode }) {
 // would loop). No-op entirely when guest mode isn't active.
 const GUEST_ALLOWED_EXACT = new Set<string>([
   "/", "/dashboard", "/daily-progress",
-  "/menu", "/menu/bcp", "/menu/practices", "/menu/learn", "/menu/reflections", "/menu/newsletters", "/menu/resources", "/menu/sermons",
+  "/menu", "/menu/bcp", "/menu/practices", "/menu/learn", "/menu/reflections", "/menu/newsletters", "/menu/resources", "/menu/podcasts", "/menu/sermons",
   // The newcomer's "Pray" card opens this, and a newcomer is a guest by
   // definition — the first version of this line went into the PILOT list by
   // mistake and the card bounced straight back to the home.
@@ -1370,7 +1370,9 @@ function Router() {
       <Route path="/menu/reflections" component={MenuNewslettersPage} />
       <Route path="/menu/reflections/:source" component={ReflectionReadPage} />
       <Route path="/menu/resources" component={MenuResourcesPage} />
-      <Route path="/menu/sermons" component={MenuSermonsPage} />
+      <Route path="/menu/podcasts" component={MenuPodcastsPage} />
+      {/* Its name for a few hours on 2026-12-22, and before 2026-09-19. */}
+      <Route path="/menu/sermons" component={MenuPodcastsPage} />
       <Route path="/office/forward" component={OfficeFmPage} />
       {/* The standalone Podcasts browse hub is removed — podcasts stay
           integrated where they belong (the office "Listen" audio, the Forward

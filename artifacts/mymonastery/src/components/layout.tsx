@@ -465,10 +465,14 @@ function DrawerMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   h1 still says This Sunday because that is what it is showing. The
                   route and the i18n key stay `this_sunday`. */}
               <MenuRow emoji="🗓️" label={t("menu.this_sunday", { defaultValue: "Sunday" })} onClick={() => goCategory("/this-sunday")} />
-              {/* SERMONS IS BACK (owner, 2026-12-22: "create a new tab that says
-                  sermons … Take the sermons off Sunday"), right after the page
-                  they came off. Off this menu from 2026-09-19 until then. */}
-              <MenuRow emoji="🎙️" label={t("menu.sermons", { defaultValue: "Sermons" })} onClick={() => goCategory("/menu/sermons")} />
+              {/* PODCASTS, right after Sunday (owner, 2026-12-22: "a podcast
+                  page … one section that's sermon"). The sermons came off the
+                  Sunday page that morning. */}
+              <MenuRow emoji="🎧" label={t("menu.podcasts", { defaultValue: "Podcasts" })} onClick={() => goCategory("/menu/podcasts")} />
+              {/* DAILY QUIZZES AND LEARN, A PAGE EACH (owner, 2026-12-22: "make
+                  one page that calls daily quizzes and another page that calls
+                  learn, and that's where we have the courses"). */}
+              <MenuRow emoji="📖" label={t("menu.daily_quizzes", { defaultValue: "Daily Quizzes" })} onClick={() => goCategory("/study-week")} />
               <MenuRow emoji="🎓" label={t("menu.learn", { defaultValue: "Learn" })} onClick={() => goCategory("/menu/learn")} />
             </div>
 

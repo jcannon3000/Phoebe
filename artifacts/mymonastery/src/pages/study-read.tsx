@@ -74,7 +74,7 @@ export default function StudyReadPage() {
   const gt = useGospelTrivia(gospelDay);
   const gospelDone = useStudyStepsDone(gt.data?.sundayDate ?? null);
   const isLife = !!saintMd || !!lessonSlug;
-  const home = presenceSlug ? PRESENCE_COURSE_PATH : lessonSlug ? COURSE_PATH : gospel ? "/menu/learn" : "/study-week";
+  const home = presenceSlug ? PRESENCE_COURSE_PATH : lessonSlug ? COURSE_PATH : "/study-week";
   const { user } = useAuth();
   const isAdmin = !!(user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin;
 

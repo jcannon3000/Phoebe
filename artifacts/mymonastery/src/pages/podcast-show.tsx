@@ -256,7 +256,7 @@ export default function PodcastShowPage() {
               // not open to a guest (and gates itself besides), so Back went
               // to the dashboard by way of a bounce. The sermons list is where
               // these shows are offered.
-              else if (show?.publisher === "sermons") setLocation("/menu/sermons");
+              else if (show?.publisher === "sermons") setLocation("/menu/podcasts");
               else setLocation("/dashboard");
             }}
             style={{ background: "none", border: "none", color: PALETTE.sage, fontFamily: FONT, fontSize: 13, cursor: "pointer", padding: 0 }}

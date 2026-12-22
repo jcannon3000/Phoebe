@@ -58,7 +58,7 @@ export function BeginHere({ onStarted }: { onStarted?: () => void }) {
         {/* STRAIGHT INTO THE PRACTICE (owner, 2026-09-29): /contemplation is
             the timer with the other contemplative ways beneath it. */}
         <MenuRow emoji="🕯️" label="Practice contemplation" sub="Sit in silence, with lectio, guided prayer and breath beside it" onClick={go("/contemplation")} />
-        <MenuRow emoji="🎓" label="Learn" sub="Courses in prayer: Centering Prayer, the Way of Love, and more" onClick={go("/menu/learn")} />
+        <MenuRow emoji="🎓" label="Learn" sub="Courses: the saints, the Way of Love and Brother Lawrence" onClick={go("/menu/learn")} />
       </div>
 
       {/* …and the one that changes the shape of the home: a wide pill under

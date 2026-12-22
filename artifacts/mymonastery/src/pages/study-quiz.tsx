@@ -347,7 +347,7 @@ export default function StudyQuizPage() {
    * the page it was opened on. Only an in-app path is followed.
    */
   const backTo = (() => { const b = params.get("back") ?? ""; return b.startsWith("/") && !b.startsWith("//") ? b : null; })();
-  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (gospel) { setLocation("/menu/learn"); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } if (presence) { setLocation(PRESENCE_COURSE_PATH); return; } if (wol) { setLocation(WOL_COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
+  const close = () => { studyHaptic("light"); if (backTo) { setLocation(backTo); return; } if (gospel) { setLocation("/study-week"); return; } if (lessonSlug) { setLocation(COURSE_PATH); return; } if (presence) { setLocation(PRESENCE_COURSE_PATH); return; } if (wol) { setLocation(WOL_COURSE_PATH); return; } setLocation(isAdmin && document.referrer.includes("/admin") ? "/admin/study-week" : "/study-week"); };
   const pick = (a: Answer) => { studyHaptic("light"); setAnswer(a); };
   /** The end of the Daily Quiz's last slide: the bonus first, when there is one. */
   const offerBonus = !courseLesson && !gospel && !!bonus && !bonus.done;

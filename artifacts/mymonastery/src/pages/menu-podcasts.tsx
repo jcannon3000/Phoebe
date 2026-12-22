@@ -2,15 +2,20 @@ import { useLocation } from "wouter";
 import { useQueries } from "@tanstack/react-query";
 import { MenuHub, type MenuHubGroup } from "@/components/MenuHub";
 import { apiRequest } from "@/lib/queryClient";
+import { useOnline } from "@/lib/offline";
+import { useShowCourses, courseCompletion } from "@/lib/cacCourses";
 
-// ── /menu/sermons — the last three sermons from each church ─────────────────
+// ── /menu/podcasts — the sermons, and the shows ─────────────────────────────
 //
-// Owner, 2026-12-22: "Let's just create a new tab that says sermons, and it
-// shows the last 3 sermons from those sources. And take it off. Take the
-// sermons off Sunday." So this page took over from the "Last Sunday" section
-// at the foot of /this-sunday, and the row is back on both menus, after
-// Sunday. (An earlier Sermons page, one row per church with a Previous list,
-// was taken off the menu on 2026-09-19; this replaces it.)
+// Owner, 2026-12-22: "a podcast page, then you click it, and there's one
+// section that's sermon, the last 3 from each, just as it used to show up on
+// Sunday. And then also do the National Cathedral podcast on there as well. As
+// well as show the Way of Love … instead of on courses."
+//
+// So: Sermons, one section, the church's name on the row and what was preached
+// under it (the "Last Sunday" cards that were on /this-sunday until that
+// morning); then the shows, a row each. It was the Sermons page for a few
+// hours the same day, and /menu/sermons still opens it.
 //
 // THREE FROM EACH, not three in all: the Brothers at SSJE preach most days, so
 // the three newest overall would often be theirs alone.
@@ -67,7 +72,7 @@ export function sermonDay(ep: Pick<Episode, "title" | "publishedAt">): string {
   const named = a ? `${a[1]} ${a[2]}, ${a[3]}` : b ? `${b[2]} ${b[1]}, ${b[3]}` : null;
   const at = named ? new Date(`${named} 12:00:00 GMT`) : ep.publishedAt ? new Date(ep.publishedAt) : null;
   if (!at || Number.isNaN(at.getTime())) return "";
-  return at.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: named ? "UTC" : "America/New_York" });
+  return at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: named ? "UTC" : "America/New_York" });
 }
 
 /**
@@ -90,8 +95,9 @@ export function sermonWords(ep: Pick<Episode, "title" | "preacher">): { label: s
   return { label: bare || by || "Sermon", by };
 }
 
-export default function MenuSermonsPage() {
+export default function MenuPodcastsPage() {
   const [, setLocation] = useLocation();
+  const online = useOnline();
   // Twelve deep, from the same server cache the show pages fill: a feed carries
   // other things between sermons, and three are wanted once those are out.
   const feeds = useQueries({
@@ -102,41 +108,66 @@ export default function MenuSermonsPage() {
     })),
   });
 
-  const groups: MenuHubGroup[] = CHURCHES.map((c, i) => {
-    const q = feeds[i]!;
-    const sermons = (q.data?.episodes ?? []).filter((e) => e.sermon !== false && !!e.audioUrl).slice(0, PER_CHURCH);
-    if (sermons.length > 0) {
-      return {
-        header: c.name,
-        items: sermons.map((ep) => {
-          const { label, by } = sermonWords(ep);
-          return {
-            emoji: "🎙️",
-            label,
-            sub: [by, sermonDay(ep)].filter(Boolean).join(" · "),
-            onClick: () => setLocation(`/podcasts/show/${c.slug}?ep=${encodeURIComponent(ep.id)}`),
-          };
-        }),
-      };
-    }
-    // Still asking, or could not read it: said plainly, because an empty
-    // section would read as a church that has never preached.
-    return {
-      header: c.name,
-      items: [],
-      content: (
-        <p style={{ fontSize: 14, lineHeight: "20px", color: "#8FAF96", margin: 0 }}>
-          {q.isPending ? "Finding their latest sermons…" : "We couldn't reach their sermons just now."}
-        </p>
-      ),
-    };
-  });
+  // All three first, so a slow church never slips in above a row already read.
+  const waiting = feeds.some((q) => q.isPending);
+  const sermons = CHURCHES.flatMap((c, i) =>
+    (feeds[i]!.data?.episodes ?? [])
+      .filter((e) => e.sermon !== false && !!e.audioUrl)
+      .slice(0, PER_CHURCH)
+      .map((ep) => {
+        const { label, by } = sermonWords(ep);
+        return {
+          emoji: "🎙️",
+          label: c.name,
+          sub: [label, by, sermonDay(ep)].filter(Boolean).join(" · "),
+          muted: !online,
+          onClick: () => setLocation(`/podcasts/show/${c.slug}?ep=${encodeURIComponent(ep.id)}`),
+        };
+      }));
+  // Said plainly: a church left out because its feed didn't answer would read
+  // as one that hasn't preached.
+  const missing = waiting ? [] : CHURCHES.filter((_, i) => !(feeds[i]!.data?.episodes ?? []).some((e) => e.sermon !== false && !!e.audioUrl)).map((c) => c.name);
+  const note = waiting ? "Finding the latest sermons…" : missing.length ? `We couldn't reach ${missing.join(" or ")} just now.` : null;
+
+  // Bishop Curry's Way of Love opens its seasons, which carry their own
+  // progress; the row says how much of it has been heard.
+  const { data: curry } = useShowCourses("way-of-love-curry");
+  const seasons = curry?.courses ?? [];
+  const heard = seasons.reduce((n, c) => n + courseCompletion(c).completedCount, 0);
+  const episodes = seasons.reduce((n, c) => n + courseCompletion(c).total, 0);
+
+  const groups: MenuHubGroup[] = [
+    {
+      header: "Sermons",
+      items: waiting ? [] : sermons,
+      content: note ? <p style={{ fontSize: 14, lineHeight: "20px", color: "#8FAF96", margin: !waiting && sermons.length ? "12px 0 0" : 0 }}>{note}</p> : undefined,
+    },
+    {
+      header: "Podcasts",
+      items: [
+        {
+          emoji: "⛪",
+          label: "Crossroads with Dean Randy Hollerith",
+          sub: "Washington National Cathedral",
+          muted: !online,
+          onClick: () => setLocation("/podcasts/show/nc-crossroads"),
+        },
+        {
+          emoji: "\u{1F49A}", // 💚, its own from the Learn page
+          label: "The Way of Love",
+          sub: ["Bishop Michael Curry", heard > 0 ? `${heard} of ${episodes} episodes heard` : seasons.length ? `${seasons.length} seasons` : ""].filter(Boolean).join(" · "),
+          muted: !online,
+          onClick: () => setLocation("/cac-show/way-of-love-curry"),
+        },
+      ],
+    },
+  ];
 
   return (
     <MenuHub
-      title="Sermons"
-      emoji="🎙️"
-      subtitle="The last three from each church. Tap one to listen."
+      title="Podcasts"
+      emoji="🎧"
+      subtitle="Sermons from three churches, and two shows to follow."
       groups={groups}
       ruledHeaders
     />

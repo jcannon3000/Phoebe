@@ -144,8 +144,10 @@ export default function MenuPage() {
   const thisSunday: MenuHubGroup = {
     items: [
       { emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings, an image and a word for the coming Sunday" }), onClick: () => go("/this-sunday") },
-      // Sermons, right after Sunday, as in the slide-out (owner, 2026-12-22).
-      { emoji: "🎙️", label: t("menu.sermons", { defaultValue: "Sermons" }), sub: t("menu.sermons_sub", { defaultValue: "The last three from each church" }), onClick: () => go("/menu/sermons") },
+      // Podcasts, right after Sunday, as in the slide-out (owner, 2026-12-22).
+      { emoji: "🎧", label: t("menu.podcasts", { defaultValue: "Podcasts" }), sub: t("menu.podcasts_sub", { defaultValue: "Sermons, Crossroads and the Way of Love" }), onClick: () => go("/menu/podcasts") },
+      // The quizzes, beside Learn's courses (owner, 2026-12-22), as in the slide-out.
+      { emoji: "📖", label: t("menu.daily_quizzes", { defaultValue: "Daily Quizzes" }), sub: t("menu.daily_quizzes_sub", { defaultValue: "Today's lesson, Gospel Trivia and the leaderboard" }), onClick: () => go("/study-week") },
     ],
   };
   // NO CENTERING PRAYER, NO SPIRITUAL JOURNEY (owner, 2026-12-19: "let's take
@@ -161,10 +163,7 @@ export default function MenuPage() {
   learn.items.push({ emoji: "😇", label: "Saints of the Church", sub: "A life, then four questions", onClick: () => go("/saints-course") });
   learn.items.push({ emoji: "❤️", label: "The Way of Love with Bishop Budde", sub: "Bishop Mariann Budde", onClick: () => go("/way-of-love-course") });
   learn.items.push({ emoji: "🌳", label: "The Practice of the Presence of God", sub: "Brother Lawrence, a little at a time", onClick: () => go("/presence-course") });
-  // The Presiding Bishop's own series, as five season-courses (owner,
-  // 2026-09-19). No season count here: the show page counts them from the
-  // feed, and a number written down would quietly go stale.
-  learn.items.push({ emoji: "\u{1F49A}", label: "The Way of Love", sub: "Bishop Michael Curry", onClick: () => go("/cac-show/way-of-love-curry") });
+  // Bishop Curry's Way of Love is under Podcasts now (owner, 2026-12-22).
   groups.push(thisSunday);
   groups.push(learn);
 
