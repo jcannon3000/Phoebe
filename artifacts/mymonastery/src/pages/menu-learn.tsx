@@ -74,7 +74,7 @@ export default function MenuLearnPage() {
             {
               emoji: "❤️",
               label: wol.name,
-              sub: wol.done > 0 ? `Bishop Mariann Budde · ${count(wol)}` : "Bishop Mariann Budde",
+              sub: wol.begun ? `Bishop Mariann Budde · ${count(wol)}` : "Bishop Mariann Budde",
               badge: badge(wol),
               muted: !online,
               onClick: () => go(wol.path),

@@ -2,7 +2,7 @@ import { snapshotProgress, useCourseProgress } from "@/lib/courseProgress";
 import { COURSE_NAME, COURSE_PATH, lessonHref, nextLesson, saintsCourseAt, useLessonsDone, useSaintsCourse } from "@/lib/saintsCourse";
 import { PRESENCE_COURSE_NAME, PRESENCE_COURSE_PATH, PRESENCE_LESSON_COUNT, PRESENCE_UNITS, nextPresenceLesson, presenceCourseAt, presenceLessonHref, usePresenceDone } from "@/lib/presenceCourse";
 import { WAY_OF_LOVE, WOL_LESSONS, WOL_TOTAL } from "@/lib/wayOfLoveCourse";
-import { WOL_COURSE_PATH, useWolQuizResults, wolQuizFor } from "@/lib/wayOfLoveQuiz";
+import { WOL_COURSE_PATH, useWolQuizResults } from "@/lib/wayOfLoveQuiz";
 
 /**
  * THE THREE COURSES ON LEARN, AND THE ONE THAT LEADS (owner, 2026-12-22: "on
@@ -53,12 +53,13 @@ export function useLearnCourses(): LearnCourse[] {
   const saintsNext = nextLesson(saintsUnits, saintsDone);
   const saintsCount = saintsAll.length ? saintsAll.filter((l) => saintsDone.has(l.slug)).length : saintsDone.size;
 
-  // A practice counts once its talk is heard AND its quiz taken, as the course's
-  // own page counts it (owner, 2026-12-16).
+  // Lessons HEARD, as the home counts them. Not the course page's stricter
+  // "heard and its quiz taken": quiz results stay on the device they were taken
+  // on, so someone three talks in would read as "0 of 8" anywhere else.
   const wol = useCourseProgress(WAY_OF_LOVE.id);
   const wolQuizzes = useWolQuizResults();
-  const wolIsDone = (key: string) => wol.completed.has(key) && (!wolQuizFor(key) || !!wolQuizzes[key]);
-  const wolNext = WOL_LESSONS.find((l) => !wolIsDone(l.key));
+  const wolDone = WOL_LESSONS.filter((l) => wol.completed.has(l.key)).length;
+  const wolNext = WOL_LESSONS.find((l) => !wol.completed.has(l.key));
   const wolQuizAt = Object.values(wolQuizzes).map((r) => Date.parse(r.at)).filter((n) => !Number.isNaN(n));
 
   const presenceDone = usePresenceDone();
@@ -75,8 +76,9 @@ export function useLearnCourses(): LearnCourse[] {
     },
     {
       key: "wol", name: WAY_OF_LOVE.title, path: WOL_COURSE_PATH,
-      done: WOL_LESSONS.filter((l) => wolIsDone(l.key)).length, total: WOL_TOTAL,
-      begun: wol.started || wol.completedCount > 0 || wolQuizAt.length > 0,
+      done: wolDone, total: WOL_TOTAL,
+      // A lesson finished, as for the other two: pressing play once isn't doing it.
+      begun: wolDone > 0,
       at: Math.max(snapshotProgress(WAY_OF_LOVE.id).updatedAt ?? 0, ...wolQuizAt),
       next: !wolNext ? null : wolNext.key === WOL_LESSONS[0]?.key ? "The Way of Love" : wolNext.practice,
       // Its talks play on the course's own page.
