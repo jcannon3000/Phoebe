@@ -184,7 +184,9 @@ export const OFFLINE_PRACTICES: OfflinePractice[] = [
   { key: "guided-prayer", emoji: "🙌🏽", title: "Simple Guided Prayer", sub: "Three minutes to start your day", href: "/guided-prayer", how: "bundled" },
   { key: "examen", emoji: "🌗", title: "The Examen", sub: "Review the day with God", href: "/examen", how: "bundled" },
   { key: "cobreathe", emoji: "🌍", title: "Breathing Together", sub: "Breathing with creation", href: "/cobreathe", how: "bundled" },
-  { key: "visio", emoji: "🖼️", title: "Visio Divina", sub: "The coming weeks' pictures and readings, saved ahead", href: "/visio", how: "saved" },
+  // Visio Divina's row is out with the practice (2026-12-22). Its prefetch is
+  // off too — see VISIO_WINDOW_DAYS in lib/officePrefetch.ts — so this would
+  // have promised a month of pictures nothing was saving.
   /**
    * THE ROSARY IS BUNDLED and was falling to "Not Available Offline" (audit,
    * 2026-09-07). Every word of it ships in the app — the prayers, the four

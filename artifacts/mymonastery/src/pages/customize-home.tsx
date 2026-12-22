@@ -317,7 +317,9 @@ function CustomizeHomeInner({ user }: { user: AuthUser }) {
    * the server's allowlist doesn't drift, exactly as the admin-only keys do
    * in `available` below.
    */
-  const visibleMovable = order.filter((k) => k !== PINNED && k !== PRAY_ANCHOR && k !== "visio" && !hidden.has(k));
+  // Praying with Icons joined Visio in retirement on 2026-12-22 (iconsActive
+  // is hard false in useRhythmState), so the same reasoning covers both keys.
+  const visibleMovable = order.filter((k) => k !== PINNED && k !== PRAY_ANCHOR && k !== "visio" && k !== "icons" && !hidden.has(k));
   const hiddenCount = order.filter((k) => k !== PINNED && k !== PRAY_ANCHOR && hidden.has(k)).length
     + HOME_MODULES.filter((k) => k !== PINNED && k !== PRAY_ANCHOR && k !== "podcasts" && !order.includes(k)).length;
 
@@ -602,7 +604,7 @@ function CustomizeHomeAddInner({ user }: { user: AuthUser }) {
   const available = HOME_MODULES.filter(
     (k) => k !== PINNED && k !== PRAY_ANCHOR && k !== "podcasts"
       // Retired from the routine — see visibleMovable above.
-      && k !== "visio"
+      && k !== "visio" && k !== "icons"
       && (k !== "vts" || entitlements.vts)
       // Spirituals is admin-only — see lib/spiritualsFlag.ts. Keeping it out of
       // a non-admin's add-list means it can't be switched on by someone who

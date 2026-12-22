@@ -936,10 +936,21 @@ export function useRhythmState(): RhythmState {
    * that reads sideHasKind("visio"), not this.
    */
   const visioActive = false;
-  // Praying with Icons — one icon chosen for the week, sat with daily. The
-  // WEEK is the icon's; the sitting is the day's, so completion is
-  // day-scoped like every other practice card.
-  const iconsActive = homeCardActive(hl, "icons");
+  /**
+   * Praying with Icons — one icon chosen for the week, sat with daily. The
+   * WEEK is the icon's; the sitting is the day's, so completion is day-scoped
+   * like every other practice card.
+   *
+   * RETIRED 2026-12-22, the same way and in the same place as Visio above
+   * (owner: take the pictures out of the other practices too). The practice IS
+   * its picture, so there was no trimming it. One gate, not each renderer: the
+   * card, the progress dot, the day's total and the widget row all read this,
+   * so they stop together and cannot disagree
+   * ([[reference_completion_signal_invariant]]). /icon-prayer and its gallery
+   * still answer for a bookmark; nothing points at them. Restore by putting
+   * `homeCardActive(hl, "icons")` back here.
+   */
+  const iconsActive = false;
   // The Rosary — admin-only while it is being tried, so the card only ever
   // appears for someone who could put it in their rule in the first place.
   const rosaryActive = homeCardActive(hl, "rosary");

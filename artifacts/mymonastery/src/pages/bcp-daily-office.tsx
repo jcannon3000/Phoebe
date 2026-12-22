@@ -4031,18 +4031,10 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
                 >
                   📖 Read Scripture Reflection
                 </button>
-                {/* Owner: "in both morning and evening, under where we have the
-                    read scripture reflection, have it say Practice Visio Divina
-                    and just bring up the one for today." /visio picks the day's
-                    artwork itself, so there's nothing to pass. */}
-                <button
-                  type="button"
-                  onClick={() => setViewerLocation("/visio")}
-                  className="w-full rounded-full mt-2.5 transition-opacity hover:opacity-90 active:scale-[0.99]"
-                  style={{ background: "rgba(var(--ot-green, 46,107,64),0.12)", border: "1px solid rgba(var(--ot-sage, 143,175,150),0.3)", color: "var(--oh-ink, #F0EDE6)", fontFamily: "var(--office-font, 'Space Grotesk', sans-serif)", fontSize: 16, fontWeight: 600, padding: 15, cursor: "pointer" }}
-                >
-                  🖼️ Practice Visio Divina
-                </button>
+                {/* The "🖼️ Practice Visio Divina" button stood here (owner:
+                    "in both morning and evening, under where we have the read
+                    scripture reflection"). Removed 2026-12-22 with the rest of
+                    Visio — see pages/this-sunday.tsx for the whole retirement. */}
                 {/* One of this week's prayers for the world, on the publisher's
                     own page in the reader — see weeksPrayer above. Absent, not
                     disabled, when nothing has arrived: offline, or a server

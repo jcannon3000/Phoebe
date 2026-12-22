@@ -117,6 +117,8 @@ export default function MenuPage() {
       { emoji: "🕯️", label: t("menu.practices"), sub: t("menu.practices_sub"), onClick: () => go("/menu/practices") },
       { emoji: "📴", label: t("menu.offline", { defaultValue: "Available offline" }), sub: t("menu.offline_sub", { defaultValue: "Everything you can keep with no connection" }), onClick: () => go("/offline") },
       { emoji: "🌅", label: t("menu.newsletters", { defaultValue: "Reflections" }), sub: t("menu.newsletters_sub", { defaultValue: "Daily words and publications" }), onClick: () => go("/menu/newsletters") },
+      // Right under Reflections, as in the slide-out (owner, 2026-12-22).
+      { emoji: "📖", label: t("menu.daily_quizzes", { defaultValue: "Daily Quizzes" }), sub: t("menu.daily_quizzes_sub", { defaultValue: "Today's lesson, Gospel Trivia and the leaderboard" }), onClick: () => go("/study-week") },
       // Prayer List — a private list of who & what you're holding in prayer,
       // prayed through in a quiet slideshow; optionally shareable to a
       // community / circle. Account-scoped data, so hidden for guests.
@@ -143,11 +145,9 @@ export default function MenuPage() {
   // as a sibling of Learn, not a course inside it.
   const thisSunday: MenuHubGroup = {
     items: [
-      { emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings, an image and a word for the coming Sunday" }), onClick: () => go("/this-sunday") },
+      { emoji: "🗓️", label: t("menu.this_sunday", { defaultValue: "Sunday" }), sub: t("menu.this_sunday_sub", { defaultValue: "The readings and a word for the coming Sunday" }), onClick: () => go("/this-sunday") },
       // Podcasts, right after Sunday, as in the slide-out (owner, 2026-12-22).
       { emoji: "🎧", label: t("menu.podcasts", { defaultValue: "Podcasts" }), sub: t("menu.podcasts_sub", { defaultValue: "Sermons, Crossroads and the Way of Love" }), onClick: () => go("/menu/podcasts") },
-      // The quizzes, beside Learn's courses (owner, 2026-12-22), as in the slide-out.
-      { emoji: "📖", label: t("menu.daily_quizzes", { defaultValue: "Daily Quizzes" }), sub: t("menu.daily_quizzes_sub", { defaultValue: "Today's lesson, Gospel Trivia and the leaderboard" }), onClick: () => go("/study-week") },
     ],
   };
   // NO CENTERING PRAYER, NO SPIRITUAL JOURNEY (owner, 2026-12-19: "let's take

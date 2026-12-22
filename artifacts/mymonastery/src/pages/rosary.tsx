@@ -27,6 +27,24 @@ import {
 } from "@/lib/rosaryBeats";
 
 /**
+ * PICTURES OFF (owner, 2026-12-22: "take out those pictures on other features
+ * like the roasry"). The ACT artwork came into the Rosary alongside Visio
+ * Divina; Visio is retired for now, and the pictures it lent to other
+ * practices go with it.
+ *
+ * ONE GATE, not four render sites — mysteryArt, angArt, beatArt and
+ * creditedArt all resolve empty, and every `art?.img &&` guard already in the
+ * deck does the rest, so there is no half-state where a caption prints over a
+ * missing picture. The warm-the-next-picture prefetch stops too: ~570KB a
+ * mystery that nobody would see.
+ *
+ * The data is untouched — Mystery.artIds in lib/rosary.ts, artIdsForDay, and
+ * scripts/checks/rosary-pictures.mjs all still hold. Flip this to true and the
+ * day's five pictures come back exactly as they were.
+ */
+const PICTURES_ON = false;
+
+/**
  * THE ROSARY — a guided walk through a set of mysteries.
  *
  * Built on Simple Guided Prayer's recipe exactly (owner: "use a similar UI to
@@ -308,7 +326,7 @@ export default function RosaryPage() {
    * warning — so the next one is fetched during it and is simply there.
    */
   useEffect(() => {
-    if (isAnglican || beat?.kind !== "repeat" || !beat.decade) return;
+    if (!PICTURES_ON || isAnglican || beat?.kind !== "repeat" || !beat.decade) return;
     const next = beats.slice(step).find((b) => b.kind === "mystery") as { mystery: Mystery } | undefined;
     const nextId = next ? (dayArtIds[next.mystery.n - 1] ?? null) : null;
     const art = nextId ? artworkById(nextId) : null;
@@ -434,7 +452,7 @@ export default function RosaryPage() {
     [def],
   );
   const mysteryArt = (() => {
-    if (beat?.kind !== "mystery") return null;
+    if (!PICTURES_ON || beat?.kind !== "mystery") return null;
     const id = dayArtIds[beat.decade - 1] ?? null;
     return id ? artworkById(id) : null;
   })();
@@ -442,17 +460,21 @@ export default function RosaryPage() {
    *  circle. There are no mysteries to illustrate on this form, so one image
    *  held throughout is the honest equivalent. */
   const angArt = useMemo(() => {
+    if (!PICTURES_ON) return null;
     const id = angDef.artIds?.[0];
     return id ? artworkById(id) : null;
   }, [angDef.artIds]);
   /** The picture on THIS beat, when the beat carries one (the cruciform beads). */
   const beatArt = useMemo(() => {
+    if (!PICTURES_ON) return null;
     const id = beat?.kind === "prayer" ? beat.artId : undefined;
     return id ? artworkById(id) : null;
   }, [beat]);
   /** Every work seen in THIS session — what the closing slide credits. */
   const creditedArt = useMemo(
-    () => (isAnglican
+    () => (!PICTURES_ON
+      ? []
+      : isAnglican
       ? (angDef.artIds ?? []).map((id) => artworkById(id)).filter((a): a is NonNullable<typeof a> => !!a)
       : dayArtIds.map((id) => (id ? artworkById(id) : null))
         .filter((a): a is NonNullable<typeof a> => !!a)),
@@ -912,13 +934,16 @@ export default function RosaryPage() {
                 {t("rosary.fruit", { defaultValue: "Fruit of the mystery" })}: {beat.mystery.fruit}
               </p>
               {/* WHAT TO DO WITH A MYSTERY. The card announces a scene and
-                  then hands you a picture, a passage and a fruit — and says
-                  nothing about what any of that is FOR. Someone who has prayed
-                  a rosary knows the mystery is what you hold while you pray the
-                  decade; someone who has not reads four things and taps
-                  Continue. One line, in the same voice as the bead rubrics. */}
+                  then hands you a passage and a fruit — and says nothing about
+                  what any of that is FOR. Someone who has prayed a rosary knows
+                  the mystery is what you hold while you pray the decade;
+                  someone who has not reads three things and taps Continue. One
+                  line, in the same voice as the bead rubrics.
+                  It read "Look at IT for a moment" while a picture stood above
+                  it; with the pictures gone (PICTURES_ON) the line pointed at
+                  nothing. If they come back, so can the looking. */}
               <p style={{ color: WARM, fontFamily: FONT, fontSize: 15, lineHeight: 1.55, margin: 0 }}>
-                {t("rosary.mystery_rubric", { defaultValue: "Look at it for a moment. You will hold this scene through the ten beads that follow." })}
+                {t("rosary.mystery_rubric", { defaultValue: "Stay with this scene a moment. You will hold it through the ten beads that follow." })}
               </p>
             </motion.div>
           )}

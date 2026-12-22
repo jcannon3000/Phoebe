@@ -210,13 +210,11 @@ export default function ThisSundayPage() {
       cta: t("rhythm.begin", { defaultValue: "Begin" }),
       open: () => setLocation(`/lectio?sunday=1&track=${track}`),
     },
-    {
-      key: "visio", emoji: "🖼️",
-      title: t("this_sunday.visio", { defaultValue: "Visio Divina" }),
-      blurb: t("this_sunday.visio_sub", { defaultValue: "Meditate on an image for this Sunday" }),
-      cta: t("rhythm.begin", { defaultValue: "Begin" }),
-      open: () => setLocation("/visio"),
-    },
+    /* VISIO DIVINA IS OUT (owner, 2026-12-22: "Lets get rid of visio divina
+       for right now"). This card was its last door — the practice left the
+       routine, the menu and the customizer on 2026-09-30 and lived on here
+       alone. /visio still answers for a bookmark; nothing points at it, the
+       same posture /taize-prayer has. Put the card back to bring it back. */
     ...commentaries.map((c) => ({
       key: c.key, emoji: c.emoji,
       // "this_sunday.commentary", ".living_church", ".salt"
@@ -244,7 +242,7 @@ export default function ThisSundayPage() {
           <p style={{ fontSize: 14, color: SAGE, margin: "0 0 20px", lineHeight: 1.5 }}>
             {sunday
               ? [sundayLabel(sunday.sundayDate), liturgicalLine?.proper].filter(Boolean).join(" · ")
-              : t("this_sunday.sub_loading", { defaultValue: "The coming Sunday — its readings, an image, and a word on them." })}
+              : t("this_sunday.sub_loading", { defaultValue: "The coming Sunday — its readings, and a word on them." })}
           </p>
           {hasTrack2 && (
             <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>

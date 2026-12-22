@@ -1737,6 +1737,11 @@ export default function WayOfLoveRuleFlow({
     return CONTEMPLATIVE_FORMS.filter((f) => {
       if (f === "payg" && heldByOther) return false;
       if (f === "icons" && contemplativeForm[s] !== "icons") return false;
+      // Visio joined Icons here on 2026-12-22 (owner: "Lets get rid of visio
+      // divina for right now") — never offered, still shown to a side that
+      // already keeps it, so that side can see what it has and change it
+      // rather than the slide silently reading as some other practice.
+      if (f === "visio" && contemplativeForm[s] !== "visio") return false;
       return true;
     });
   };

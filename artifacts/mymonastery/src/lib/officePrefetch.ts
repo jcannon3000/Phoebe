@@ -476,7 +476,12 @@ const READER_WINDOW_DAYS = 28;
  * pictures with the oremus readings behind them". The schedule holds one work
  * per WEEK, so five weeks is five or six pictures, not thirty-five.
  */
-const VISIO_WINDOW_DAYS = 35;
+// 0 SINCE 2026-12-22: Visio Divina is retired, so there is nothing to save
+// ahead for (owner: "Lets get rid of visio divina for right now"). The loop
+// below is left standing and simply runs zero times — set this back to 35 and
+// the month of pictures and readings saves again. These are the megabytes in
+// the offline job; everything else is text.
+const VISIO_WINDOW_DAYS = 0;
 /**
  * THE TWO PSALTERS THAT EXIST — "office" and "monthly" (officePrefs
  * getPsalmCycle). This asked for "daily", which is not one of them; the server
