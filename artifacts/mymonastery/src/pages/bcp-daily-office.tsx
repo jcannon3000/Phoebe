@@ -2644,7 +2644,7 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
        * in a surface of our own.
        */
       /**
-       * THE SAVED PAGE IS PREFERRED WHETHER OR NOT WE THINK WE ARE ONLINE.
+       * THE SAVED PAGE GOES ALONG WHETHER OR NOT WE THINK WE ARE ONLINE.
        *
        * This branch used to be gated on `!isOnline()`, and isOnline() is the
        * WebView's guess plus a 20-second memory of our own failures — in
@@ -2655,9 +2655,8 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
        * the page sitting in IndexedDB unread. Lectio and Visio never asked the
        * question; the office was the only deck that did.
        *
-       * openReadingPage answers it properly: saved page first, live only if
-       * nothing is saved. Online that is also simply faster — no round trip
-       * for a page we already hold.
+       * openReadingPage answers it properly: the live page opens, with the
+       * saved copy behind it, and the reader itself finds out which it needs.
        */
       const advanceAfterReading = () => {
         if (atEnd) { handleEnd(); return; }
@@ -5259,7 +5258,7 @@ export function OfficeViewer({ office, mode, onBack, onComplete, cameFromPicker,
               <div style={{ display: "flex", justifyContent: "center", marginTop: 4 }}>
                 <button
                   type="button"
-                  // The saved page first, like every other reading — this
+                  // With the saved copy behind it, like every reading — this
                   // called openOfficeReading directly, so the one reading with
                   // a button of its own was the one that went to the network
                   // and failed offline, on a page the walk had saved.

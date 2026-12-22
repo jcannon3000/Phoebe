@@ -678,8 +678,8 @@ async function warmReadersAndPictures(ctx: { onWifi: boolean; noteSaved: () => v
   const followed = REFLECTION_SOURCES.filter((src) => order.includes(src) && !hidden.has(src));
   /**
    * A PAGE THAT CAN'T BE KEPT IS GIVEN UP FOR THE DAY (audit, 2026-09-14). A
-   * withphoebe.app redirect (CAC, VTS, Nouwen, Grist, Sojourners) is refused by
-   * the reader proxy every time, and each refusal counted as a fetch, so the
+   * withphoebe.app redirect (CAC, VTS, Nouwen, Grist, Sojourners) can't be
+   * saved (pageCache SAVED_PUBLISHERS), and each refusal counted as a fetch, so the
    * walk never finished and re-ran on every foreground.
    */
   const newsletterGivenUp = failedPagesToday();

@@ -1,11 +1,9 @@
 /**
  * Pages already fetched this morning, held in memory for the tap.
  *
- * Owner: "have the app fetch any reflection/newsletter in the background in
- * the morning and cache it so when the user opens it it can load in a second —
- * CAC and VTS can take 5 seconds to load sometimes." The saving half lives in
- * lib/officePrefetch (it writes them through pageCache); this is the half that
- * gets a saved copy INTO the tap.
+ * lib/officePrefetch saves the day's reading (through pageCache); this is the
+ * half that gets the saved copy INTO the tap. The live page opens whenever it
+ * can be reached; the copy goes along as what to show if it can't.
  *
  * WHY A SYNCHRONOUS MAP AND NOT A LOOKUP AT TAP TIME. Reading the store is
  * async, and on web the browser only allows a new tab from inside the tap's
@@ -13,9 +11,7 @@
  * deck hit this exact wall with its readings and solved it the same way: warm
  * ahead, read synchronously when the finger lands.
  *
- * Missing is always fine. No warmed copy means the reader fetches live, which
- * is precisely today's behaviour — this can make an open faster and can never
- * make one fail.
+ * Missing is always fine: the live page opens, as it does anyway.
  */
 import { getSavedPageToday } from "@/lib/pageCache";
 

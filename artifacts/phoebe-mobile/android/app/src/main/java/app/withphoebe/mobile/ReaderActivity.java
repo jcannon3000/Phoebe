@@ -16,7 +16,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -64,10 +66,11 @@ import java.util.List;
  *      Custom Tab can only take a URL, so offline every reading failed to load
  *      while the app insisted it had them saved.
  *
- * THE READER VIEW (2026-09-16). iOS restyles the publisher's page in place —
- * oremus, SSJE, Nouwen, Day by Day, Sojourners, The Living Church — with one
- * script, `readerJS` in BibleWebViewController.swift, injected at document
- * start. The same script is extracted at build time into the asset
+ * THE READER VIEW, OFF FOR EVERY OUTSIDE PUBLISHER since 2026-12-22: their
+ * pages open as they made them. Phoebe's own texts (/texts/…) still carry the
+ * look themselves. It lives in one script, `readerJS` in
+ * BibleWebViewController.swift, injected at document start; READER_ON_FOR at
+ * its top names the publishers who have said yes (none yet). The same script is extracted at build time into the asset
  * phoebe-reader.js (scripts/extract-reader-js.mjs; `pnpm run
  * cap:sync:android`) and injected here the same way, so the two platforms
  * cannot drift. The script decides whether a page is one it dresses: it
@@ -341,7 +344,18 @@ public class ReaderActivity extends Activity {
                 probesLeft = 12;
             }
             @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError error) {
+                if (r.isForMainFrame()) showSavedCopy();
+            }
+            @Override
+            public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse response) {
+                if (r.isForMainFrame() && response.getStatusCode() >= 500) showSavedCopy();
+            }
+            @Override
             public void onPageCommitVisible(WebView v, String u) {
+                // Something is up: from here a link that fails is that link's
+                // failure, not a reason to go back to the saved copy.
+                savedCopy = null;
                 if (!injectedAtStart && readerJs != null) v.evaluateJavascript(readerJs, null);
                 // The script has run by now (document start); the page's word
                 // on whether it dresses it is available long before the ads
@@ -373,18 +387,37 @@ public class ReaderActivity extends Activity {
         rootFrame = root;
         setContentView(root);
 
-        if (savedHtml != null && !savedHtml.isEmpty()) {
-            /*
-             * THE SAVED PAGE, UNDER ITS OWN ORIGIN. The base URL matters: it is
-             * what relative links, images and stylesheets in the saved markup
-             * resolve against, and it is the origin the page's own scripts run
-             * as. Passing null would make every relative asset in a saved
-             * oremus page 404 and the passage would come up unstyled.
-             */
-            web.loadDataWithBaseURL(url, savedHtml, "text/html", "UTF-8", url);
+        /*
+         * THE LIVE PAGE FIRST, ALWAYS (owner, 2026-12-22). The copy this phone
+         * saved stands behind it, for when that load fails: no connection, an
+         * error from the site, or no page at all inside LIVE_LOAD_TIMEOUT_MS.
+         * iOS does the same (BibleWebViewController.showSavedCopy).
+         */
+        pageUrl = url;
+        savedCopy = savedHtml != null && !savedHtml.isEmpty() && url != null && !url.isEmpty() ? savedHtml : null;
+        if (url == null || url.isEmpty()) {
+            web.loadDataWithBaseURL(null, savedHtml, "text/html", "UTF-8", null);
         } else {
             web.loadUrl(url);
+            if (savedCopy != null) handler.postDelayed(this::showSavedCopy, LIVE_LOAD_TIMEOUT_MS);
         }
+    }
+
+    private static final long LIVE_LOAD_TIMEOUT_MS = 12_000;
+    private String pageUrl;
+    /** This phone's saved copy, until any page has been shown. */
+    private String savedCopy;
+
+    /**
+     * The base URL matters: it is what relative links in the saved markup
+     * resolve against. Does nothing when there is no copy to show.
+     */
+    private void showSavedCopy() {
+        if (savedCopy == null || web == null) return;
+        String html = savedCopy;
+        savedCopy = null;
+        web.stopLoading();
+        web.loadDataWithBaseURL(pageUrl, html, "text/html", "UTF-8", pageUrl);
     }
 
     /** The reader script from the generated asset, or null when it isn't there. */
@@ -429,6 +462,10 @@ public class ReaderActivity extends Activity {
         if (web == null || readerJs == null) return;
         web.evaluateJavascript("typeof window.__phoebeReaderSet === 'function'", v -> {
             boolean active = "true".equals(v);
+            // A publisher's own page stands on white, as in any browser: one
+            // that paints no ground of its own would otherwise be dark text on
+            // our dark green.
+            if (web != null) web.setBackgroundColor(active ? Color.TRANSPARENT : Color.WHITE);
             if (active == readerActive) return;
             setReaderActive(active);
             if (active) applyReaderState();

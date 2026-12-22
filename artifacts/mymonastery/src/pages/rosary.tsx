@@ -881,7 +881,7 @@ export default function RosaryPage() {
                 {beat.mystery.meditation}
               </p>
               {/* The passage opens in the app's reader, the same hand-off the
-                  office and Lectio use — saved page first, live otherwise. */}
+                  office and Lectio use — live, with the saved copy behind it. */}
               <button
                 type="button"
                 onClick={() => {

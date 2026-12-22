@@ -275,16 +275,21 @@ const WITNESS_RULES: Array<[string, RegExp]> = [
 ];
 
 /**
- * The publisher's page for one week's prayer, with that prayer named.
+ * The publisher's page for one week's prayer, opened AT that prayer.
  *
- * THE TITLE, NOT A SLUG. It is matched against the week's own bold headings
- * with case and punctuation thrown away (ecPick in readerJS), so the two ends
- * need no shared id — and the id we do hold is the database row's, which means
- * nothing on the publisher's page. One place, because the office's pause slide
- * opens these too and the fragment has to be spelled the same way.
+ * `:~:text=` is the web's own scroll-to-text: the browser finds the prayer's
+ * heading on their page and starts there, the whole week around it (owner,
+ * 2026-12-22: their page as they made it). A browser that can't, or a heading
+ * that has since changed, opens the page at the top.
+ *
+ * `phoebe-prayer` names the same prayer for readerJS's ecPick, which runs only
+ * if the publisher is ever put in READER_ON_FOR (BibleWebViewController).
  */
 export function witnessPrayerUrl(p: { title: string; weekUrl: string }): string {
-  return `${p.weekUrl}#phoebe-prayer=${encodeURIComponent(p.title)}`;
+  const words = p.title.replace(/[\s.\u2026]+$/, "");
+  // A bare "-" has a meaning of its own inside a text directive.
+  const at = encodeURIComponent(words).replace(/-/g, "%2D");
+  return `${p.weekUrl}#phoebe-prayer=${encodeURIComponent(p.title)}:~:text=${at}`;
 }
 
 /**

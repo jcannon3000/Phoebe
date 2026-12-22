@@ -116,9 +116,7 @@ Plan: recruit 14–15 Android testers so a drop-out doesn't break the run.
   no server push yet.
 - Sign in with Apple is iOS-only; testers sign in with email or Google.
 - withphoebe.app links open in the browser until step 5 above is done.
-- The in-app reader is the same as iOS's: Phoebe's reader view on the
-  publisher pages it dresses (oremus, SSJE, Nouwen, Day by Day, Sojourners,
-  The Living Church) with a Standard/Reader toggle, Previous issues and aA.
-  On Android aA scales the whole page (WebView text zoom) rather than the
-  reading text alone.
+- Publishers' pages (oremus, SSJE, Nouwen, Day by Day, Sojourners, The Living
+  Church, Taizé) open in the in-app browser as the publisher made them, with
+  Previous issues and aA. aA scales the whole page (WebView text zoom).
 - Known gaps: the Home Screen widget and the app badge are iOS-only.

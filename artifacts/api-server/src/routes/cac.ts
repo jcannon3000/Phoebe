@@ -51,7 +51,7 @@ const FEED_USER_AGENT =
 // serve. Cache stays in-process; a redeploy invalidates it.
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
-let cached: { url: string; title: string; paragraphs: string[]; fetchedAt: number } | null = null;
+let cached: { url: string; title: string; fetchedAt: number } | null = null;
 
 // Decode the handful of XML/HTML entities WordPress emits in RSS titles
 // (smart quotes, dashes, ampersands) so the title renders cleanly in the
@@ -81,77 +81,10 @@ function decodeEntities(s: string): string {
 // `<item>` (so we skip the channel-level <link>/<title> at the top,
 // which point at cac.org/) and reads the first <link>/<title> inside.
 
-// Same entity table as decodeEntities, but deliberately does NOT unescape
-// &lt;/&gt; — this output is rendered client-side via
-// dangerouslySetInnerHTML (see sanitizeInlineHtml below), so re-expanding
-// an encoded "&lt;script&gt;" back into a literal "<script>" would smuggle
-// a tag straight past the whitelist that already ran. Everything else is
-// safe to decode into plain characters here.
-function decodeEntitiesSafeHtml(s: string): string {
-  return s
-    .replace(/&#8217;|&#x2019;/gi, "’")
-    .replace(/&#8216;|&#x2018;/gi, "‘")
-    .replace(/&#8220;|&#x201C;/gi, "“")
-    .replace(/&#8221;|&#x201D;/gi, "”")
-    .replace(/&#8211;/g, "–")
-    .replace(/&#8212;/g, "—")
-    .replace(/&hellip;|&#8230;/gi, "…")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0?39;|&apos;/gi, "'")
-    .replace(/&amp;/gi, "&")
-    .trim();
-}
-
-// The daily meditations often bold/link a day name and italicize the
-// attribution ("Sunday" links to that day's own piece, "—Richard Rohr" is
-// the byline) — flattening all of that to plain text lost the shape of the
-// original page. This keeps a small whitelist of inline tags (linked day
-// names, emphasis, line breaks) and drops everything else, so the client
-// can render actual (but tightly bounded) HTML instead of a plain-text
-// dump — still with no dangerouslySetInnerHTML risk, because nothing
-// outside this whitelist can survive: every tag is rewritten from scratch
-// (attributes stripped except a scheme-validated href on <a>), never
-// passed through verbatim.
-const INLINE_ALLOWED = new Set(["a", "strong", "b", "em", "i", "br"]);
-function sanitizeInlineHtml(raw: string): string {
-  let s = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
-  s = s.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
-  s = s.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g, (_m, closingSlash: string, tagRaw: string, attrs: string) => {
-    const tag = tagRaw.toLowerCase();
-    if (!INLINE_ALLOWED.has(tag)) return "";
-    if (tag === "br") return "<br>";
-    if (closingSlash) return `</${tag}>`;
-    if (tag === "a") {
-      const hrefMatch = attrs.match(/\bhref\s*=\s*"([^"]*)"/i) ?? attrs.match(/\bhref\s*=\s*'([^']*)'/i);
-      const href = hrefMatch ? hrefMatch[1] : "";
-      // Only a real http(s) URL earns a clickable href — anything else
-      // (javascript:, data:, a malformed value, no href at all) degrades to
-      // an inert <a> that still wraps its text, so tag pairing never breaks.
-      if (!/^https?:\/\//i.test(href)) return "<a>";
-      const safeHref = href.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">`;
-    }
-    return `<${tag}>`;
-  });
-  return decodeEntitiesSafeHtml(s).replace(/[ \t\r\n]+/g, " ").trim();
-}
-
-// Turn the feed's <content:encoded> HTML into paragraph-sized, whitelist-
-// sanitized HTML strings (see sanitizeInlineHtml) — splits on block-level
-// closing tags first so paragraph breaks survive, then sanitizes each
-// block independently.
-function extractParagraphs(html: string): string[] {
-  const blocks = html.split(/<\/(?:p|div|h[1-6]|blockquote|li)>/i);
-  const paragraphs: string[] = [];
-  for (const block of blocks) {
-    const safeHtml = sanitizeInlineHtml(block);
-    const hasText = safeHtml.replace(/<[^>]+>/g, "").trim().length > 0;
-    if (hasText) paragraphs.push(safeHtml);
-  }
-  return paragraphs;
-}
-
-function parseFirstItem(xml: string): { url: string; title: string; paragraphs: string[] } | null {
+// The title and the link, and nothing else. The feed also carries the whole
+// meditation; Phoebe never reads it out (owner, 2026-12-22). It is CAC's to
+// publish, and is read on cac.org.
+function parseFirstItem(xml: string): { url: string; title: string } | null {
   const firstItem = xml.match(/<item\b[^>]*>([\s\S]*?)<\/item>/);
   if (!firstItem) return null;
   const block = firstItem[1];
@@ -164,14 +97,12 @@ function parseFirstItem(xml: string): { url: string; title: string; paragraphs: 
   if (!/^https?:\/\/(?:www\.)?cac\.org\//i.test(url)) return null;
   const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
   const title = titleMatch ? decodeEntities(titleMatch[1]) : "";
-  const contentMatch = block.match(/<content:encoded>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/content:encoded>/);
-  const paragraphs = contentMatch ? extractParagraphs(contentMatch[1]) : [];
-  return { url, title, paragraphs };
+  return { url, title };
 }
 
-async function resolveToday(): Promise<{ url: string; title: string; paragraphs: string[] }> {
+async function resolveToday(): Promise<{ url: string; title: string }> {
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return { url: cached.url, title: cached.title, paragraphs: cached.paragraphs };
+    return { url: cached.url, title: cached.title };
   }
   // Use AbortController so a slow / hanging RSS fetch doesn't keep
   // the user's tap waiting. 5s is plenty for a healthy WordPress feed
@@ -192,19 +123,19 @@ async function resolveToday(): Promise<{ url: string; title: string; paragraphs:
       // Don't poison the cache with the fallback — leave whatever was
       // there (or nothing) so the next request can try again. The
       // fallback is just for THIS response.
-      return { url: FALLBACK_URL, title: "", paragraphs: [] };
+      return { url: FALLBACK_URL, title: "" };
     }
     const xml = await res.text();
     const parsed = parseFirstItem(xml);
     if (!parsed) {
       logger.warn({ bytes: xml.length }, "[cac] could not parse first item");
-      return { url: FALLBACK_URL, title: "", paragraphs: [] };
+      return { url: FALLBACK_URL, title: "" };
     }
     cached = { ...parsed, fetchedAt: Date.now() };
     return parsed;
   } catch (err) {
     logger.warn({ err: err instanceof Error ? err.message : String(err) }, "[cac] feed fetch failed");
-    return { url: FALLBACK_URL, title: "", paragraphs: [] };
+    return { url: FALLBACK_URL, title: "" };
   } finally {
     clearTimeout(timeout);
   }
@@ -237,19 +168,6 @@ router.get("/cac/today-meta", async (_req: Request, res: Response): Promise<void
   const { url, title } = await resolveToday();
   res.setHeader("Cache-Control", "public, max-age=300");
   res.json({ title, url });
-});
-
-// GET /api/cac/today-full → { title, url, paragraphs } — the daily
-// meditation's own text, read in-app instead of linking out. Beta (Admin
-// Tools CAC demo home). Each paragraph is whitelist-sanitized HTML (see
-// sanitizeInlineHtml) — a small, tightly bounded set of inline tags
-// (a/strong/b/em/i/br), every attribute stripped except a scheme-validated
-// href — so the client can render it with dangerouslySetInnerHTML without
-// third-party content ever being able to inject an unlisted tag.
-router.get("/cac/today-full", async (_req: Request, res: Response): Promise<void> => {
-  const { url, title, paragraphs } = await resolveToday();
-  res.setHeader("Cache-Control", "public, max-age=300");
-  res.json({ title, url, paragraphs });
 });
 
 // ── CAC read presence + community journal ──────────────────────────────────

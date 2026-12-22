@@ -14,8 +14,10 @@ import { FrostLayers, frostBox } from "@/components/FrostRing";
 import { X } from "lucide-react";
 import { useCacCourses, courseCompletion, type CacCourse } from "@/lib/cacCourses";
 import { useAnyCourseProgressTick, clearStarted } from "@/lib/courseProgress";
-import { useCacDailyReflection } from "@/lib/cacDailyReflection";
-import { hasReadCacToday, CAC_READ_EVENT } from "@/lib/cacReadState";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { openExternalThenMarkRead } from "@/lib/openExternal";
+import { hasReadCacToday, markCacRead, CAC_READ_EVENT, CAC_TODAY_URL } from "@/lib/cacReadState";
 import { useBetaStatus } from "@/hooks/useDemo";
 import { CAC, CacFrame, CacBetaPill, useCacLeafBg } from "@/lib/cacTheme";
 import { CtaArrow } from "@/components/CtaArrow";
@@ -84,7 +86,12 @@ const FROST = { backdropFilter: "blur(11.34px)", WebkitBackdropFilter: "blur(11.
 const PHOEBE_CARD_RGB = "179,84,58"; // CAC's terracotta accent, in the card's own idiom
 function CacReflectionHomeCard({ title, blurb, loading, read }: { title: string; blurb: string; loading: boolean; read: boolean }) {
   return (
-    <Link href="/cac-reflection" className="mb-8 block w-full cursor-pointer">
+    // The meditation is read on cac.org, on their own page.
+    <button
+      type="button"
+      onClick={() => openExternalThenMarkRead(CAC_TODAY_URL, markCacRead, { reader: true })}
+      className="mb-8 block w-full cursor-pointer text-left"
+    >
       <div
         className="relative flex rounded-3xl overflow-hidden transition-opacity hover:opacity-90 active:scale-[0.99]"
         style={{ background: "rgba(10,23,15,0.30)", backdropFilter: "blur(11.34px)", WebkitBackdropFilter: "blur(11.34px)", border: "1px solid rgba(200,212,192,0.35)" }}
@@ -117,7 +124,7 @@ function CacReflectionHomeCard({ title, blurb, loading, read }: { title: string;
           </div>
         </div>
       </div>
-    </Link>
+    </button>
   );
 }
 
@@ -125,15 +132,19 @@ export default function CacHomePage() {
   const { isAdmin } = useBetaStatus();
   const leafBg = useCacLeafBg();
   const { data: coursesData, isLoading: coursesLoading } = useCacCourses();
-  const { data: reflection, isLoading: reflectionLoading } = useCacDailyReflection();
+  // The title only: Phoebe holds none of the meditation itself.
+  const { data: reflection, isLoading: reflectionLoading } = useQuery<{ title: string; url: string }>({
+    queryKey: ["/api/cac/today-meta"],
+    queryFn: () => apiRequest("GET", "/api/cac/today-meta"),
+    staleTime: 5 * 60_000,
+  });
   // Re-render when any season's progress changes, so a show you just
   // started jumps to the top without needing a reload. The tick number
   // itself must be a dependency below — `courses` is a stable react-query
   // array reference, so a plain re-render alone wouldn't recompute either
   // memo (e.g. clicking a Continue row's × wouldn't remove it from the list).
   const progressTick = useAnyCourseProgressTick();
-  // Re-render when today's reflection gets marked read (cac-reflection.tsx
-  // calls markCacRead() on open) — same tracker the rest of the app's daily-
+  // Re-render when today's meditation gets marked read (its page closing) — same tracker the rest of the app's daily-
   // reflection cards already use (lib/cacReadState.ts).
   const [reflectionRead, setReflectionRead] = useState(() => hasReadCacToday());
   useEffect(() => {
@@ -171,11 +182,6 @@ export default function CacHomePage() {
     return [...byShow.values()].sort((a, b) => (a.started === b.started ? 0 : a.started ? -1 : 1));
   }, [courses, progressTick]);
 
-  // The home card's teaser line is plain text (not the rich HTML the full
-  // reflection page renders) — strip tags/line-breaks from the first
-  // paragraph rather than showing raw markup in a plain <p>.
-  const excerpt = (reflection?.paragraphs?.[0] ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").trim();
-
   if (!isAdmin) {
     return (
       <Layout bgPhoto={leafBg}>
@@ -211,7 +217,7 @@ export default function CacHomePage() {
           {/* Today's reflection — styled like a real Phoebe home-screen card. */}
           <CacReflectionHomeCard
             title={reflection?.title || "Today's Reflection"}
-            blurb={excerpt || "Center for Action and Contemplation"}
+            blurb="Center for Action and Contemplation · opens on cac.org"
             loading={reflectionLoading}
             read={reflectionRead}
           />

@@ -1,8 +1,8 @@
 // ─── CAC demo theme — Phoebe's own frosted-leaf UI ────────────────────────────
 //
 // Owner (2026-08-01): drop the CAC cream/terracotta reskin — the CAC demo
-// pages (cac-home.tsx, cac-courses.tsx, cac-show.tsx, cac-course.tsx,
-// cac-reflection.tsx) now wear Phoebe's actual visual identity instead of
+// pages (cac-home.tsx, cac-courses.tsx, cac-show.tsx, cac-course.tsx)
+// now wear Phoebe's actual visual identity instead of
 // pretending to be a CAC-branded surface: dark frosted-glass cards over a
 // leaf photo backdrop, Space Grotesk type — the same look as
 // CoursePage.tsx / way-of-love-course.tsx. Token names are kept as-is

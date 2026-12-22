@@ -241,7 +241,7 @@ export default function StudyQuizPage() {
         ? {
             eyebrow: "To sit with",
             title: PART_TITLE[part],
-            body: "A few questions from the reflection. Nothing to write down: read them slowly, let one stay with you, and bring it to God.",
+            body: "The reflection closes with a few questions. Nothing to write down: read them slowly, let one stay with you, and bring it to God.",
             cta: "Open the questions",
             open: () => openOfficeReading(studyPartUrl(study, studyPart, "questions"), { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: "To sit with" }),
           }

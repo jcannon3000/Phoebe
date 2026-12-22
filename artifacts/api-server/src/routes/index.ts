@@ -81,7 +81,6 @@ import weekliesRouter from "./weeklies";
 import appSettingsRouter from "./app-settings";
 import announcementsRouter from "./announcements";
 import leaguesRouter from "./leagues";
-import readerPageRouter from "./reader-page";
 import routineAuditRouter from "./routine-audit";
 import routineSnapshotsRouter from "./routine-snapshots";
 
@@ -247,9 +246,6 @@ router.use(appSettingsRouter);
 router.use(announcementsRouter);
 // Groups that keep score (lib/leagues): a private link, names, a weekly board.
 router.use(leaguesRouter);
-// The passage text the readers open on oremus, for the device to keep offline.
-// The reading PAGE itself, for the device to keep and the reader to open.
-router.use(readerPageRouter);
 router.use(weekliesRouter);
 router.use(routineInterviewRouter);
 router.use(routineAuditRouter);

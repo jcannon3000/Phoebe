@@ -30,12 +30,9 @@ export type FeastPrayerHit = {
 };
 
 /**
- * Their page, cut to the collect.
- *
- * The same page carries the saint's life, and the saints index opens it for
- * exactly that. Reached from the PRAYERS it is a prayer that was wanted, so
- * the fragment says so and readerJS keeps the collect and the publisher's
- * permission notice (owner: "limit the reader just to collect").
+ * Their page. The collect is the first thing on it, under the name, and the
+ * life follows. (The fragment asks readerJS for the collect alone, which only
+ * happens if Forward Movement is ever put in READER_ON_FOR.)
  */
 export function feastCollectUrl(hit: { url: string }): string {
   return `${hit.url}#phoebe-collect=1`;

@@ -135,7 +135,7 @@ const imgCache = new Map<string, { at: number; img: string | null }>();
  * someone asked for that exact key again — and imgCache is keyed by article
  * URL, which never repeats once a story scrolls off the feed. Over a
  * long-lived process that is a slow leak, which is the shape of the Railway
- * bill this came out of (see routes/reader-page.ts). Unref'd so an idle
+ * bill this came out of (2026-12-06). Unref'd so an idle
  * server still parks.
  */
 const MAX_IMG_ENTRIES = 500;

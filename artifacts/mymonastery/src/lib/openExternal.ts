@@ -53,10 +53,8 @@ import { isOnline, osSaysOnline } from "@/lib/offline";
 
 type OpenOpts = {
   /**
-   * A page saved for offline, loaded INSTEAD of fetching the url — Safari's
-   * Reading List, not a text extract (owner, 2026-09-06: "have the page
-   * downloaded just like how Safari mobile has a read later, then overlay the
-   * reader over the saved page, and get the same result").
+   * This phone's saved copy of the page. The native reader opens the LIVE page
+   * and shows this only if that fails (owner, 2026-12-22).
    */
   savedHtml?: string;
   reader?: boolean;
@@ -371,13 +369,12 @@ export function preloadExternal(url: string): void {
 }
 
 /**
- * OPEN A READING — the saved page when there is one, the live page otherwise.
+ * OPEN A READING — the live page, with the phone's saved copy behind it.
  *
  * The one door for every practice that opens a publisher's page: the office
- * deck's lessons, Lectio, Visio, the Scripture and Sunday decks. Offline it
- * loads the page SAVED on the device into the same reader, so an offline
- * reading IS the online reading rather than a second rendering of someone
- * else's text (owner, 2026-09-06, on the copyright of extracting it).
+ * deck's lessons, Lectio, Visio, the Scripture and Sunday decks. The page is
+ * the publisher's own, live. The copy this phone saved goes along and is shown
+ * only when the live page can't be reached (owner, 2026-12-22).
  *
  * Returns false when nothing is saved and there is no connection — the caller
  * decides what to say; there is nothing useful to open.
@@ -390,8 +387,7 @@ export async function openReadingPage(
   /**
    * ON WEB, OPEN IN THE SAME TICK AS THE TAP — before any await.
    *
-   * This function's whole job is "saved page first", and it did that by
-   * awaiting IndexedDB. On the native shell that is free: the in-app browser
+   * Looking up the saved copy awaits IndexedDB. On the native shell that is free: the in-app browser
    * has no popup-blocker concept. On the web build it is fatal — window.open
    * is only allowed while the browser still considers itself inside the user's
    * click, and one await of an IndexedDB read is enough to lose that. The

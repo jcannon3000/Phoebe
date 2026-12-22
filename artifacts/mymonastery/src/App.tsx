@@ -544,7 +544,6 @@ const CacCoursesPage = lazy(() => import("./pages/cac-courses"));
 const CacShowPage = lazy(() => import("./pages/cac-show"));
 const CacCoursePage = lazy(() => import("./pages/cac-course"));
 const CacHomePage = lazy(() => import("./pages/cac-home"));
-const CacReflectionPage = lazy(() => import("./pages/cac-reflection"));
 const ChurchDeck = lazy(() => import("./pages/church-deck"));
 const VisionDeck = lazy(() => import("./pages/vision-deck"));
 const FormationDeck = lazy(() => import("./pages/formation-deck"));
@@ -1658,7 +1657,6 @@ function Router() {
           app that still points here lands on the home. */}
       <Route path="/psalms-game">{() => <RedirectTo to="/dashboard" />}</Route>
       <Route path="/cac-home" component={CacHomePage} />
-      <Route path="/cac-reflection" component={CacReflectionPage} />
       <Route path="/cac-courses" component={CacCoursesPage} />
       <Route path="/cac-show/:slug" component={CacShowPage} />
       <Route path="/cac-course/:id" component={CacCoursePage} />

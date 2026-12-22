@@ -338,38 +338,25 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     """
 
     /**
-     * PHOEBE'S OWN READER VIEW — oremus only, for now.
+     * PHOEBE'S READER VIEW, AND WHO IT IS ON FOR: NO OUTSIDE PUBLISHER.
      *
-     * Owner: "let's try our own version, on a similar background with Space
-     * Grotesk … we wanna get rid of those line breaks … but we wanna make sure
-     * that this is still copyright legal and that we're indicating that this is
-     * our reader view … we do want leaf backgrounds."
+     * Owner, 2026-12-22: "just got rid of the... reader views, but still kept
+     * the content". Every publisher's page opens as its publisher built it:
+     * their design, their name at the top, nothing hidden, nothing restyled.
      *
-     * WHAT THIS IS, LEGALLY, AND WHY THAT SHAPE WAS CHOSEN.
-     * It restyles the page THE READER IS ALREADY ON, in place, in their own
-     * browser. Nothing is copied, extracted, cached, re-hosted or sent
-     * anywhere: the HTML is oremus's, served by oremus, to a WebView the
-     * reader opened. That is a user-agent presentation choice — the same thing
-     * Safari's own Reader does, and the same thing a stylesheet or a font size
-     * setting does. It is NOT a reproduction, and it must never become one:
-     * if you are ever tempted to scrape this text into our own page, stop —
-     * the NRSV is licensed, not public domain, and that line is the whole
-     * reason this is CSS and not a fetch.
+     * The code below stays because READER_ON_FOR, at the top of the script, is
+     * how it comes back for one publisher at a time once that publisher has
+     * said yes in writing. Put their domain in it ('ssje.org henrinouwen.org')
+     * and that publisher's arm runs again, on iOS and Android both. That
+     * string is the ONLY switch: isReaderPage reads it out of the script, so
+     * the button, the ground and the stylesheet cannot disagree about it.
      *
-     * Two things follow, and both are load-bearing:
-     *   1. The NRSV copyright notice (.copyright) is KEPT and styled to stay
-     *      readable. It is never in the hide list. If oremus renames that
-     *      block, this reader should show MORE, not less.
-     *   2. The page says whose reading it is: a footer names the oremus Bible
-     *      Browser as the source and this as Phoebe's reader view, with a link
-     *      to the page as oremus renders it.
+     * Phoebe's own texts (withphoebe.app/texts/…) are not affected. They carry
+     * the look themselves and never needed this script.
      *
-     * The line breaks: oremus emits empty <p> blocks (a comment-only paragraph
-     * per chapter/verse marker) and, in poetry, a <br> per half-line with
-     * &nbsp; indents. Both read as stray gaps in a gospel. They are collapsed
-     * here into ordinary prose paragraphs. Poetry is not the target — owner:
-     * "we don't use the psalms so don't worry about that" — but neutralising
-     * <br> costs nothing and keeps a canticle from looking broken.
+     * Still true of any publisher it is turned on for: it restyles the page in
+     * the reader's own browser and copies nothing, and the publisher's
+     * copyright notice is never hidden.
      *
      * Injected at documentStart so the original never flashes, and gated on
      * hostname INSIDE the script because a WKUserScript can't be host-scoped
@@ -378,6 +365,14 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     private static let readerJS = """
     (function () {
       var h = (location.hostname || '').toLowerCase();
+      /* The publishers who have said yes, by domain, separated by spaces.
+         Empty: nobody. See the note above this script. */
+      var READER_ON_FOR = '';
+      var readerAllowed = false;
+      READER_ON_FOR.split(' ').forEach(function (d) {
+        if (d && (h === d || h.slice(-(d.length + 1)) === '.' + d)) readerAllowed = true;
+      });
+      if (!readerAllowed) return;
       var isOremus = (h === 'bible.oremus.org' || h.slice(-11) === '.oremus.org');
       /* THE VCS IS DELIBERATELY NOT HERE — owner: "we dont want
          reader on the visio divina … on the VCS comentary". Its exhibition
@@ -2316,6 +2311,18 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     })();
     """
 
+    /** READER_ON_FOR, read out of the script itself, so there is one list. */
+    private static let readerOnFor: [String] = {
+        guard let r = readerJS.range(of: "READER_ON_FOR = '[^']*'", options: .regularExpression) else { return [] }
+        let parts = readerJS[r].components(separatedBy: "'")
+        return parts.count > 1 ? parts[1].split(separator: " ").map { $0.lowercased() } : []
+    }()
+
+    /** Has this publisher said yes to the reader view? */
+    private static func readerAllowed(_ host: String) -> Bool {
+        return readerOnFor.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
     private static let readerScript = WKUserScript(
         source: readerJS,
         injectionTime: .atDocumentStart,
@@ -2431,24 +2438,30 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
 
     private let preloadedWebView: WKWebView?
     /**
-     * A PAGE SAVED FOR OFFLINE, loaded instead of fetching the URL.
+     * THE PHONE'S OWN SAVED COPY, FOR WHEN THE LIVE PAGE CAN'T BE REACHED.
      *
-     * Owner (2026-09-06): "you should not be extracting text, that's a
-     * copyright issue … you should have the page downloaded just like how
-     * Safari mobile has a read later, then overlay the reader over the saved
-     * page, and get the same result."
-     *
-     * So this is Safari's Reading List, not a text extract: the reader loads
-     * the saved page and runs the SAME readerJS over it that it runs over the
-     * live one. Identical chrome, identical typography, because it is the same
-     * code over the same document — and nothing of the publisher's text is
-     * re-typeset into a surface of ours.
-     *
-     * The original URL is the base, so the page's own stylesheet and relative
-     * links resolve as they would have; offline those simply don't load, and
-     * the reader sheet supplies the typography exactly as it does online.
+     * The live page is always tried first (owner, 2026-12-22). This copy, which
+     * the phone fetched from the publisher itself and kept as a browser keeps
+     * an offline page, is shown only when that load fails: no connection, no
+     * answer in time, or the site answering with an error. Nothing is taken
+     * out of it or restyled. The original URL is the base, so its links
+     * resolve as they would have.
      */
     private let savedHTML: String?
+    /** Set once the saved copy has been put up, so it is never tried twice. */
+    private var savedCopyShown = false
+    /** How long the live page gets when there is a copy to fall back on. */
+    private static let liveLoadTimeout: TimeInterval = 12
+
+    /** Show the saved copy, if there is one for this page. Only while nothing
+     *  has loaded yet: once the live page is up, a link in it that fails is
+     *  that link's failure, not a reason to go back to the copy. */
+    private func showSavedCopy() -> Bool {
+        guard !savedCopyShown, webView.backForwardList.currentItem == nil, let html = savedHTML, !html.isEmpty else { return false }
+        savedCopyShown = true
+        webView.loadHTMLString(html, baseURL: url)
+        return true
+    }
 
     init(url: URL, preloadedWebView: WKWebView? = nil, savedHTML: String? = nil) {
         self.url = url
@@ -2515,9 +2528,11 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      * uses), the page is the same page, its links still resolve, and the font
      * loads. Anything that goes wrong falls back to the ordinary load.
      */
-    static func loadReaderURL(_ wv: WKWebView, _ url: URL) {
-        guard url.host?.lowercased() == "bible.oremus.org" else {
-            wv.load(URLRequest(url: url))
+    static func loadReaderURL(_ wv: WKWebView, _ url: URL, timeout: TimeInterval = 60) {
+        let request = URLRequest(url: url, timeoutInterval: timeout)
+        // Only the reader's font needed this; without the reader, a plain load.
+        guard url.host?.lowercased() == "bible.oremus.org", readerAllowed("bible.oremus.org") else {
+            wv.load(request)
             return
         }
         var req = URLRequest(url: url, timeoutInterval: 15)
@@ -2530,7 +2545,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
                 if let html, !html.isEmpty {
                     wv.loadHTMLString(html, baseURL: url)
                 } else {
-                    wv.load(URLRequest(url: url))
+                    wv.load(request)
                 }
             }
         }.resume()
@@ -2980,13 +2995,10 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         }
 
         // A preloaded web view is already loading/loaded — only kick off the
-        // request for a freshly-built one.
-        if preloadedWebView == nil {
-            if let html = savedHTML, !html.isEmpty {
-                webView.loadHTMLString(html, baseURL: url)
-            } else {
-                Self.loadReaderURL(webView, url)
-            }
+        // request for a freshly-built one, or for a warmed one whose own load
+        // failed before it was opened (nothing in it, nothing on the way).
+        if preloadedWebView == nil || (webView.url == nil && !webView.isLoading) {
+            Self.loadReaderURL(webView, url, timeout: savedHTML == nil ? 60 : Self.liveLoadTimeout)
         }
         updateNavButtons()
         // Start in the chrome the caller expects, so the first frame is already
@@ -3681,7 +3693,6 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      */
     static func isReaderPage(_ url: URL?) -> Bool {
         guard let url = url, let host = url.host?.lowercased() else { return false }
-        if isReaderHostName(host) { return true }
         /* PHOEBE'S OWN TEXTS (/texts/…, the Brother Lawrence course's
            lessons): pages written for the reader, so they need no readerJS
            (its host gate passes them by) — each carries the reader's
@@ -3690,6 +3701,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
            the reader's ground, Standard and the aA, and the veil waits for
            them like any reader page. */
         if (host == "withphoebe.app" || host == "www.withphoebe.app") && url.path.hasPrefix("/texts/") { return true }
+        // Everyone else's page is theirs, unless they have said yes.
+        guard readerAllowed(host) else { return false }
+        if isReaderHostName(host) { return true }
         let isTaize = host == "taize.fr" || host.hasSuffix(".taize.fr")
         if isTaize && url.path.contains("prayer-and-reflection") { return true }
         /* THE EPISCOPAL CHURCH, the same way: a whole denomination's website,
@@ -3905,6 +3919,10 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      * so a stale `false` from before this change cannot keep anyone out.
      */
     private var readerViewOn: Bool = true
+    /** The reader is on AND this page is one it dresses. Everything of ours
+     *  that touches the page (type, ground, leaf) asks this, not readerViewOn,
+     *  so a publisher's own page is never altered. */
+    private var readerDressesPage: Bool { readerViewOn && Self.isReaderPage(webView?.url ?? url) }
     private weak var standardItem: UIBarButtonItem?
     /** The aA button — text size and typeface for the reader view. */
     private weak var displayItem: UIBarButtonItem?
@@ -4176,7 +4194,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         syncReaderBackdrop()
         applyQuizGround()
         // Reader mode owns the type; Standard shows the site's own.
-        if readerViewOn { applyReaderDisplay() }
+        if readerDressesPage { applyReaderDisplay() }
     }
 
     /**
@@ -4189,7 +4207,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      * applyReaderState) and once on appear, for a preloaded page.
      */
     private func applyQuizGround() {
-        let on = isQuizReading && readerViewOn
+        let on = isQuizReading && readerDressesPage
         let js = """
         (function(){var id='phoebe-quiz-ground',el=document.getElementById(id);
         if(!\(on)){if(el)el.remove();return;}
@@ -4203,8 +4221,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     /** The backdrop belongs to reader mode only — Standard shows the site's
      *  own ground, which is what "standard" means. */
     private func syncReaderBackdrop() {
-        readerBackdrop?.isHidden = !readerViewOn || isQuizReading
-        readerWash?.isHidden = !readerViewOn
+        let on = readerDressesPage
+        readerBackdrop?.isHidden = !on || isQuizReading
+        readerWash?.isHidden = !on
     }
 
     override func viewDidLayoutSubviews() {
@@ -4356,6 +4375,10 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         UIView.animate(withDuration: 0.25) { [weak self] in self?.progressView.alpha = 0 }
         updateNavButtons()
+        // 102 is our own refusal of an error answer (see the response policy
+        // below); the saved copy is already on its way in.
+        if savedCopyShown && (error as NSError).code == 102 { return }
+        if (error as NSError).code != NSURLErrorCancelled && showSavedCopy() { return }
         hideVeil()
         // -999 is "cancelled" — a redirect or a second load superseding this
         // one, which is normal and must not raise an error screen.
@@ -4431,6 +4454,20 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
          * __phoebeReaderSet, so this lands before first paint.
          */
         applyReaderState()
+    }
+
+    /** The site answered, but with an error (a 500 page): the saved copy, when
+     *  there is one, is the reading. Only for the page we were asked to open. */
+    func webView(_ webView: WKWebView,
+                 decidePolicyFor navigationResponse: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.isForMainFrame,
+           let http = navigationResponse.response as? HTTPURLResponse, http.statusCode >= 500,
+           showSavedCopy() {
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
     }
 
     // target=_blank / new-window links: load them in THIS view rather than
@@ -4764,11 +4801,11 @@ final class BibleBrowser: NSObject {
         }
         if presenter is BibleWebViewController { onDismiss?(); return false }
         if presenter.presentedViewController != nil { onDismiss?(); return false }
-        // A warm view is already loading the LIVE url — never reuse it for a
-        // saved page, or the network copy wins the race we are trying to avoid.
+        // A warm view is already loading the live page, which is what opens;
+        // the saved copy only stands behind it.
         let vc = BibleWebViewController(
             url: url,
-            preloadedWebView: savedHTML == nil ? takeWarm(for: url) : nil,
+            preloadedWebView: takeWarm(for: url),
             savedHTML: savedHTML,
         )
         // officeChrome is its OWN light-chrome page (bible.com / oremus are
