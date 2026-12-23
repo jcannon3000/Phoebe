@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { useBibleStudy, studyPartUrl, studySection, type StudyPartKey } from "@/lib/bibleStudy";
+import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
 import { bibleUrl } from "@/lib/bibleGatewayUrl";
 import { openOfficeReading, preloadExternal } from "@/lib/openExternal";
 import { RouteFallback } from "@/components/RouteFallback";
@@ -241,11 +241,9 @@ export default function StudyReadPage() {
         : undefined;
       return openOfficeReading(wordUrl, { officeTitle, slideLabel: label(n), sectionLabel: gospel ? "The Gospel" : "The scripture", next });
     } else if (s.kind === "study" && study && studyPart) {
-      // Without its questions: those come after the quiz, to sit with.
       return openOfficeReading(studyPartUrl(study, studyPart, "noq"), { officeTitle, slideLabel: label(n), sectionLabel: studyPart.title });
     } else if (s.kind === "life" && saint) {
       // Forward Movement's own page, as the feast-day card opens it.
-      // The life alone: their collect is prayed after the quiz.
       return openOfficeReading(`${saint.url}#phoebe-life=1`, { officeTitle, slideLabel: label(n), sectionLabel: isFeast ? "The feast" : "Their life" });
     }
     return undefined;
@@ -383,9 +381,7 @@ export default function StudyReadPage() {
    * … a reflection on the scripture, and then you will answer some questions
    * to help you learn. Same kind of thing with the feasts").
    */
-  const quizLine = (prayer: string) => quizLater
-    ? `The four questions open on ${quizDayName}, and we'll close by praying ${prayer}.`
-    : `Then four questions, and we'll close by praying ${prayer}.`;
+  const quizLine = quizLater ? `The four questions open on ${quizDayName}.` : "Then four questions.";
   /**
    * ON THE WEB THE READING IS A DIFFERENT TAB.
    *
@@ -413,11 +409,10 @@ export default function StudyReadPage() {
    * more, so each introduction says whose website opens and which part of the
    * page is the reading.
    */
-  const section = study && studyPart ? studySection(study, studyPart) : null;
-  /** "find “BIG PICTURE” and read just that part, until you reach “DEEPER MEANING”" */
-  const sectionLine = section
-    ? `find “${section.heading}” and read just that part${section.until ? `, until you reach “${section.until}”` : ""}`
-    : "";
+  /** Names only the section to read. It used to say where to stop too ("until
+   *  you reach “INVITATION”"), which read as one more section to do (owner,
+   *  2026-12-23: "Maybe just read the section titled deeper meaning"). */
+  const sectionLine = studyPart ? `read just the section titled “${studyPart.title}”` : "";
   const lifeLine = isFeast
     ? "scroll past the prayer at the top to read about the feast"
     : "scroll past the prayer at the top to read about their life";
@@ -431,13 +426,13 @@ export default function StudyReadPage() {
     ? `${presence.unitIndex === 0 && presence.index === 0 ? "This course reads The Practice of the Presence of God, the conversations and letters of Brother Lawrence, a section at a time. " : ""}This lesson is the ${presence.lesson.name}. ${presence.lesson.about} You'll read it in ${presenceParts === 1 ? "one part" : `${COUNT_WORDS[presenceParts] ?? presenceParts} short parts`}, one at a time. Then four questions to help you remember it.`
     : lessonSlug
     ? (isFeast
-      ? `This lesson is ${saint?.name ?? "a feast of the Church"}.\n\nFirst, its page on Forward Movement's website: ${lifeLine}.\n\nThen four questions, and we'll close by praying its collect.`
-      : `This lesson is ${saint?.name ?? "a saint of the Church"}.\n\nFirst, their page on Forward Movement's website: ${lifeLine}.\n\nThen four questions, and we'll close by praying their collect.`)
+      ? `This lesson is ${saint?.name ?? "a feast of the Church"}.\n\nFirst, its page on Forward Movement's website: ${lifeLine}.\n\nThen four questions.`
+      : `This lesson is ${saint?.name ?? "a saint of the Church"}.\n\nFirst, their page on Forward Movement's website: ${lifeLine}.\n\nThen four questions.`)
     : saintMd
     ? (isFeast
-      ? `${day?.saint?.borrowed ? `Today's quiz is on ${saint?.name}.` : `Today the Church keeps ${saint?.name ?? "a feast"}.`}\n\nFirst, its page on Forward Movement's website: ${lifeLine}.\n\n${quizLine("its collect")}`
-      : `${day?.saint?.borrowed ? `Today's quiz is on ${saint?.name}.` : `Today the Church remembers ${saint?.name ?? "a saint"}.`}\n\nFirst, their page on Forward Movement's website: ${lifeLine}.\n\n${quizLine("their collect")}`)
-    : `First, this Sunday's scripture${wordRef ? `, ${wordRef}` : ""}.\n\nNext, the Bible study on The Episcopal Church's website. ${sectionLine ? `F${sectionLine.slice(1)}.` : ""}\n\n${quizLater ? `The four questions open on ${quizDayName}.` : "Then four questions, and a few to pray with."}`) + webNote;
+      ? `${day?.saint?.borrowed ? `Today's quiz is on ${saint?.name}.` : `Today the Church keeps ${saint?.name ?? "a feast"}.`}\n\nFirst, its page on Forward Movement's website: ${lifeLine}.\n\n${quizLine}`
+      : `${day?.saint?.borrowed ? `Today's quiz is on ${saint?.name}.` : `Today the Church remembers ${saint?.name ?? "a saint"}.`}\n\nFirst, their page on Forward Movement's website: ${lifeLine}.\n\n${quizLine}`)
+    : `First, this Sunday's scripture${wordRef ? `, ${wordRef}` : ""}.\n\nNext, the Bible study on The Episcopal Church's website. ${sectionLine ? `R${sectionLine.slice(1)}.` : ""}\n\n${quizLine}`) + webNote;
   // ALREADY DONE TODAY (owner, 2026-12-16: "if they've already done it,
   // somehow indicate that they've done it"). Going through again is fine;
   // the points stand from the first time.
@@ -485,8 +480,8 @@ export default function StudyReadPage() {
     eyebrow = "The Bible study";
     title = PART_TITLE[part];
     body = readOpened
-      ? (section ? `When you've read “${section.heading}”, tap ${nextWord} below.` : backNote)
-      : `This opens the Bible study on The Episcopal Church's website.${section ? ` It's one long page with several parts: ${sectionLine}.` : ""}${studyPart?.minutes ? ` About ${studyPart.minutes} minutes.` : ""}${tabNote}`;
+      ? (studyPart ? `When you've read “${studyPart.title}”, tap ${nextWord} below.` : backNote)
+      : `This opens the Bible study on The Episcopal Church's website.${sectionLine ? ` It's one long page: ${sectionLine}.` : ""}${studyPart?.minutes ? ` About ${studyPart.minutes} minutes.` : ""}${tabNote}`;
     action = readOpened
       ? { label: nextWord, onClick: goOn }
       : { label: onWeb ? "Open the Bible study in a new tab" : "Open the Bible study", onClick: () => openFor(i) };

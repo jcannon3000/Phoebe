@@ -1,3 +1,4 @@
+import type React from "react";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { LEAF_PHOTOS } from "@/lib/earthPhotos";
@@ -5,6 +6,8 @@ import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { playOpeningSwell } from "@/lib/amenFeedback";
 import { FrostLayers, frostBox } from "@/components/FrostRing";
+import { useSplashCleared } from "@/hooks/useSplashCleared";
+import { useReadyOrWaited } from "@/hooks/useReadyOrWaited";
 
 // ── MenuHub — the shared "list of cards" page ───────────────────────────────
 //
@@ -133,6 +136,7 @@ export function MenuHub({
   headerSlot,
   titleAction,
   cascade,
+  cascadeReady = true,
   ruledHeaders,
 }: {
   title: string;
@@ -155,7 +159,11 @@ export function MenuHub({
   /** Rows fade in one after another, where they stand (opacity only, never a
    *  rise — reference_page_rise_end_snap), once, as each first mounts. The
    *  Reflections menu's cascade, for the Practices menu (owner, 2026-12-13). */
-  cascade?: boolean;
+  cascade?: boolean | "page";
+  /** "page" runs ONE cascade down the whole page: the hero, each header, each
+   *  row (Learn and Podcasts, owner 2026-12-23), at This Sunday's pace. It waits
+   *  for `cascadeReady` (rows still coming from the server), a moment at most. */
+  cascadeReady?: boolean;
   /** Section headers as the home and This Sunday draw them: the name at 18px,
    *  then a thin rule to the right edge (owner, 2026-12-19, on Learn: "use the
    *  headers with lines like the others"). Off by default, so every other menu
@@ -164,6 +172,14 @@ export function MenuHub({
 }) {
   const [, setLocation] = useLocation();
   const bgPhoto = useMemo(() => (LEAF_PHOTOS.length > 0 ? LEAF_PHOTOS[Math.floor(Math.random() * LEAF_PHOTOS.length)]! : null), []);
+  const splashCleared = useSplashCleared();
+  const play = useReadyOrWaited(cascadeReady) && splashCleared;
+  // Paused, `both` holds the first frame: in place, and not yet seen.
+  const enter = (n: number): React.CSSProperties | undefined => cascade === "page"
+    ? { animation: `phoebe-menu-row-in 550ms cubic-bezier(0.16, 1, 0.3, 1) ${Math.min(n, 12) * 100}ms both`, animationPlayState: play ? "running" : "paused" }
+    : undefined;
+  // Each group's place in that one cascade: after the hero, and every header and row above it.
+  const startOf = (gi: number) => (headerSlot ? 1 : 0) + groups.slice(0, gi).reduce((n, g) => n + (g.header ? 1 : 0) + g.items.length, 0);
   return (
     <Layout bgPhoto={bgPhoto}>
       <div style={{ position: "relative", isolation: "isolate", minHeight: "var(--app-dvh)" }}>
@@ -190,25 +206,25 @@ export function MenuHub({
           <p style={{ fontSize: 14, color: SAGE, margin: "0 0 20px", lineHeight: 1.5 }}>{subtitle}</p>
         )}
 
-        {headerSlot && <div style={{ marginBottom: 22 }}>{headerSlot}</div>}
+        {headerSlot && <div style={{ marginBottom: 22, ...enter(0) }}>{headerSlot}</div>}
         {cascade && <style>{"@keyframes phoebe-menu-row-in{from{opacity:0}to{opacity:1}}"}</style>}
 
         <div style={{ display: "flex", flexDirection: "column", gap: 22, marginTop: subtitle ? 0 : 18 }}>
           {groups.map((g, gi) => (
             <div key={gi}>
               {g.header && (ruledHeaders ? (
-                <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 10px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "0 0 10px", ...enter(startOf(gi)) }}>
                   <h2 style={{ fontSize: 18, lineHeight: "25px", fontWeight: 600, color: WARM, margin: 0 }}>{g.header}</h2>
                   <div aria-hidden style={{ flex: 1, height: 1, background: "rgba(200,212,192,0.15)" }} />
                 </div>
               ) : (
-                <p style={{ fontSize: 11, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: FAINT, margin: "0 0 10px" }}>
+                <p style={{ fontSize: 11, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: FAINT, margin: "0 0 10px", ...enter(startOf(gi)) }}>
                   {g.header}
                 </p>
               ))}
               <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
                 {g.items.map((it, ii) => (
-                  <div key={ii} style={cascade ? { animation: `phoebe-menu-row-in 420ms ease ${Math.min(ii, 12) * 60}ms both` } : undefined}>
+                  <div key={ii} style={cascade === "page" ? enter(startOf(gi) + (g.header ? 1 : 0) + ii) : cascade ? { animation: `phoebe-menu-row-in 420ms ease ${Math.min(ii, 12) * 60}ms both` } : undefined}>
                   <MenuRow emoji={it.emoji} label={it.label} sub={it.sub} badge={it.badge} dot={it.dot} muted={it.muted} onClick={it.onClick} />
                   {/* Alternate formats of the SAME item (listen / watch),
                       outside the card button so we never nest buttons. */}
@@ -234,7 +250,7 @@ export function MenuHub({
                   </div>
                 ))}
               </div>
-              {g.content}
+              {cascade === "page" && g.content ? <div style={enter(startOf(gi) + 1 + g.items.length)}>{g.content}</div> : g.content}
             </div>
           ))}
         </div>

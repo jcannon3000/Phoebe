@@ -6,7 +6,7 @@
  * The path (17 units, a lesson a saint or feast) comes from the server
  * (api-server lib/saintsCourse.data.ts). A lesson is the feast-day lesson
  * untied from its date: /study-read?lesson=<slug> (Phoebe, then their life in
- * the reader) → /study-quiz?lesson=<slug> (four questions) → their collect.
+ * the reader) → /study-quiz?lesson=<slug> (four questions).
  *
  * PROGRESS IS KEPT ON THE DEVICE and shared with the person's others by
  * lib/courseSync (2026-12-22). A lesson is done once its

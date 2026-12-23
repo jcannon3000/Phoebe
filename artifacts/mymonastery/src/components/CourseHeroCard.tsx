@@ -9,7 +9,8 @@ const SAGE = "#8FAF96";
 
 /**
  * THE COURSE THAT LEADS LEARN (owner, 2026-12-22: "Have that be a hero card and
- * show the progress"). PhoebeCard's hero, with a progress bar over the pill.
+ * show the progress"). PhoebeCard's hero, with the progress in words over the
+ * pill. No bar (owner, 2026-12-23: "don't have the progress bar").
  *
  * Begun, it opens the next lesson itself, as the home's Phoebe card does; the
  * course's row below opens the whole path. Not begun, it opens the course.
@@ -18,7 +19,6 @@ export function CourseHeroCard({ course, muted = false }: { course: LearnCourse;
   const [, setLocation] = useLocation();
   const { unit } = course;
   const open = () => { studyHaptic("light"); setLocation(course.begun ? course.nextHref : course.path); };
-  const bar = course.begun && unit ? unit : course;
   // A blank line holds the height until the Saints path has loaded.
   const words = !course.total ? "\u00A0"
     : !course.begun ? `${course.total} lessons`
@@ -40,21 +40,11 @@ export function CourseHeroCard({ course, muted = false }: { course: LearnCourse;
         <img src="/brand/phoebe-character-420.png" alt="" aria-hidden width={104} height={133} style={{ width: 104, height: 133, display: "block", flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0, padding: "18px 16px 18px 0", textAlign: "left", fontFamily: FONT }}>
           <p style={{ margin: 0, color: SAGE, fontSize: 11, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }}>
-            {course.begun ? course.name : "Start a course"}
+            {course.begun ? course.shortName ?? course.name : "Start a course"}
           </p>
           <h2 style={{ margin: "4px 0 0", color: WARM, fontSize: 22, lineHeight: "26px", fontWeight: 700, letterSpacing: "-0.015em" }}>
             {course.begun && course.next ? `Next: ${course.next}` : course.name}
           </h2>
-          <div
-            role="progressbar"
-            aria-label={`${course.name} progress`}
-            aria-valuemin={0}
-            aria-valuemax={bar.total || 1}
-            aria-valuenow={bar.done}
-            style={{ height: 6, borderRadius: 999, background: "rgba(200,212,192,0.16)", overflow: "hidden", marginTop: 12 }}
-          >
-            <div style={{ height: "100%", width: `${(bar.done / Math.max(1, bar.total)) * 100}%`, background: "#7FC48A", borderRadius: 999 }} />
-          </div>
           <p style={{ margin: "6px 0 0", color: SAGE, fontSize: 13, lineHeight: "18px" }}>{words}</p>
           <span
             style={{

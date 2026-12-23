@@ -22,6 +22,9 @@ import { useInViewOnce } from "@/hooks/useInViewOnce";
 import { useSplashCleared } from "@/hooks/useSplashCleared";
 import { PhoebeLessonCard, PhoebeCard, usePhoebeLesson, SaintsCourseInviteCard } from "@/components/PhoebeLessonCard";
 import { useQuizLeadsHome } from "@/components/DailyQuizHero";
+import { useTodaysStudyStep, studyHaptic } from "@/lib/studyWeek";
+import { useTodaysGospelTrivia, GOSPEL_NAME } from "@/lib/gospelTrivia";
+import { useOnline } from "@/lib/offline";
 import { SaintQuizCard, quizTaken } from "@/components/SaintQuizCard";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeviceLocalGuest } from "@/lib/guestFlag";
@@ -373,6 +376,17 @@ export function HomeLearnSection() {
   // Leading the home as its hero, it isn't repeated here.
   const quizLeads = useQuizLeadsHome();
   const lesson = usePhoebeLesson();
+  /**
+   * THEN THE GOSPEL (owner, 2026-12-23: "once they've done the main … quiz, if
+   * they haven't done the Bible quiz, have the hero … do that. Like next is the
+   * gospel quiz"). Today's quiz done and today's Gospel Trivia not: Phoebe's one
+   * card here is the trivia, ahead of the Saints course and the saint quiz, as
+   * it is on the Daily Quizzes page. It reads a website, so not offline.
+   */
+  const online = useOnline();
+  const quizDoneToday = !!useTodaysStudyStep()?.done;
+  const todaysTrivia = useTodaysGospelTrivia();
+  const trivia = quizDoneToday && online && todaysTrivia && !todaysTrivia.done ? todaysTrivia : null;
   // NOT SIGNED UP: Phoebe's card at the top of Learn is "Which saint are you? Take
   // the quiz" (owner, 2026-12-17) — open to anyone, and it ends on a sign-up. Their
   // own Phoebe cards (today's lesson, the Saints course invite) give way to it: one
@@ -386,7 +400,7 @@ export function HomeLearnSection() {
   // members already have it (HomeExploreSection), and comes back here once
   // today's quiz is done.
   const { user: learnUser } = useAuth();
-  const guestQuiz = isDeviceLocalGuest(learnUser) && !quizTaken() && !quizLeads;
+  const guestQuiz = isDeviceLocalGuest(learnUser) && !quizTaken() && !quizLeads && !trivia;
   // THE SAINTS COURSE, a standing card under Learn (owner, 2026-12-12: "have
   // this new Saints course be under learn") — lib/saintsCourse.
   const saintsCourse = useSaintsCourse();
@@ -445,7 +459,7 @@ export function HomeLearnSection() {
   // the home: the saint quiz offered to a guest, or today's lesson —
   // `lesson`, not `lesson && !quizLeads`, because when the quiz LEADS the
   // home that card is still there, above this section.
-  const saintsInvite = !guestQuiz && !saintsStarted && !lesson;
+  const saintsInvite = !guestQuiz && !saintsStarted && !lesson && !trivia;
   // TODAY'S QUIZ DONE, THE COURSE UNDER WAY: Phoebe asks them on to the next
   // lesson instead of the plain progress card (owner, 2026-12-13: "if they've
   // done the daily quiz and the card under Learn for daily quiz is gone, and
@@ -453,7 +467,7 @@ export function HomeLearnSection() {
   // the podcast card, do a Phoebe image card that somehow invites them to do
   // the next one"). Still one Phoebe card at a time: while today's quiz is
   // open hers is the quiz's, and the course keeps its progress card.
-  const saintsPhoebe = !guestQuiz && saintsStarted && !lesson && !!saintsNext;
+  const saintsPhoebe = !guestQuiz && saintsStarted && !lesson && !trivia && !!saintsNext;
   /**
    * THE SAINTS COURSE IS THE DEFAULT COURSE (owner, 2026-12-16: "we're not
    * seeing the Saints course in Learn. That should be the default course
@@ -470,7 +484,7 @@ export function HomeLearnSection() {
   // mattered the moment the saints hero began standing aside for it
   // (2026-12-19, below) — before the course list arrives there is briefly
   // nothing else to show.
-  if (courses.length === 0 && !(lesson && !quizLeads) && !saintsStarted && !saintsInvite && !saintsOffer && !guestQuiz && !presenceStarted) return null;
+  if (courses.length === 0 && !trivia && !(lesson && !quizLeads) && !saintsStarted && !saintsInvite && !saintsOffer && !guestQuiz && !presenceStarted) return null;
 
   // Fade-up cascade like the rhythm cards — the header rises first, each course
   // card a beat behind. Held hidden until the SECTION scrolls into view (it sits
@@ -506,6 +520,16 @@ export function HomeLearnSection() {
             <PhoebeLessonCard lesson={lesson} />
           </motion.div>
         )}
+        {trivia && (
+          <motion.div {...enterUp(1)}>
+            <PhoebeCard
+              eyebrow={`Today's Gospel · ${trivia.reference}`}
+              title={`Next: ${GOSPEL_NAME}`}
+              cta="Take the trivia"
+              onOpen={() => { studyHaptic("light"); setLocation(trivia.href); }}
+            />
+          </motion.div>
+        )}
         {saintsInvite && (
           <motion.div {...enterUp(1)}>
             <SaintsCourseInviteCard />
@@ -525,7 +549,7 @@ export function HomeLearnSection() {
           </motion.div>
         )}
         {((saintsStarted && !saintsPhoebe) || saintsOffer) && (
-          <motion.div {...enterUp(1 + (lesson ? 1 : 0))}>
+          <motion.div {...enterUp(1 + (lesson || trivia ? 1 : 0))}>
             <button
               onClick={() => setLocation(COURSE_PATH)}
               className="w-full text-left rounded-2xl px-4 py-3.5 transition-opacity hover:opacity-95 active:scale-[0.99]"
@@ -557,7 +581,7 @@ export function HomeLearnSection() {
           </motion.div>
         )}
         {presenceStarted && (
-          <motion.div {...enterUp(1 + (lesson ? 1 : 0) + (saintsStarted || saintsInvite || saintsOffer ? 1 : 0))}>
+          <motion.div {...enterUp(1 + (lesson || trivia ? 1 : 0) + (saintsStarted || saintsInvite || saintsOffer ? 1 : 0))}>
             <button
               onClick={() => setLocation(PRESENCE_COURSE_PATH)}
               className="w-full text-left rounded-2xl px-4 py-3.5 transition-opacity hover:opacity-95 active:scale-[0.99]"
@@ -600,7 +624,7 @@ export function HomeLearnSection() {
            */
           const pct = Math.round((c.done / Math.max(1, c.total)) * 100);
           return (
-            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson ? 1 : 0) + (saintsStarted || saintsInvite || saintsOffer ? 1 : 0) + (presenceStarted ? 1 : 0))}>
+            <motion.div key={c.key} {...enterUp(cardIdx + 1 + (lesson || trivia ? 1 : 0) + (saintsStarted || saintsInvite || saintsOffer ? 1 : 0) + (presenceStarted ? 1 : 0))}>
             {/* FrostRing, not blur + border on the button (owner, 2026-09-15:
                 "the ui is having the animation issues on the cards"). The
                 app-wide index.css rules turned that into a 1.5px border under

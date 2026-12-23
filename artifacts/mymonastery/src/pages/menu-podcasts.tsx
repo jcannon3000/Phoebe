@@ -173,6 +173,8 @@ export default function MenuPodcastsPage() {
       subtitle="Last Sunday's homilies, and two shows to follow."
       groups={groups}
       ruledHeaders
+      cascade="page"
+      cascadeReady={!waiting}
     />
   );
 }

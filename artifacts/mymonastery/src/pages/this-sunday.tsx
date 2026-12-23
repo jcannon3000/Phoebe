@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef, type MutableRefObject } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +17,7 @@ import { markStudyStepDone, useStudyStepsDone, useStudyWeek, questionsFor, isQui
 import { useAuth } from "@/hooks/useAuth";
 import { useInViewOnce } from "@/hooks/useInViewOnce";
 import { useSplashCleared } from "@/hooks/useSplashCleared";
+import { useReadyOrWaited } from "@/hooks/useReadyOrWaited";
 
 /**
  * /this-sunday — under Learn (owner, 2026-09-04): "a menu option that says
@@ -49,24 +50,44 @@ const FONT = "'Space Grotesk', system-ui, sans-serif";
  * OPACITY ONLY, never travel: a y that ends on a fraction re-rasterises every
  * card's hairline border (reference: the page-rise snap, layout.tsx 2026-09-14).
  *
- * `initial: false` once shown is what keeps the Scripture Study list from
- * re-fading: that list is KEYED on where the readings came from, so it
- * remounts when they arrive, and a fresh `initial: { opacity: 0 }` would run
- * the whole cascade a second time over cards the reader is already looking at.
+ * EVERY CARD FADES IN ONCE (owner, 2026-12-23: "make sure that all the Sunday
+ * cards cascade"). `ready` holds the start until the week's cards are known; a
+ * card that still arrives later fades in when it does. One already seen never
+ * fades again: the Scripture Study list is KEYED on where the readings came
+ * from, so it remounts when they arrive, under cards being looked at.
+ *
+ * `lead` is how many steps run before this section. When both sections are on
+ * screen at once, the second carries on from the first (`began`, shared).
  */
-function useCascade(amount?: number) {
+function useCascade(amount: number, ready: boolean, began: MutableRefObject<number | null>, lead = 0) {
   const [ref, inView] = useInViewOnce(amount);
   const splashCleared = useSplashCleared();
-  const shown = inView && splashCleared;
-  const enter = (i: number) => ({
-    initial: shown ? (false as const) : { opacity: 0 },
-    animate: { opacity: shown ? 1 : 0 },
-    transition: {
-      duration: 0.55,
-      ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
-      delay: shown ? Math.min(i * 0.1, 1.2) : 0,
-    },
+  const shown = inView && splashCleared && ready;
+  const seen = useRef(new Set<string>());
+  const hold = useRef<number | null>(null);
+  if (shown && hold.current === null) {
+    began.current ??= Date.now();
+    hold.current = Math.max(0, lead * 100 - (Date.now() - began.current)) / 1000;
+  }
+  const drawn: string[] = [];
+  // Marked after the paint, not while rendering: `initial` is read as a card mounts.
+  useEffect(() => {
+    if (!shown) return;
+    for (const k of drawn) seen.current.add(k);
+    hold.current = 0;
   });
+  const enter = (key: string, i: number) => {
+    drawn.push(key);
+    return {
+      initial: seen.current.has(key) ? (false as const) : { opacity: 0 },
+      animate: { opacity: shown ? 1 : 0 },
+      transition: {
+        duration: 0.55,
+        ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
+        delay: shown ? (hold.current ?? 0) + Math.min(i * 0.1, 1.2) : 0,
+      },
+    };
+  };
   return { ref, enter };
 }
 
@@ -159,7 +180,7 @@ export default function ThisSundayPage() {
    * server answers with no parts rather than last week's.
    */
   const studyDate = sunday?.sundayDate ?? savedSunday?.date ?? null;
-  const { data: study } = useBibleStudy(studyDate);
+  const { data: study, isPending: studyPending } = useBibleStudy(studyDate);
   const studyParts = hasStudy(study) ? (study?.parts ?? []) : [];
   const studyDone = useStudyStepsDone(studyDate);
   /**
@@ -179,8 +200,10 @@ export default function ThisSundayPage() {
   // One gate per section, so each cascades as it is reached rather than both
   // playing while only the first is on screen. A low threshold on the
   // study list: it is the tallest, and 25% of it is most of a phone screen.
-  const studyCascade = useCascade(0.05);
-  const moreCascade = useCascade(0.05);
+  const ready = useReadyOrWaited(!sundayQ.isPending && !studyPending);
+  const began = useRef<number | null>(null);
+  const studyCascade = useCascade(0.05, ready, began);
+  const moreCascade = useCascade(0.05, ready, began, 2 + studyParts.length);
   const readingsLine = chosen
     ? [chosen.ot, chosen.psalm, chosen.nt, chosen.gospel].filter(Boolean).join(" · ")
     : (savedSunday?.readings ?? "");
@@ -282,12 +305,12 @@ export default function ThisSundayPage() {
               more … divider line, and then do the 5 other ones") — the
               home's header recipe (HomeLearnSection / DailyProgressBody). */}
           <div ref={studyCascade.ref}>
-            <motion.div {...studyCascade.enter(0)}>
+            <motion.div {...studyCascade.enter("header", 0)}>
               <SectionHeader label={t("this_sunday.section_study", { defaultValue: "Scripture Study" })} />
             </motion.div>
           <div key={sunday ? "live" : savedSunday ? "saved" : "loading"} style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
             {cards.slice(0, 1).map((c) => (
-              <motion.div key={c.key} {...studyCascade.enter(1)}>
+              <motion.div key={c.key} {...studyCascade.enter(c.key, 1)}>
               <PracticeCard
                 key={c.key}
                 emoji={c.emoji}
@@ -303,7 +326,7 @@ export default function ThisSundayPage() {
               </motion.div>
             ))}
                 {studyParts.map((p, i) => (
-                  <motion.div key={p.key} {...studyCascade.enter(i + 2)}>
+                  <motion.div key={p.key} {...studyCascade.enter(p.key, i + 2)}>
                   <PracticeCard
                     key={p.key}
                     emoji={p.key === "big" ? "🔍" : p.key === "deeper" ? "📖" : "🕯️"}
@@ -345,12 +368,12 @@ export default function ThisSundayPage() {
           </div>
 
           <div ref={moreCascade.ref}>
-          <motion.div {...moreCascade.enter(0)} style={{ marginTop: 28 }}>
+          <motion.div {...moreCascade.enter("header", 0)} style={{ marginTop: 28 }}>
             <SectionHeader label={t("this_sunday.section_more", { defaultValue: "More" })} />
           </motion.div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, willChange: "transform" }}>
             {cards.slice(1).map((c, i) => (
-              <motion.div key={c.key} {...moreCascade.enter(i + 1)}>
+              <motion.div key={c.key} {...moreCascade.enter(c.key, i + 1)}>
               <PracticeCard
                 key={c.key}
                 emoji={c.emoji}

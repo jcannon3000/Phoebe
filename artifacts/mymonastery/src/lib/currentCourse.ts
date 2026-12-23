@@ -13,6 +13,9 @@ import { WOL_COURSE_PATH, useWolQuizResults } from "@/lib/wayOfLoveQuiz";
 export type LearnCourse = {
   key: "saints" | "wol" | "presence";
   name: string;
+  /** For the hero's small top line, where the full name took two (owner,
+   *  2026-12-23: "just do Brother Lawrence"). */
+  shortName?: string;
   path: string;
   done: number;
   /** 0 until known: the Saints path comes from the server. */
@@ -23,7 +26,7 @@ export type LearnCourse = {
   /** The next lesson's name, and where it opens. */
   next: string | null;
   nextHref: string;
-  /** The unit that lesson is in: a bar over all 277 saints would hardly move
+  /** The unit that lesson is in: a count over all 277 saints would hardly move
    *  (owner, 2026-12-12: "their module progress"). */
   unit: { n: number; done: number; total: number } | null;
 };
@@ -86,7 +89,7 @@ export function useLearnCourses(): LearnCourse[] {
       unit: null,
     },
     {
-      key: "presence", name: PRESENCE_COURSE_NAME, path: PRESENCE_COURSE_PATH,
+      key: "presence", name: PRESENCE_COURSE_NAME, shortName: "Brother Lawrence", path: PRESENCE_COURSE_PATH,
       done: presenceCount, total: PRESENCE_LESSON_COUNT, begun: presenceCount > 0, at: presenceCourseAt(),
       next: presenceNext?.name ?? null,
       nextHref: presenceNext ? presenceLessonHref(presenceNext.slug) : PRESENCE_COURSE_PATH,

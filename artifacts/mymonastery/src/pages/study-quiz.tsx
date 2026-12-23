@@ -4,8 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest, ApiError } from "@/lib/queryClient";
 import { enqueueWrite, flushWrites } from "@/lib/writeOutbox";
-import { useBibleStudy, studyPartUrl, type StudyPartKey } from "@/lib/bibleStudy";
-import { openOfficeReading } from "@/lib/openExternal";
+import type { StudyPartKey } from "@/lib/bibleStudy";
 import {
   REVIEW_DAY, REVIEW_TITLE, reviewQuestions, useStudyLeaderboard, streakDays,
   markStudyStepDone, PART_TITLE, CARD_NAME, useStudyWeek, useStudyStepsDone, isQuizLocked, studyHaptic, questionsFor, dayInfo,
@@ -196,16 +195,12 @@ export default function StudyQuizPage() {
   const [showBonus, setShowBonus] = useState(false);
   const [streak, setStreak] = useState(0);
   /**
-   * AFTER THE QUIZ, A PRAYER (owner, 2026-12-10: "after the quiz is over,
-   * then show the collect itself just as a prayer" · on the study, "do another
-   * slide of reflection to sit with, and don't have a field, more like a
-   * prayer opportunity"). A saint's day closes on their collect; a study day
-   * on that movement's own questions. Both open in the reader, cut to just
-   * that (BibleWebViewController: phoebe-collect / phoebe-questions).
+   * THE QUIZ ENDS ON ITS RESULT (owner, 2026-12-23: "on the Bible study where it
+   * goes to the questions, take that out … same thing with the saints. Don't have
+   * that extra do you want to pray thing"). A slide used to follow, sending them
+   * back to the publisher's page for the study's own questions or the saint's
+   * collect. Don't bring it back.
    */
-  const [after, setAfter] = useState(false);
-  const { data: study } = useBibleStudy(wol || gospel ? null : sundayDate || null);
-  const studyPart = study?.parts?.find((p) => p.key === part) ?? null;
   // THE SUNDAY REVIEW CLOSES ON THIS SUNDAY'S COLLECT (owner, 2026-12-13: "at
   // the end, it did the lectionary big picture questions. Maybe it should be
   // the collect for this Sunday"). The prayer book's own words, kept on our
@@ -217,36 +212,6 @@ export default function StudyQuizPage() {
     for (const s of collects.data?.sections ?? []) for (const c of s.collects) if (c.key === key) return c;
     return null;
   })();
-  const closing: { eyebrow: string; title: string; body: string; cta: string; open: () => void } | null =
-    // A Way of Love quiz ends on its result — never on this week's lectionary
-    // questions (owner, 2026-12-15).
-    review || wol || presence || gospel
-      ? null
-    : found
-      ? {
-          eyebrow: "A prayer to close",
-          title: `The collect for ${found.lesson.name}`,
-          body: "The Church's own prayer for this day. It's at the top of the page on Forward Movement's website. Pray it slowly, aloud if you can.",
-          cta: "Pray the collect",
-          open: () => openOfficeReading(`${found.lesson.url}#phoebe-collect=1`, { officeTitle: COURSE_NAME, slideLabel: "After the quiz", sectionLabel: "Their collect" }),
-        }
-    : step?.kind === "saint" && step.saint
-      ? {
-          eyebrow: "A prayer to close",
-          title: `The collect for ${step.saint.name}`,
-          body: "The Church's own prayer for this day. It's at the top of the page on Forward Movement's website. Pray it slowly, aloud if you can.",
-          cta: "Pray the collect",
-          open: () => openOfficeReading(`${step.saint!.url}#phoebe-collect=1`, { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: step.saint!.feast ? "The collect" : "Their collect" }),
-        }
-      : study && studyPart
-        ? {
-            eyebrow: "To sit with",
-            title: PART_TITLE[part],
-            body: `The part you read on The Episcopal Church's website, “${studyPart.anchor}”, ends with a few questions. Open the page again and scroll down to them. Nothing to write down: read them slowly, let one stay with you, and bring it to God.`,
-            cta: "Open the questions",
-            open: () => openOfficeReading(studyPartUrl(study, studyPart, "questions"), { officeTitle: CARD_NAME, slideLabel: "After the quiz", sectionLabel: "To sit with" }),
-          }
-        : null;
   const qc = useQueryClient();
   const order = queue ?? questions.map((_, n) => n);
   const qi = order[pos] ?? 0;
@@ -450,28 +415,6 @@ export default function StudyQuizPage() {
     );
   }
 
-  if (finished && after && closing) {
-    return shell(
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center", alignItems: "center", gap: 10, animation: "phoebe-study-after 420ms ease-out 1" }}>
-        <style>{"@keyframes phoebe-study-after{from{opacity:0}to{opacity:1}}"}</style>
-        <span aria-hidden style={{ fontSize: 40 }}>{found || step?.kind === "saint" ? "🕯️" : "🕊️"}</span>
-        <p style={{ fontSize: 13, letterSpacing: "0.16em", textTransform: "uppercase", color: SAGE, fontWeight: 600, margin: "6px 0 0" }}>{closing.eyebrow}</p>
-        <h1 style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.2, margin: "4px 0 0", maxWidth: 420 }}>{closing.title}</h1>
-        <p style={{ fontSize: 17, lineHeight: 1.6, color: "rgba(240,237,230,0.85)", margin: "8px 0 0", maxWidth: 380 }}>{closing.body}</p>
-      </div>,
-      <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
-        <button type="button" onClick={() => { studyHaptic("light"); closing.open(); }}
-          style={{ width: "100%", padding: "16px", marginBottom: 10, borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
-          {closing.cta}
-        </button>
-        <button type="button" onClick={endClose}
-          style={{ width: "100%", padding: "12px", borderRadius: 16, border: "2px solid rgba(46,107,64,0.6)", background: "transparent", color: WARM, fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
-          {offerBonus ? "Continue" : "Done"}
-        </button>
-      </div>,
-    );
-  }
-
   if (finished) {
     /**
      * THREE SLIDES, NOT ONE (owner, 2026-12-12, with a screenshot: "the final
@@ -653,10 +596,10 @@ export default function StudyQuizPage() {
       </div>,
       <div style={{ padding: "0 22px calc(env(safe-area-inset-bottom) + 24px)", maxWidth: 560, width: "100%", margin: "0 auto" }}>
         <button type="button"
-          onClick={!last ? () => { studyHaptic("light"); setEndPage(at + 1); } : closing ? () => { studyHaptic("light"); setAfter(true); } : endClose}
+          onClick={!last ? () => { studyHaptic("light"); setEndPage(at + 1); } : endClose}
           className="w-full"
           style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: GOOD, color: "#0B2414", fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 0 #4E8F5A" }}>
-          {which === "collect" ? "Amen" : !last || closing || offerBonus ? "Continue" : "Done"}
+          {which === "collect" ? "Amen" : !last || offerBonus ? "Continue" : "Done"}
         </button>
       </div>,
     );

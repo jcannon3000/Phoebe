@@ -271,8 +271,8 @@ export default function StudyWeekPage() {
               Monday to Saturday, one short read and four questions to help you learn it. Then on Sunday, the {REVIEW_TITLE} looks back over the whole week.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 12px" }}>
-              On <strong>feast days</strong> (three a week) you read about a saint, or a feast like Christmas, answer four questions, then pray the collect.{" "}
-              On the <strong>lectionary days</strong> you read this Sunday's scripture, then a reflection on it from The Episcopal Church, one part a day (Big Picture, Deeper Meaning, Invitation). Four questions follow, one of them on the scripture itself, and then a few questions to sit with in prayer.
+              On <strong>feast days</strong> (three a week) you read about a saint, or a feast like Christmas, then answer four questions.{" "}
+              On the <strong>lectionary days</strong> you read this Sunday's scripture, then a reflection on it from The Episcopal Church, one part a day (Big Picture, Deeper Meaning, Invitation). Four questions follow, one of them on the scripture itself.
             </p>
             <p style={{ fontSize: 16, lineHeight: 1.6, margin: "0 0 20px", color: "rgba(240,237,230,0.85)" }}>
               <strong>Points:</strong> 4 for each answer right the first time, 2 for one you get on a second try, and 4 more for a perfect quiz. In a group, everyone's points add up to one score: try to beat last week's, and your best week ever. The leaderboard under it shows who has the most.

@@ -61,6 +61,7 @@ export default function MenuLearnPage() {
       emoji="🎓"
       subtitle="Guided courses in the life of prayer."
       ruledHeaders
+      cascade="page"
       // The Way of Love streams its talks: nothing to play with no connection.
       headerSlot={lead && <CourseHeroCard course={lead} muted={lead.key === "wol" && !online} />}
       groups={[

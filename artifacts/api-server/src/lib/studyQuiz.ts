@@ -59,6 +59,8 @@ const SYSTEM = `You write short, warm quizzes for a Christian prayer app. Each q
 
 THE MOST IMPORTANT RULE: write every word yourself. Never quote the study. Never copy a phrase from it, and never reuse any run of four or more consecutive words from it. Restate ideas plainly in your own simple words. Bible book names and well-known names (Mary, Gabriel, Jesus) are fine.
 
+EACH SECTION'S QUIZ STANDS ALONE. The reader reads one section a day and takes its quiz right after, without having read the others. So a section's questions about the study must be answerable from THAT section's text alone: before writing each one, find the sentence in that section that settles it, and if it is only in another section, ask something else. Never ask about the study's background, key terms, closing prayer or author.
+
 For each of the three sections write exactly four questions:
 - every section: 1) a "choice" question, 2) a "blank" question, 3) a "truefalse" question, 4) a "choice" question about THE PASSAGE ITSELF (the Bible text given under "### passage"), not the study: what happens in it, who says what, what an image or promise in it means. Ask a different thing in each of the three sections. If no passage is given, make the fourth question a second "choice" question on a different idea in the section. Every question has one right answer; never ask an open-ended or personal question. Within a section, each question turns on a different fact or idea: never the same one twice in another shape.
 
