@@ -2485,6 +2485,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         content.addUserScript(readerScript)
         content.addUserScript(cacTodayScript)
         content.addUserScript(substackPopupScript)
+        content.addUserScript(veniteFindScript)
         config.userContentController = content
         return config
     }
@@ -2527,7 +2528,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      * uses), the page is the same page, its links still resolve, and the font
      * loads. Anything that goes wrong falls back to the ordinary load.
      */
-    static func loadReaderURL(_ wv: WKWebView, _ url: URL, timeout: TimeInterval = 60) {
+    static func loadReaderURL(_ wv: WKWebView, _ url: URL, timeout: TimeInterval = 60, savedHTML: String? = nil) {
         let request = URLRequest(url: url, timeoutInterval: timeout)
         // Only the reader's font needed this; without the reader, a plain load.
         guard url.host?.lowercased() == "bible.oremus.org", readerAllowed("bible.oremus.org") else {
@@ -2541,7 +2542,18 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             let html = ok ? data.flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) } : nil
             DispatchQueue.main.async {
                 guard let wv else { return }
-                if let html, !html.isEmpty {
+                if let html, !html.isEmpty, !isOremusPassagePage(html), url.query?.contains("passage=") == true {
+                    // oremus answered "OK" with no passage in it (its database
+                    // was down, 2026-12-24: "failed to connect to database").
+                    // See oremusFallbackURL.
+                    if let saved = savedHTML, !saved.isEmpty {
+                        wv.loadHTMLString(saved, baseURL: url)
+                    } else if let fallback = oremusFallbackURL(for: url) {
+                        wv.load(URLRequest(url: fallback, timeoutInterval: timeout))
+                    } else {
+                        wv.loadHTMLString(html, baseURL: url)
+                    }
+                } else if let html, !html.isEmpty {
                     wv.loadHTMLString(html, baseURL: url)
                 } else {
                     wv.load(request)
@@ -2549,6 +2561,140 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             }
         }.resume()
     }
+
+    /** A real oremus passage page carries its text in `.bibletext` — the same
+     *  test the web app's offline store uses (pageCache.ts, looksLikeReading). */
+    static func isOremusPassagePage(_ html: String) -> Bool {
+        return html.range(of: #"class\s*=\s*["'][^"']*\bbibletext\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /**
+     * WHEN OREMUS IS DOWN (owner, 2026-12-24: "What if it showed the passage
+     * in Venite … and scrolled to the part?" / "Lectionary page has Sunday
+     * lessons"). oremus lost its database and answered every passage with
+     * "failed to connect to database" under a 200, which the reader showed as
+     * the reading — in the Office, the quizzes, everywhere.
+     *
+     * The same passage is then looked for on Venite, in the NRSV, in order:
+     * today's Daily Readings, last Sunday's (today's, on a Sunday) and next
+     * Sunday's lectionary page. veniteFindScript scrolls to the reading on
+     * the page that has it and moves on to the next page when it doesn't.
+     * Past all three, Bible Gateway's NRSVue, which can show any passage.
+     * Checked against the live pages on 2026-12-24.
+     */
+    static func oremusFallbackURL(for url: URL, now: Date = Date()) -> URL? {
+        guard let passage = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "passage" })?.value,
+              !passage.isEmpty else { return nil }
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s }
+
+        var gateway = URLComponents(string: "https://www.biblegateway.com/passage/")!
+        gateway.queryItems = [URLQueryItem(name: "search", value: passage), URLQueryItem(name: "version", value: "NRSVUE")]
+        guard var chain = gateway.url?.absoluteString else { return nil }
+
+        let cal = Calendar.current
+        func day(_ d: Date) -> String {
+            let c = cal.dateComponents([.year, .month, .day], from: d)
+            return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"   // Venite's own links aren't zero-padded
+        }
+        let today = cal.startOfDay(for: now)
+        let weekday = cal.component(.weekday, from: today)            // 1 = Sunday
+        let lastSunday = cal.date(byAdding: .day, value: -(weekday - 1), to: today) ?? today
+        let nextSunday = cal.date(byAdding: .day, value: 7, to: lastSunday) ?? today
+        let pages = [
+            "https://www.venite.app/daily-readings/\(day(today))?kalendar=bcp1979",
+            "https://www.venite.app/lectionary/\(day(lastSunday))",
+            "https://www.venite.app/lectionary/\(day(nextSunday))",
+        ]
+        for page in pages.reversed() {
+            chain = "\(page)#phoebe-find=\(enc(passage))&phoebe-then=\(enc(chain))"
+        }
+        return URL(string: chain)
+    }
+
+    /** Finds the reading oremusFallbackURL asked for on a Venite page and
+     *  scrolls to it, or goes on to the next page in the chain. */
+    private static let veniteFindScript = WKUserScript(
+        source: veniteFindJS,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true
+    )
+
+    /** Only on venite.app, and only for a page opened with #phoebe-find= (or
+     *  the same page once Venite's router has tidied the fragment away). */
+    private static let veniteFindJS = #"""
+        (function () {
+          var h = location.hostname;
+          if (h !== 'venite.app' && h !== 'www.venite.app') return;
+          var KEY = 'phoebe-venite-find';
+          var job = null;
+          var m = /[#&]phoebe-find=([^&]*)(?:&phoebe-then=([^&]*))?/.exec(location.hash);
+          if (m) {
+            job = { find: decodeURIComponent(m[1]), then: m[2] ? decodeURIComponent(m[2]) : '', path: location.pathname };
+            try { sessionStorage.setItem(KEY, JSON.stringify(job)); } catch (e) {}
+            try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+          } else {
+            try { job = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+            if (!job || job.path !== location.pathname) return;
+          }
+          try { sessionStorage.removeItem(KEY); } catch (e) {}
+
+          var p = /^\s*([1-3]?)\s*([A-Za-z]+)\.?\s*(\d+)(?::(\d+))?/.exec(job.find);
+          if (!p) return;
+          var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+          var re = new RegExp(
+            (p[1] ? p[1] + '\\s*' : '(?<![1-3]\\s?)') + esc(p[2].slice(0, 2)) + '[a-z]*\\.?\\s*' + p[3] +
+            (p[4] ? ':' + p[4] + '(?!\\d)' : '(?![\\d])'),
+            'i');
+
+          function labels(root, out) {
+            var all = root.querySelectorAll('ldf-label-bar, ldf-heading, h1, h2, h3');
+            for (var i = 0; i < all.length; i++) out.push(all[i]);
+            var els = root.querySelectorAll('*');
+            for (var j = 0; j < els.length; j++) if (els[j].shadowRoot) labels(els[j].shadowRoot, out);
+            return out;
+          }
+          function top(el) {
+            while (el) {
+              if (el.tagName && el.tagName.toLowerCase() === 'article') return el;
+              el = el.parentNode || (el.host || null);
+            }
+            return null;
+          }
+
+          var started = Date.now(), lastCount = -1, stableSince = Date.now(), done = false;
+          function tick() {
+            if (done) return;
+            var ls = labels(document, []);
+            var hasReadings = false;
+            for (var i = 0; i < ls.length; i++) {
+              var t = (ls[i].textContent || '').replace(/\s+/g, ' ');
+              if (/Lesson|Gospel|Epistle|Psalm/i.test(t)) hasReadings = true;
+              if (re.test(t)) {
+                done = true;
+                var target = top(ls[i]) || ls[i];
+                target.scrollIntoView({ block: 'start' });
+                setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 600);
+                window.__phoebeVeniteFound = (ls[i].textContent || '').replace(/\s+/g, ' ').trim();
+                return;
+              }
+            }
+            if (ls.length !== lastCount) { lastCount = ls.length; stableSince = Date.now(); }
+            var settled = hasReadings && Date.now() - stableSince > 2500;
+            if (settled || Date.now() - started > 15000) {
+              done = true;
+              window.__phoebeVeniteFound = '';
+              if (job.then) location.replace(job.then);
+              return;
+            }
+            setTimeout(tick, 250);
+          }
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick);
+          else tick();
+        })();
+        """#
 
     static func makeWebView() -> WKWebView {
         let wv = WKWebView(frame: .zero, configuration: makeConfiguration())
@@ -2973,7 +3119,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // request for a freshly-built one, or for a warmed one whose own load
         // failed before it was opened (nothing in it, nothing on the way).
         if preloadedWebView == nil || (webView.url == nil && !webView.isLoading) {
-            Self.loadReaderURL(webView, url, timeout: savedHTML == nil ? 60 : Self.liveLoadTimeout)
+            Self.loadReaderURL(webView, url, timeout: savedHTML == nil ? 60 : Self.liveLoadTimeout, savedHTML: savedHTML)
         }
         updateNavButtons()
         refreshSiteTitle()
