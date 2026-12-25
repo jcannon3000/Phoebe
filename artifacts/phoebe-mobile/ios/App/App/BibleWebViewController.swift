@@ -2528,7 +2528,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      * uses), the page is the same page, its links still resolve, and the font
      * loads. Anything that goes wrong falls back to the ordinary load.
      */
-    static func loadReaderURL(_ wv: WKWebView, _ url: URL, timeout: TimeInterval = 60, savedHTML: String? = nil) {
+    static func loadReaderURL(_ wv: WKWebView, _ url: URL, timeout: TimeInterval = 60) {
         let request = URLRequest(url: url, timeoutInterval: timeout)
         // Only the reader's font needed this; without the reader, a plain load.
         guard url.host?.lowercased() == "bible.oremus.org", readerAllowed("bible.oremus.org") else {
@@ -2542,30 +2542,13 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             let html = ok ? data.flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) } : nil
             DispatchQueue.main.async {
                 guard let wv else { return }
-                if let html, !html.isEmpty, !isOremusPassagePage(html), url.query?.contains("passage=") == true {
-                    // oremus answered "OK" with no passage in it (its database
-                    // was down, 2026-12-24: "failed to connect to database").
-                    // See oremusFallbackURL.
-                    if let saved = savedHTML, !saved.isEmpty {
-                        wv.loadHTMLString(saved, baseURL: url)
-                    } else if let fallback = oremusFallbackURL(for: url) {
-                        wv.load(URLRequest(url: fallback, timeoutInterval: timeout))
-                    } else {
-                        wv.loadHTMLString(html, baseURL: url)
-                    }
-                } else if let html, !html.isEmpty {
+                if let html, !html.isEmpty {
                     wv.loadHTMLString(html, baseURL: url)
                 } else {
                     wv.load(request)
                 }
             }
         }.resume()
-    }
-
-    /** A real oremus passage page carries its text in `.bibletext` — the same
-     *  test the web app's offline store uses (pageCache.ts, looksLikeReading). */
-    static func isOremusPassagePage(_ html: String) -> Bool {
-        return html.range(of: #"class\s*=\s*["'][^"']*\bbibletext\b"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /**
@@ -2580,6 +2563,9 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
      * Sunday's lectionary page. veniteFindScript scrolls to the reading on
      * the page that has it and moves on to the next page when it doesn't.
      * Past all three, Bible Gateway's NRSVue, which can show any passage.
+     *
+     * Asked for by settleOremusPage, once the live page has arrived without
+     * its passage.
      * Checked against the live pages on 2026-12-24.
      */
     static func oremusFallbackURL(for url: URL, now: Date = Date()) -> URL? {
@@ -2641,13 +2627,29 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
           }
           try { sessionStorage.removeItem(KEY); } catch (e) {}
 
-          var p = /^\s*([1-3]?)\s*([A-Za-z]+)\.?\s*(\d+)(?::(\d+))?/.exec(job.find);
-          if (!p) return;
-          var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
-          var re = new RegExp(
-            (p[1] ? p[1] + '\\s*' : '(?<![1-3]\\s?)') + esc(p[2].slice(0, 2)) + '[a-z]*\\.?\\s*' + p[3] +
-            (p[4] ? ':' + p[4] + '(?!\\d)' : '(?![\\d])'),
-            'i');
+          function next() { if (job.then) location.replace(job.then); }
+          /* Every reference in a line, as [number, book, chapter, verse]. The
+             labels run together ("The GospelJohn 1:1-18"), so a book starts at
+             its capital, and the 1 of "The Epistle1 John" is John's. No lookbehind: iOS before 16.4 cannot parse it. */
+          function refs(text) {
+            var re = /([1-3]?)\s*([A-Z][a-z]+)\.?\s*(?![1-3]\s+[A-Z])(\d+)(?:\s*:\s*(\d+))?/g, out = [], x;
+            while ((x = re.exec(text))) out.push([x[1], x[2].toLowerCase(), x[3], x[4] || '']);
+            return out;
+          }
+          /* "Isa" is Isaiah and "Jn" is John; "Job" is not John. */
+          function within(a, b) {
+            if (a[0] !== b[0]) return false;
+            for (var i = 0, k = 0; k < b.length && i < a.length; k++) if (a[i] === b[k]) i++;
+            return i === a.length;
+          }
+          var want = refs(job.find)[0];
+          if (!want) { next(); return; }
+          function has(text) {
+            return refs(text).some(function (f) {
+              return f[0] === want[0] && f[2] === want[2] && (within(f[1], want[1]) || within(want[1], f[1])) &&
+                (!want[3] || !f[3] || f[3] === want[3]);
+            });
+          }
 
           function labels(root, out) {
             var all = root.querySelectorAll('ldf-label-bar, ldf-heading, h1, h2, h3');
@@ -2671,8 +2673,10 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             var hasReadings = false;
             for (var i = 0; i < ls.length; i++) {
               var t = (ls[i].textContent || '').replace(/\s+/g, ' ');
-              if (/Lesson|Gospel|Epistle|Psalm/i.test(t)) hasReadings = true;
-              if (re.test(t)) {
+              /* A reading itself, not the page's own "Lessons" heading, which is
+                 there before any reading has loaded. */
+              if (/Lesson|Gospel|Epistle|Psalm/i.test(t) && refs(t).length) hasReadings = true;
+              if (has(t)) {
                 done = true;
                 var target = top(ls[i]) || ls[i];
                 target.scrollIntoView({ block: 'start' });
@@ -2686,7 +2690,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             if (settled || Date.now() - started > 15000) {
               done = true;
               window.__phoebeVeniteFound = '';
-              if (job.then) location.replace(job.then);
+              next();
               return;
             }
             setTimeout(tick, 250);
@@ -3119,7 +3123,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // request for a freshly-built one, or for a warmed one whose own load
         // failed before it was opened (nothing in it, nothing on the way).
         if preloadedWebView == nil || (webView.url == nil && !webView.isLoading) {
-            Self.loadReaderURL(webView, url, timeout: savedHTML == nil ? 60 : Self.liveLoadTimeout, savedHTML: savedHTML)
+            Self.loadReaderURL(webView, url, timeout: savedHTML == nil ? 60 : Self.liveLoadTimeout)
         }
         updateNavButtons()
         refreshSiteTitle()
@@ -3191,7 +3195,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             // may not have restyled it yet; lifting at once showed it a beat
             // early. hideVeilWhenReaderReady lifts as soon as it has (and
             // straight away off reader hosts).
-            hideVeilWhenReaderReady()
+            settleOremusPage()
             // …and the two things didFinish would have done. A warmed view has
             // ALREADY finished, so that delegate call is never coming — which
             // is why a preloaded page (Visio Divina preloads its essay) opened
@@ -4632,7 +4636,7 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
             self?.refreshReaderChrome()
         }
         scrollToDeepLinkedWork()
-        hideVeilWhenReaderReady()
+        settleOremusPage()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -4670,7 +4674,42 @@ final class BibleWebViewController: UIViewController, WKNavigationDelegate {
         // -999 is "cancelled" — a redirect or a second load superseding this
         // one, which is normal and must not raise an error screen.
         if (error as NSError).code == NSURLErrorCancelled { return }
+        // oremus not answering at all, with the phone online: Venite, as in
+        // settleOremusPage. (Offline, Venite would fail the same way.)
+        if (error as NSError).code != NSURLErrorNotConnectedToInternet,
+           let failed = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL,
+           failed.host?.lowercased() == "bible.oremus.org",
+           let fallback = Self.oremusFallbackURL(for: failed) {
+            webView.load(URLRequest(url: fallback, timeoutInterval: 30))
+            return
+        }
         showLoadFailure(error)
+    }
+
+    /**
+     * OREMUS CAN ANSWER "OK" WITH NO PASSAGE IN IT (2026-12-24: its database
+     * was down, and "failed to connect to database" opened as the reading).
+     * The page is loaded as oremus's own, untouched, so this looks once it is
+     * here: a passage page without `.bibletext` (the test lib/pageCache keeps)
+     * is a failure. The phone's saved copy if there is one, else the passage
+     * on Venite (oremusFallbackURL). The leaf stays up meanwhile.
+     */
+    private func settleOremusPage() {
+        guard let current = webView.url, current.host?.lowercased() == "bible.oremus.org",
+              current.query?.contains("passage=") == true else { hideVeilWhenReaderReady(); return }
+        webView.evaluateJavaScript("!!document.querySelector('.bibletext')") { [weak self] result, _ in
+            guard let self else { return }
+            // Moved on, or no plain answer: leave whatever is there.
+            guard (result as? Bool) == false, self.webView.url == current else { self.hideVeilWhenReaderReady(); return }
+            if !self.savedCopyShown, current == self.url, let html = self.savedHTML, !html.isEmpty {
+                self.savedCopyShown = true
+                self.webView.loadHTMLString(html, baseURL: current)
+            } else if let fallback = Self.oremusFallbackURL(for: current) {
+                self.webView.load(URLRequest(url: fallback, timeoutInterval: 30))
+            } else {
+                self.hideVeilWhenReaderReady()
+            }
+        }
     }
 
     /// A readable failure in place of the blank page. Replaced on any later
